@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.1.0
+# TextEdit (T.E. / UnlimitedEditor) v1.2.0
 
 A lightweight Android (and Samsung DeX) text & code editor app built with pure Kotlin and a custom `Canvas`.
 
@@ -25,5 +25,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.1.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.1.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.2.0-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.2.0-release.apk`

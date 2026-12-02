@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.1.0
+# TextEdit (T.E. / UnlimitedEditor) v1.2.0
 
 순수 Kotlin과 커스텀 `Canvas` 기반으로 만든 초경량 안드로이드(및 삼성 DeX) 텍스트·코드 에디터입니다.
 
@@ -28,4 +28,4 @@
 
 ### 출력 APK 위치
 - **디버그:** `app\build\outputs\apk\debug\T.E.-v1.1.0-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.1.0-release.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.2.0-release.apk`

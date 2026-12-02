@@ -17,6 +17,73 @@
     <string name="menu_search">검색</string>
     <string name="menu_bookmark">북마크</string>
     <string name="menu_tools">도구</string>
+    <string name="menu_settings">설정</string>
+
+    <!-- Bottom Quick Bar & Status -->
+    <string name="quick_undo">실행취소</string>
+    <string name="quick_redo">다시실행</string>
+    <string name="quick_select">선택</string>
+    <string name="quick_select_on">선택:ON</string>
+    <string name="quick_copy">복사</string>
+    <string name="quick_paste">붙여넣기</string>
+    <string name="quick_bookmark">북마크</string>
+    <string name="toast_nothing_to_undo">취소할 작업 없음</string>
+    <string name="toast_nothing_to_redo">다시 실행할 작업 없음</string>
+    <string name="toast_copied">복사됨</string>
+    <string name="toast_select_range_first">먼저 범위를 선택하세요</string>
+    <string name="status_line_col">줄 %1$d/%2$d  칸 %3$d%4$s</string>
+    <string name="status_sel_tag"> [선택]</string>
+    <string name="status_keyboard">키보드</string>
+
+    <!-- Settings Language -->
+    <string name="settings_language">언어</string>
+    <string name="lang_system">시스템 기본값</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ko">한국어</string>
+    <string name="settings_title">TextEdit 환경설정</string>
+    <string name="settings_save_apply">적용 및 저장</string>
+    <string name="toast_settings_saved">설정이 저장되었습니다.</string>
+    <string name="settings_sec_display">1. 화면 및 글꼴</string>
+    <string name="settings_theme">화면 테마</string>
+    <string name="settings_font_family">글꼴 종류</string>
+    <string name="font_sans">기본 고딕 (Sans-serif)</string>
+    <string name="font_mono">고정폭 코딩체 (Monospace)</string>
+    <string name="font_serif">명조체 (Serif)</string>
+    <string name="settings_font_size">글자 크기: %1$dpx</string>
+    <string name="settings_line_spacing">줄 간격 배율: %1$.2fx</string>
+    <string name="settings_word_wrap">자동 줄바꿈 (Word Wrap)</string>
+    <string name="settings_word_wrap_desc">끄면 긴 문장을 가로 스크롤로 표시</string>
+    <string name="settings_syntax_highlight">구문 강조 (Syntax Highlighting)</string>
+    <string name="settings_syntax_highlight_desc">Kotlin/Python/JS/HTML/JSON/SQL/Markdown 색상 강조</string>
+    <string name="settings_line_numbers">줄번호 표시</string>
+    <string name="settings_line_numbers_desc">왼쪽 거터에 줄번호 및 북마크 마커 표시</string>
+    <string name="settings_whitespace">공백 · 탭 · 줄바꿈 기호 표시</string>
+    <string name="settings_whitespace_desc">스페이스(\u00B7), 탭(\u2192), 줄바꿈(\u21B5) 시각화</string>
+    <string name="settings_keep_screen_on">화면 꺼짐 방지</string>
+    <string name="settings_keep_screen_on_desc">문서 열람/편집 중 화면 자동 잠금 방지</string>
+    <string name="settings_sec_edit">2. 편집 및 입력</string>
+    <string name="settings_auto_indent">자동 들여쓰기 (Auto-Indent)</string>
+    <string name="settings_auto_indent_desc">엔터 입력 시 윗줄의 들여쓰기 간격 유지</string>
+    <string name="settings_tab_key">Tab 키 동작</string>
+    <string name="tab_2_spaces">공백 2칸</string>
+    <string name="tab_4_spaces">공백 4칸</string>
+    <string name="tab_8_spaces">공백 8칸</string>
+    <string name="tab_hard">실제 Tab 문자 (\\t)</string>
+    <string name="settings_quick_bar">하단 확장 입력 바 표시</string>
+    <string name="settings_quick_bar_desc">실행취소·선택·방향키 퀵 바 표시</string>
+    <string name="settings_volume_scroll">볼륨키 페이지 스크롤</string>
+    <string name="settings_volume_scroll_desc">볼륨 위/아래 버튼으로 한 페이지씩 이동</string>
+    <string name="settings_sec_files">3. 파일, 인코딩 및 NAS WebDAV</string>
+    <string name="settings_default_encoding">새 파일 기본 인코딩</string>
+    <string name="settings_line_ending">저장 시 줄바꿈 코드</string>
+    <string name="line_ending_lf">LF (\\n, 표준)</string>
+    <string name="line_ending_crlf">CRLF (\\r\\n, Windows)</string>
+    <string name="settings_restore_tabs">시작 시 이전 탭 자동 복원</string>
+    <string name="settings_restore_tabs_desc">저장된 파일은 물론 미저장 메모 탭까지 모두 복원</string>
+    <string name="settings_webdav_url_hint">WebDAV 서버 주소 (예: https://도메인:5006/폴더)</string>
+    <string name="settings_webdav_user_hint">WebDAV 아이디</string>
+    <string name="settings_webdav_pass_hint">WebDAV 비밀번호</string>
+    <string name="settings_publish_accounts_btn">외부 발행 계정 설정 (워드프레스 · GitHub · Notion)</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">새 탭 (Ctrl+N)</string>
@@ -63,6 +130,7 @@
 
     <!-- Default / Welcome Tabs -->
     <string name="tab_untitled">제목없음.txt</string>
+    <string name="tab_new_btn"> ＋ 새 탭 </string>
     <string name="tab_welcome_title">시작하기.txt</string>
     <string name="tab_shared_title">공유됨.txt</string>
     <string name="welcome_line_1">상단 [설정 (Ctrl+,)] 버튼에서 Jota+ 스타일의 모든 옵션을 자유롭게 설정하세요.</string>

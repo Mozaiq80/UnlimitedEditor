@@ -25,6 +25,7 @@ object EditorSettings {
     var defaultEncoding: String = "UTF-8"
     var useCrLf: Boolean = false
     var restoreTabsOnStart: Boolean = true
+    var appLanguage: String = "system"
 
     var webDavBaseUrl: String = ""
     var webDavUsername: String = ""
@@ -65,6 +66,7 @@ object EditorSettings {
         defaultEncoding = p.getString("defaultEncoding", "UTF-8") ?: "UTF-8"
         useCrLf = p.getBoolean("useCrLf", false)
         restoreTabsOnStart = p.getBoolean("restoreTabsOnStart", true)
+        appLanguage = p.getString("appLanguage", "system") ?: "system"
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
@@ -103,6 +105,7 @@ object EditorSettings {
             .putString("defaultEncoding", defaultEncoding)
             .putBoolean("useCrLf", useCrLf)
             .putBoolean("restoreTabsOnStart", restoreTabsOnStart)
+            .putString("appLanguage", appLanguage)
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
             .putString("webDavPassword", webDavPassword)
@@ -116,7 +119,7 @@ object EditorSettings {
             .putString("ghImagesDir", ghImagesDir)
             .putString("notionToken", notionToken)
             .putString("notionParentPageId", notionParentPageId)
-            .apply()
+            .commit()
     }
 
     fun getTypeface(): Typeface = when (fontFamilyIndex) {
@@ -126,4 +129,9 @@ object EditorSettings {
     }
 
     fun getTabString(): String = if (useHardTab) "\t" else " ".repeat(tabWidth.coerceIn(2, 8))
+
+    fun getSavedLanguage(context: Context): String {
+        return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
+            .getString("appLanguage", "system") ?: "system"
+    }
 }

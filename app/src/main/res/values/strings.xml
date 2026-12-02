@@ -17,6 +17,73 @@
     <string name="menu_search">Search</string>
     <string name="menu_bookmark">Bookmark</string>
     <string name="menu_tools">Tools</string>
+    <string name="menu_settings">Settings</string>
+
+    <!-- Bottom Quick Bar & Status -->
+    <string name="quick_undo">Undo</string>
+    <string name="quick_redo">Redo</string>
+    <string name="quick_select">Select</string>
+    <string name="quick_select_on">Select:ON</string>
+    <string name="quick_copy">Copy</string>
+    <string name="quick_paste">Paste</string>
+    <string name="quick_bookmark">Bookmark</string>
+    <string name="toast_nothing_to_undo">Nothing to undo</string>
+    <string name="toast_nothing_to_redo">Nothing to redo</string>
+    <string name="toast_copied">Copied</string>
+    <string name="toast_select_range_first">Select a range first</string>
+    <string name="status_line_col">Ln %1$d/%2$d  Col %3$d%4$s</string>
+    <string name="status_sel_tag"> [SEL]</string>
+    <string name="status_keyboard">Keyboard</string>
+
+    <!-- Settings Language -->
+    <string name="settings_language">Language</string>
+    <string name="lang_system">System Default</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ko">한국어</string>
+    <string name="settings_title">TextEdit Settings</string>
+    <string name="settings_save_apply">Apply &amp; Save</string>
+    <string name="toast_settings_saved">Settings saved.</string>
+    <string name="settings_sec_display">1. Display &amp; Font</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_font_family">Font Family</string>
+    <string name="font_sans">Sans-serif</string>
+    <string name="font_mono">Monospace</string>
+    <string name="font_serif">Serif</string>
+    <string name="settings_font_size">Font Size: %1$dpx</string>
+    <string name="settings_line_spacing">Line Spacing: %1$.2fx</string>
+    <string name="settings_word_wrap">Word Wrap</string>
+    <string name="settings_word_wrap_desc">Scroll horizontally for long lines when off</string>
+    <string name="settings_syntax_highlight">Syntax Highlighting</string>
+    <string name="settings_syntax_highlight_desc">Highlight Kotlin/Python/JS/HTML/JSON/SQL/Markdown</string>
+    <string name="settings_line_numbers">Show Line Numbers</string>
+    <string name="settings_line_numbers_desc">Show line numbers and bookmark markers in left gutter</string>
+    <string name="settings_whitespace">Show Whitespace Symbols</string>
+    <string name="settings_whitespace_desc">Visualize space (\u00B7), tab (\u2192), newline (\u21B5)</string>
+    <string name="settings_keep_screen_on">Keep Screen On</string>
+    <string name="settings_keep_screen_on_desc">Prevent screen auto-lock while viewing or editing</string>
+    <string name="settings_sec_edit">2. Editing &amp; Input</string>
+    <string name="settings_auto_indent">Auto-Indent</string>
+    <string name="settings_auto_indent_desc">Preserve indentation from previous line on Enter</string>
+    <string name="settings_tab_key">Tab Key Behavior</string>
+    <string name="tab_2_spaces">2 Spaces</string>
+    <string name="tab_4_spaces">4 Spaces</string>
+    <string name="tab_8_spaces">8 Spaces</string>
+    <string name="tab_hard">Hard Tab (\\t)</string>
+    <string name="settings_quick_bar">Show Bottom Quick Bar</string>
+    <string name="settings_quick_bar_desc">Show undo, select, and arrow quick toolbar</string>
+    <string name="settings_volume_scroll">Volume Key Page Scroll</string>
+    <string name="settings_volume_scroll_desc">Scroll one page up/down with volume buttons</string>
+    <string name="settings_sec_files">3. Files, Encoding &amp; NAS WebDAV</string>
+    <string name="settings_default_encoding">Default Encoding for New Files</string>
+    <string name="settings_line_ending">Line Ending on Save</string>
+    <string name="line_ending_lf">LF (\\n, Standard)</string>
+    <string name="line_ending_crlf">CRLF (\\r\\n, Windows)</string>
+    <string name="settings_restore_tabs">Restore Tabs on Startup</string>
+    <string name="settings_restore_tabs_desc">Restore both saved files and unsaved memo tabs</string>
+    <string name="settings_webdav_url_hint">WebDAV Server URL (e.g. https://domain:5006/folder)</string>
+    <string name="settings_webdav_user_hint">WebDAV Username</string>
+    <string name="settings_webdav_pass_hint">WebDAV Password</string>
+    <string name="settings_publish_accounts_btn">External Publish Accounts (WordPress · GitHub · Notion)</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">New Tab (Ctrl+N)</string>
@@ -63,6 +130,7 @@
 
     <!-- Default / Welcome Tabs -->
     <string name="tab_untitled">Untitled.txt</string>
+    <string name="tab_new_btn"> + New Tab </string>
     <string name="tab_welcome_title">Welcome.txt</string>
     <string name="tab_shared_title">Shared.txt</string>
     <string name="welcome_line_1">Configure all Jota+-style options in [Settings (Ctrl+,)] at the top.</string>

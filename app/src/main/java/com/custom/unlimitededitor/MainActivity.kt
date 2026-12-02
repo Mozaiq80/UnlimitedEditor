@@ -37,6 +37,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,9 +50,24 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.OutputStreamWriter
 import java.nio.charset.Charset
+import java.util.Locale
 import kotlin.math.min
 
 class MainActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val lang = EditorSettings.getSavedLanguage(newBase)
+        if (lang == "en" || lang == "ko") {
+            val locale = if (lang == "en") Locale.ENGLISH else Locale.KOREAN
+            Locale.setDefault(locale)
+            val config = Configuration(newBase.resources.configuration)
+            config.setLocale(locale)
+            config.setLayoutDirection(locale)
+            super.attachBaseContext(newBase.createConfigurationContext(config))
+        } else {
+            super.attachBaseContext(newBase)
+        }
+    }
 
     private lateinit var editorView: LargeTextEditorView
     private lateinit var menuBar: LinearLayout
@@ -185,7 +202,7 @@ class MainActivity : AppCompatActivity() {
         val btnSearchMenu = makeFlatBtn("${getString(R.string.menu_search)} \u25BE", bold = true) { showSearchDropdown(it) }
         val btnBookmarkMenu = makeFlatBtn("${getString(R.string.menu_bookmark)} \u25BE", bold = true) { showBookmarkDropdown(it) }
         val btnToolsMenu = makeFlatBtn("${getString(R.string.menu_tools)} \u25BE", bold = true) { showToolsDropdown(it) }
-        val btnSettingsDirect = makeFlatBtn("설정", bold = true) { showSettingsDialog() }
+        val btnSettingsDirect = makeFlatBtn(getString(R.string.menu_settings), bold = true) { showSettingsDialog() }
 
         listOf(btnFileMenu, btnEditMenu, btnSearchMenu, btnBookmarkMenu, btnToolsMenu, btnSettingsDirect).forEach {
             menuBar.addView(it)
@@ -207,9 +224,9 @@ class MainActivity : AppCompatActivity() {
 
         editorView = LargeTextEditorView(this).apply {
             onStatusChanged = { line, total, col, hasSel ->
-                val selTag = if (hasSel) " [선택]" else ""
-                statusText.text = "줄 $line/$total  칸 $col$selTag"
-                btnSelectMode.text = if (isSelectionMode) "선택:ON" else "선택"
+                val selTag = if (hasSel) getString(R.string.status_sel_tag) else ""
+                statusText.text = getString(R.string.status_line_col, line, total, col, selTag)
+                btnSelectMode.text = if (isSelectionMode) getString(R.string.quick_select_on) else getString(R.string.quick_select)
                 styleFlatButton(btnSelectMode, isActive = isSelectionMode, isFocused = btnSelectMode.isFocused)
             }
             onModifiedChanged = {
@@ -228,17 +245,17 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        btnUndo = makeFlatBtn("실행취소", 12.5f) { if (!editorView.undo()) Toast.makeText(this, "취소할 작업 없음", Toast.LENGTH_SHORT).show() }
-        val btnRedo = makeFlatBtn("다시실행", 12.5f) { if (!editorView.redo()) Toast.makeText(this, "다시 실행할 작업 없음", Toast.LENGTH_SHORT).show() }
-        btnSelectMode = makeFlatBtn("선택", 12.5f) { editorView.toggleSelectionMode() }
-        val btnCopy = makeFlatBtn("복사", 12.5f) {
-            if (editorView.copySelection()) Toast.makeText(this, "복사됨", Toast.LENGTH_SHORT).show()
-            else Toast.makeText(this, "먼저 범위를 선택하세요", Toast.LENGTH_SHORT).show()
+        btnUndo = makeFlatBtn(getString(R.string.quick_undo), 12.5f) { if (!editorView.undo()) Toast.makeText(this, getString(R.string.toast_nothing_to_undo), Toast.LENGTH_SHORT).show() }
+        val btnRedo = makeFlatBtn(getString(R.string.quick_redo), 12.5f) { if (!editorView.redo()) Toast.makeText(this, getString(R.string.toast_nothing_to_redo), Toast.LENGTH_SHORT).show() }
+        btnSelectMode = makeFlatBtn(getString(R.string.quick_select), 12.5f) { editorView.toggleSelectionMode() }
+        val btnCopy = makeFlatBtn(getString(R.string.quick_copy), 12.5f) {
+            if (editorView.copySelection()) Toast.makeText(this, getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, getString(R.string.toast_select_range_first), Toast.LENGTH_SHORT).show()
         }
-        val btnPaste = makeFlatBtn("붙여넣기", 12.5f) { editorView.pasteClipboard() }
-        val btnBookmarkQuick = makeFlatBtn("북마크", 12.5f) {
+        val btnPaste = makeFlatBtn(getString(R.string.quick_paste), 12.5f) { editorView.pasteClipboard() }
+        val btnBookmarkQuick = makeFlatBtn(getString(R.string.quick_bookmark), 12.5f) {
             val added = editorView.toggleBookmarkAt()
-            Toast.makeText(this, if (added) "현재 줄 북마크 추가" else "현재 줄 북마크 해제", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
         }
         val btnTabQuick = makeFlatBtn("Tab", 12.5f) { editorView.insertOrReplaceText(EditorSettings.getTabString(), false) }
         val btnLeft = makeFlatBtn("\u25C0", 12.5f) { editorView.moveCursorBy(0, -1) }
@@ -261,7 +278,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         statusText = TextView(this).apply {
-            text = "줄 1/1  칸 1"
+            text = getString(R.string.status_line_col, 1, 1, 1, "")
             textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
             isFocusable = true
@@ -273,7 +290,7 @@ class MainActivity : AppCompatActivity() {
             toggleEncoding()
         }
 
-        val btnKeyboard = makeFlatBtn("키보드", 12f, bold = true) {
+        val btnKeyboard = makeFlatBtn(getString(R.string.status_keyboard), 12f, bold = true) {
             editorView.requestFocus()
             editorView.showKeyboard()
         }
@@ -469,7 +486,7 @@ class MainActivity : AppCompatActivity() {
             }
             val spinner = Spinner(this).apply {
                 adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, options)
-                setSelection(selectedIdx.coerceIn(0, options.lastIndex))
+                setSelection(selectedIdx.coerceIn(0, options.lastIndex), false)
                 onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                     override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                         onSelected(position)
@@ -482,16 +499,45 @@ class MainActivity : AppCompatActivity() {
             container.addView(row)
         }
 
-        addSectionHeader("1. 화면 및 글꼴")
-        addSpinnerRow("화면 테마", EditorTheme.values().map { it.label }, EditorSettings.themeIndex) {
+        val savedLang = EditorSettings.getSavedLanguage(this)
+        val activeLang = if (savedLang == "system") {
+            val appLocales = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+            when {
+                appLocales.startsWith("en") -> "en"
+                appLocales.startsWith("ko") -> "ko"
+                else -> "system"
+            }
+        } else {
+            savedLang
+        }
+        EditorSettings.appLanguage = activeLang
+        val prevLanguage = activeLang
+        var selectedLanguage = activeLang
+        val langCodes = listOf("system", "en", "ko")
+        val langLabels = listOf(
+            getString(R.string.lang_system),
+            getString(R.string.lang_en),
+            getString(R.string.lang_ko)
+        )
+        val currLangIdx = langCodes.indexOf(activeLang).let { if (it >= 0) it else 0 }
+
+        addSectionHeader(getString(R.string.settings_sec_display))
+        addSpinnerRow(getString(R.string.settings_language), langLabels, currLangIdx) {
+            selectedLanguage = langCodes[it]
+        }
+        addSpinnerRow(getString(R.string.settings_theme), EditorTheme.values().map { getString(it.labelResId) }, EditorSettings.themeIndex) {
             EditorSettings.themeIndex = it
         }
-        addSpinnerRow("글꼴 종류", listOf("기본 고딕 (Sans-serif)", "고정폭 코딩체 (Monospace)", "명조체 (Serif)"), EditorSettings.fontFamilyIndex) {
+        addSpinnerRow(
+            getString(R.string.settings_font_family),
+            listOf(getString(R.string.font_sans), getString(R.string.font_mono), getString(R.string.font_serif)),
+            EditorSettings.fontFamilyIndex
+        ) {
             EditorSettings.fontFamilyIndex = it
         }
 
         val sizeLabel = TextView(this).apply {
-            text = "글자 크기: ${EditorSettings.textSizePx.toInt()}px"
+            text = getString(R.string.settings_font_size, EditorSettings.textSizePx.toInt())
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, 12, 0, 4)
@@ -502,7 +548,7 @@ class MainActivity : AppCompatActivity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     EditorSettings.textSizePx = (p + 24).toFloat()
-                    sizeLabel.text = "글자 크기: ${EditorSettings.textSizePx.toInt()}px"
+                    sizeLabel.text = getString(R.string.settings_font_size, EditorSettings.textSizePx.toInt())
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -512,7 +558,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(sizeSeek)
 
         val spacingLabel = TextView(this).apply {
-            text = "줄 간격 배율: %.2fx".format(EditorSettings.lineSpacing)
+            text = getString(R.string.settings_line_spacing, EditorSettings.lineSpacing)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setPadding(0, 12, 0, 4)
@@ -523,7 +569,7 @@ class MainActivity : AppCompatActivity() {
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) {
                     EditorSettings.lineSpacing = 1.10f + (p / 100f)
-                    spacingLabel.text = "줄 간격 배율: %.2fx".format(EditorSettings.lineSpacing)
+                    spacingLabel.text = getString(R.string.settings_line_spacing, EditorSettings.lineSpacing)
                 }
                 override fun onStartTrackingTouch(sb: SeekBar?) {}
                 override fun onStopTrackingTouch(sb: SeekBar?) {}
@@ -532,34 +578,39 @@ class MainActivity : AppCompatActivity() {
         container.addView(spacingLabel)
         container.addView(spacingSeek)
 
-        addSwitchRow("자동 줄바꿈 (Word Wrap)", "끄면 긴 문장을 가로 스크롤로 표시", EditorSettings.wordWrap) {
+        addSwitchRow(getString(R.string.settings_word_wrap), getString(R.string.settings_word_wrap_desc), EditorSettings.wordWrap) {
             EditorSettings.wordWrap = it
         }
-        addSwitchRow("구문 강조 (Syntax Highlighting)", "Kotlin/Python/JS/HTML/JSON/SQL/Markdown 색상 강조", EditorSettings.syntaxHighlight) {
+        addSwitchRow(getString(R.string.settings_syntax_highlight), getString(R.string.settings_syntax_highlight_desc), EditorSettings.syntaxHighlight) {
             EditorSettings.syntaxHighlight = it
         }
-        addSwitchRow("줄번호 표시", "왼쪽 거터에 줄번호 및 북마크 마커 표시", EditorSettings.showLineNumbers) {
+        addSwitchRow(getString(R.string.settings_line_numbers), getString(R.string.settings_line_numbers_desc), EditorSettings.showLineNumbers) {
             EditorSettings.showLineNumbers = it
         }
-        addSwitchRow("공백  탭  줄바꿈 기호 표시", "스페이스(\u00B7), 탭(\u2192), 줄바꿈(\u21B5) 시각화", EditorSettings.showWhitespace) {
+        addSwitchRow(getString(R.string.settings_whitespace), getString(R.string.settings_whitespace_desc), EditorSettings.showWhitespace) {
             EditorSettings.showWhitespace = it
         }
-        addSwitchRow("화면 꺼짐 방지", "문서 열람/편집 중 화면 자동 잠금 방지", EditorSettings.keepScreenOn) {
+        addSwitchRow(getString(R.string.settings_keep_screen_on), getString(R.string.settings_keep_screen_on_desc), EditorSettings.keepScreenOn) {
             EditorSettings.keepScreenOn = it
         }
 
-        addSectionHeader("2. 편집 및 입력")
-        addSwitchRow("자동 들여쓰기 (Auto-Indent)", "엔터 입력 시 윗줄의 들여쓰기 간격 유지", EditorSettings.autoIndent) {
+        addSectionHeader(getString(R.string.settings_sec_edit))
+        addSwitchRow(getString(R.string.settings_auto_indent), getString(R.string.settings_auto_indent_desc), EditorSettings.autoIndent) {
             EditorSettings.autoIndent = it
         }
-        val tabOptions = listOf("공백 2칸", "공백 4칸", "공백 8칸", "실제 Tab 문자 (\\t)")
+        val tabOptions = listOf(
+            getString(R.string.tab_2_spaces),
+            getString(R.string.tab_4_spaces),
+            getString(R.string.tab_8_spaces),
+            getString(R.string.tab_hard)
+        )
         val currTabIdx = when {
             EditorSettings.useHardTab -> 3
             EditorSettings.tabWidth == 2 -> 0
             EditorSettings.tabWidth == 8 -> 2
             else -> 1
         }
-        addSpinnerRow("Tab 키 동작", tabOptions, currTabIdx) { idx ->
+        addSpinnerRow(getString(R.string.settings_tab_key), tabOptions, currTabIdx) { idx ->
             when (idx) {
                 0 -> { EditorSettings.useHardTab = false; EditorSettings.tabWidth = 2 }
                 1 -> { EditorSettings.useHardTab = false; EditorSettings.tabWidth = 4 }
@@ -567,39 +618,39 @@ class MainActivity : AppCompatActivity() {
                 3 -> { EditorSettings.useHardTab = true }
             }
         }
-        addSwitchRow("하단 확장 입력 바 표시", "실행취소선택방향키 퀵 바 표시", EditorSettings.showQuickBar) {
+        addSwitchRow(getString(R.string.settings_quick_bar), getString(R.string.settings_quick_bar_desc), EditorSettings.showQuickBar) {
             EditorSettings.showQuickBar = it
         }
-        addSwitchRow("볼륨키 페이지 스크롤", "볼륨 위/아래 버튼으로 한 페이지씩 이동", EditorSettings.volumeKeyScroll) {
+        addSwitchRow(getString(R.string.settings_volume_scroll), getString(R.string.settings_volume_scroll_desc), EditorSettings.volumeKeyScroll) {
             EditorSettings.volumeKeyScroll = it
         }
 
-        addSectionHeader("3. 파일, 인코딩 및 NAS WebDAV")
+        addSectionHeader(getString(R.string.settings_sec_files))
         val defaultEncodingOptions = listOf("UTF-8", "UTF-16LE", "UTF-16BE", "EUC-KR")
         val defaultEncIdx = defaultEncodingOptions.indexOfFirst {
             it.equals(EditorSettings.defaultEncoding, ignoreCase = true)
         }.let { if (it >= 0) it else 0 }
-        addSpinnerRow("새 파일 기본 인코딩", defaultEncodingOptions, defaultEncIdx) {
+        addSpinnerRow(getString(R.string.settings_default_encoding), defaultEncodingOptions, defaultEncIdx) {
             EditorSettings.defaultEncoding = defaultEncodingOptions[it]
         }
-        addSpinnerRow("저장 시 줄바꿈 코드", listOf("LF (\\n, 표준)", "CRLF (\\r\\n, Windows)"), if (EditorSettings.useCrLf) 1 else 0) {
+        addSpinnerRow(getString(R.string.settings_line_ending), listOf(getString(R.string.line_ending_lf), getString(R.string.line_ending_crlf)), if (EditorSettings.useCrLf) 1 else 0) {
             EditorSettings.useCrLf = (it == 1)
         }
-        addSwitchRow("시작 시 이전 탭 자동 복원", "저장된 파일은 물론 미저장 메모 탭까지 모두 복원", EditorSettings.restoreTabsOnStart) {
+        addSwitchRow(getString(R.string.settings_restore_tabs), getString(R.string.settings_restore_tabs_desc), EditorSettings.restoreTabsOnStart) {
             EditorSettings.restoreTabsOnStart = it
         }
 
         val davUrlInput = EditText(this).apply {
-            hint = "WebDAV 서버 주소 (예: https://도메인:5006/폴더)"
+            hint = getString(R.string.settings_webdav_url_hint)
             setText(EditorSettings.webDavBaseUrl)
             inputType = InputType.TYPE_TEXT_VARIATION_URI
         }
         val davUserInput = EditText(this).apply {
-            hint = "WebDAV 아이디"
+            hint = getString(R.string.settings_webdav_user_hint)
             setText(EditorSettings.webDavUsername)
         }
         val davPassInput = EditText(this).apply {
-            hint = "WebDAV 비밀번호"
+            hint = getString(R.string.settings_webdav_pass_hint)
             setText(EditorSettings.webDavPassword)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
@@ -608,7 +659,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(davPassInput)
 
         val btnOpenPublishCfg = Button(this).apply {
-            text = "외부 발행 계정 설정 (워드프레스  GitHub  Notion)"
+            text = getString(R.string.settings_publish_accounts_btn)
             setOnClickListener { showPublishAccountsDialog() }
         }
         container.addView(btnOpenPublishCfg)
@@ -616,17 +667,27 @@ class MainActivity : AppCompatActivity() {
         scroll.addView(container)
 
         AlertDialog.Builder(this)
-            .setTitle("TextEdit 환경설정")
+            .setTitle(getString(R.string.settings_title))
             .setView(scroll)
-            .setPositiveButton("적용 및 저장") { _, _ ->
+            .setPositiveButton(getString(R.string.settings_save_apply)) { _, _ ->
+                EditorSettings.appLanguage = selectedLanguage
                 EditorSettings.webDavBaseUrl = davUrlInput.text.toString().trim()
                 EditorSettings.webDavUsername = davUserInput.text.toString().trim()
                 EditorSettings.webDavPassword = davPassInput.text.toString()
                 EditorSettings.save(this)
                 applyRuntimePreferences()
-                Toast.makeText(this, "설정이 저장되었습니다.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_settings_saved), Toast.LENGTH_SHORT).show()
+                if (selectedLanguage != prevLanguage) {
+                    val localeList = if (selectedLanguage == "system") {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(selectedLanguage)
+                    }
+                    AppCompatDelegate.setApplicationLocales(localeList)
+                    recreate()
+                }
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(getString(R.string.btn_cancel), null)
             .show()
     }
 
@@ -1664,7 +1725,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val addTabBtn = TextView(this).apply {
-            text = " \uFF0B 새 탭 "
+            text = getString(R.string.tab_new_btn)
             textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(theme.accent)

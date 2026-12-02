@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TextEdit</string>
+
+    <!-- Common Buttons -->
+    <string name="btn_ok">확인</string>
+    <string name="btn_cancel">취소</string>
+    <string name="btn_save">저장</string>
+    <string name="btn_close">닫기</string>
+    <string name="btn_apply">적용</string>
+    <string name="btn_yes">예</string>
+    <string name="btn_no">아니오</string>
+
+    <!-- Top Menu Bar -->
+    <string name="menu_file">파일</string>
+    <string name="menu_edit">편집</string>
+    <string name="menu_search">검색</string>
+    <string name="menu_bookmark">북마크</string>
+    <string name="menu_tools">도구</string>
+
+    <!-- File Menu Items -->
+    <string name="menu_file_new">새 탭 (Ctrl+N)</string>
+    <string name="menu_file_open">파일 열기 (Ctrl+O)</string>
+    <string name="menu_file_open_webdav">WebDAV에서 열기 (Ctrl+Shift+O)</string>
+    <string name="menu_file_recent">최근 파일 (Ctrl+R)</string>
+    <string name="menu_file_save">저장 (Ctrl+S)</string>
+    <string name="menu_file_save_as">다른 이름으로 저장 (Ctrl+Shift+S)</string>
+    <string name="menu_file_upload_webdav">WebDAV에 업로드 (Ctrl+Shift+U)</string>
+    <string name="menu_file_publish">외부 발행 / 게시 (Ctrl+P)</string>
+    <string name="menu_file_close_tab">현재 탭 닫기 (Ctrl+W)</string>
+    <string name="menu_file_exit">종료 (Ctrl+Q)</string>
+
+    <!-- Edit Menu Items -->
+    <string name="menu_edit_undo">실행 취소 (Ctrl+Z)</string>
+    <string name="menu_edit_redo">다시 실행 (Ctrl+Y)</string>
+    <string name="menu_edit_select_mode">선택 모드 토글 (Ctrl+M)</string>
+    <string name="menu_edit_select_all">전체 선택 (Ctrl+A)</string>
+    <string name="menu_edit_copy">복사 (Ctrl+C)</string>
+    <string name="menu_edit_cut">잘라내기 (Ctrl+X)</string>
+    <string name="menu_edit_paste">붙여넣기 (Ctrl+V)</string>
+    <string name="menu_edit_insert_image">이미지 삽입 (Ctrl+Shift+I)</string>
+
+    <!-- Search Menu Items -->
+    <string name="menu_search_find_replace">찾기 및 바꾸기 (Ctrl+F/H)</string>
+    <string name="menu_search_line_filter">줄 필터링 (Ctrl+Shift+F)</string>
+    <string name="menu_search_goto">줄 / 칸 이동 (Ctrl+G)</string>
+
+    <!-- Bookmark Menu Items -->
+    <string name="menu_bookmark_toggle">북마크 토글 (Ctrl+B)</string>
+    <string name="menu_bookmark_next">다음 북마크 (F2)</string>
+    <string name="menu_bookmark_prev">이전 북마크 (Shift+F2)</string>
+    <string name="menu_bookmark_list">북마크 목록 (Ctrl+Shift+B)</string>
+
+    <!-- Tools Menu Items -->
+    <string name="menu_tools_compare">좌우 비교 / 병합 (Ctrl+D)</string>
+    <string name="menu_tools_stats">문서 통계 (Ctrl+I)</string>
+    <string name="menu_tools_encoding">인코딩 전환 (Ctrl+E)</string>
+    <string name="menu_tools_theme">테마 순환 변경 (Ctrl+T)</string>
+    <string name="menu_tools_line_numbers">줄번호 표시 전환 (Ctrl+L)</string>
+    <string name="menu_tools_settings">환경설정 (Ctrl+,)</string>
+    <string name="menu_tools_shortcuts">단축키 일람 (F1)</string>
+    <string name="menu_tools_about">앱 정보 및 후원</string>
+
+    <!-- Default / Welcome Tabs -->
+    <string name="tab_untitled">제목없음.txt</string>
+    <string name="tab_welcome_title">시작하기.txt</string>
+    <string name="tab_shared_title">공유됨.txt</string>
+    <string name="welcome_line_1">상단 [설정 (Ctrl+,)] 버튼에서 Jota+ 스타일의 모든 옵션을 자유롭게 설정하세요.</string>
+    <string name="welcome_line_2">· 화면/글꼴: 글꼴(고딕/고정폭/명조), 크기, 줄간격, 자동줄바꿈, 구문강조, 공백개행 기호</string>
+    <string name="welcome_line_3">· 검색/필터: 정규식(Regex) 찾기바꾸기(Ctrl+F), 패턴 줄 필터링(Ctrl+Shift+F)</string>
+    <string name="welcome_line_4">· 발행/연동: WebDAV 탐색(Ctrl+Shift+O), 워드프레스·GitHub·Notion·HTML 발행(Ctrl+P)</string>
+
+    <!-- Themes -->
+    <string name="theme_jota_light">산뜻</string>
+    <string name="theme_mint_paper">민트</string>
+    <string name="theme_sepia">세피아</string>
+    <string name="theme_dark">다크</string>
+    <string name="theme_eink">전자잉크</string>
+    <string name="toast_theme_changed">테마: %s</string>
+
+    <!-- Quick Bar & Status -->
+    <string name="toast_line_numbers_on">줄번호 표시</string>
+    <string name="toast_line_numbers_off">줄번호 숨김</string>
+    <string name="toast_bookmark_added">북마크 추가됨</string>
+    <string name="toast_bookmark_removed">북마크 해제됨</string>
+    <string name="toast_image_inserted">마크다운 이미지 태그가 삽입되었습니다.</string>
+    <string name="status_saving">저장 중...</string>
+    <string name="status_saved">저장됨</string>
+    <string name="toast_save_failed">저장 실패: %s</string>
+    <string name="toast_encoding_changed">인코딩: %s</string>
+
+    <!-- Intent & File Loading Errors -->
+    <string name="err_file_permission">파일 접근 권한이 만료되었거나 거부되었습니다.</string>
+    <string name="err_file_too_large_or_binary">파일이 너무 크거나 바이너리 파일입니다.</string>
+    <string name="err_file_open_failed">파일을 열 수 없습니다: %s</string>
+    <string name="err_no_browser">링크를 열 수 있는 브라우저가 없습니다.</string>
+
+    <!-- Shortcut Help (F1) -->
+    <string name="shortcut_help_title">TextEdit 전체 단축키 안내</string>
+    <string name="shortcut_help_body">[탐색 및 DeX 포커스]
+ F1 : 단축키 일람 보기
+ Esc / F10 : 본문 &lt;-&gt; 상단 메뉴 바 전환
+ F6 : 본문 -&gt; 메뉴 바 -&gt; 하단 바 -&gt; 상태바 순환
+ Ctrl + , : 환경설정 열기
+
+[파일, 탭 및 클라우드]
+ Ctrl + N / O / R : 새 탭 / 기기 열기 / 최근 파일
+ Ctrl + Shift + O : WebDAV 서버에서 열기 / 탐색
+ Ctrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장
+ Ctrl + Shift + U : WebDAV 서버에 업로드
+ Ctrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)
+ Ctrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료
+ Ctrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환
+
+[편집, 검색 및 필터링]
+ Ctrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행
+ Ctrl + M : 범위 선택 모드 토글
+ Ctrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기
+ Ctrl + Shift + I : 이미지 삽입 (사진 선택기)
+ Ctrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)
+ Ctrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)
+ Ctrl + G : 줄 / 칸 번호 이동
+
+[북마크, 비교 및 도구]
+ Ctrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록
+ F2 / Shift + F2 : 다음 / 이전 북마크 이동
+ Ctrl + D : 두 파일 비교 / 병합 (WinMerge)
+ Ctrl + I : 문서 통계
+ Ctrl + E : 인코딩 전환
+ Ctrl + T : 테마 순환 변경
+ Ctrl + L : 줄번호 표시 전환
+ Ctrl + + / Ctrl + - : 글자 크기 확대 / 축소</string>
+
+    <!-- About & Support Dialog -->
+    <string name="about_title">앱 정보 및 후원</string>
+    <string name="about_message">TextEdit (T.E.) v%1$s\n\n광고와 추적기가 없는 100%% 무료 초경량 네이티브 텍스트·코드 에디터입니다.\n\n후원하지 않으셔도 모든 기능을 평생 자유롭게 사용하실 수 있습니다.</string>
+    <string name="about_btn_github">GitHub / 릴리스</string>
+    <string name="about_btn_support">개발자 후원하기</string>
+    <string name="url_github_repo">https://github.com/your-username/UnlimitedEditor</string>
+    <string name="url_sponsor">https://buymeacoffee.com/your-username</string>
+</resources>

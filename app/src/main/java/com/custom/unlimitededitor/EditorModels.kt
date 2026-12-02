@@ -6,6 +6,7 @@ import java.nio.charset.Charset
 
 enum class EditorTheme(
     val label: String,
+    val labelResId: Int,
     val bg: Int,
     val text: Int,
     val chromeBg: Int,
@@ -19,6 +20,7 @@ enum class EditorTheme(
 ) {
     JOTA_LIGHT(
         "산뜻",
+        R.string.theme_jota_light,
         Color.parseColor("#FFFFFF"),
         Color.parseColor("#1E293B"),
         Color.parseColor("#F1F5F9"),
@@ -32,6 +34,7 @@ enum class EditorTheme(
     ),
     MINT_PAPER(
         "민트",
+        R.string.theme_mint_paper,
         Color.parseColor("#F4FAF8"),
         Color.parseColor("#1B3B36"),
         Color.parseColor("#E3F2EE"),
@@ -45,6 +48,7 @@ enum class EditorTheme(
     ),
     SEPIA(
         "세피아",
+        R.string.theme_sepia,
         Color.parseColor("#FBF7EE"),
         Color.parseColor("#3D3122"),
         Color.parseColor("#F2E9D8"),
@@ -58,6 +62,7 @@ enum class EditorTheme(
     ),
     DARK(
         "다크",
+        R.string.theme_dark,
         Color.parseColor("#16181D"),
         Color.parseColor("#E6EDF3"),
         Color.parseColor("#1F242D"),
@@ -71,6 +76,7 @@ enum class EditorTheme(
     ),
     EINK(
         "전자잉크",
+        R.string.theme_eink,
         Color.parseColor("#FFFFFF"),
         Color.parseColor("#000000"),
         Color.parseColor("#F2F2F2"),
@@ -100,6 +106,7 @@ class TabSession(
     var webDavUrl: String? = null,
     val lines: ArrayList<String> = arrayListOf(""),
     var encoding: Charset = Charsets.UTF_8,
+    var hasBom: Boolean = false,
     var cursorLine: Int = 0,
     var cursorCol: Int = 0,
     var scrollYOffset: Float = 0f,

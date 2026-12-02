@@ -180,11 +180,11 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        btnFileMenu = makeFlatBtn("파일 \u25BE", bold = true) { showFileDropdown(it) }
-        val btnEditMenu = makeFlatBtn("편집 \u25BE", bold = true) { showEditDropdown(it) }
-        val btnSearchMenu = makeFlatBtn("검색 \u25BE", bold = true) { showSearchDropdown(it) }
-        val btnBookmarkMenu = makeFlatBtn("북마크 \u25BE", bold = true) { showBookmarkDropdown(it) }
-        val btnToolsMenu = makeFlatBtn("도구 \u25BE", bold = true) { showToolsDropdown(it) }
+        btnFileMenu = makeFlatBtn("${getString(R.string.menu_file)} \u25BE", bold = true) { showFileDropdown(it) }
+        val btnEditMenu = makeFlatBtn("${getString(R.string.menu_edit)} \u25BE", bold = true) { showEditDropdown(it) }
+        val btnSearchMenu = makeFlatBtn("${getString(R.string.menu_search)} \u25BE", bold = true) { showSearchDropdown(it) }
+        val btnBookmarkMenu = makeFlatBtn("${getString(R.string.menu_bookmark)} \u25BE", bold = true) { showBookmarkDropdown(it) }
+        val btnToolsMenu = makeFlatBtn("${getString(R.string.menu_tools)} \u25BE", bold = true) { showToolsDropdown(it) }
         val btnSettingsDirect = makeFlatBtn("설정", bold = true) { showSettingsDialog() }
 
         listOf(btnFileMenu, btnEditMenu, btnSearchMenu, btnBookmarkMenu, btnToolsMenu, btnSettingsDirect).forEach {
@@ -305,24 +305,85 @@ class MainActivity : AppCompatActivity() {
                 appPrefs.edit().putBoolean("welcome_shown_v2", true).commit()
                 tabs.add(
                     TabSession(
-                        title = "시작하기.txt",
+                        title = getString(R.string.tab_welcome_title),
                         encoding = defaultCs,
                         lines = arrayListOf(
-                            "상단 [설정 (Ctrl+,)] 버튼에서 Jota+ 스타일의 모든 옵션을 자유롭게 설정하세요.",
+                            getString(R.string.welcome_line_1),
                             "",
-                            "\u00B7 화면/글꼴: 글꼴(고딕/고정폭/명조), 크기, 줄간격, 자동줄바꿈, 구문강조, 공백개행 기호",
-                            "\u00B7 검색/필터: 정규식(Regex) 찾기바꾸기(Ctrl+F), 패턴 줄 필터링(Ctrl+Shift+F)",
-                            "\u00B7 발행/연동: WebDAV 탐색(Ctrl+Shift+O), 워드프레스GitHubNotionHTML 발행(Ctrl+P)"
+                            getString(R.string.welcome_line_2),
+                            getString(R.string.welcome_line_3),
+                            getString(R.string.welcome_line_4)
                         )
                     )
                 )
             } else {
-                tabs.add(TabSession(title = "제목없음.txt", encoding = defaultCs))
+                tabs.add(TabSession(title = getString(R.string.tab_untitled), encoding = defaultCs))
             }
             switchToTab(0)
         }
         syncChromeColors()
         editorView.requestFocus()
+        handleIncomingIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingIntent(intent)
+        editorView.requestFocus()
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        val action = intent?.action ?: return
+        if (action != Intent.ACTION_VIEW && action != Intent.ACTION_EDIT && action != Intent.ACTION_SEND) return
+        @Suppress("DEPRECATION")
+        val streamUri = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
+        val uri = intent.data
+            ?: streamUri
+            ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.uri
+
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+            } catch (_: Exception) {
+            }
+
+            val existingIdx = tabs.indexOfFirst { it.uri == uri }
+            if (existingIdx >= 0) {
+                switchToTab(existingIdx)
+                editorView.requestFocus()
+                return
+            }
+            openUriInNewTab(uri)
+            return
+        }
+
+        if (action == Intent.ACTION_SEND) {
+            val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (sharedText.isNullOrBlank()) return
+            val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
+            val title = if (!subject.isNullOrEmpty()) subject else getString(R.string.tab_shared_title)
+            val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
+            val lines = ArrayList(sharedText.replace("\r\n", "\n").split("\n"))
+            if (lines.isEmpty()) lines.add("")
+            val newTab = TabSession(
+                title = title,
+                encoding = defaultCs,
+                lines = lines,
+                isModified = true
+            )
+            tabs.add(newTab)
+            switchToTab(tabs.lastIndex)
+            editorView.requestFocus()
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -514,8 +575,12 @@ class MainActivity : AppCompatActivity() {
         }
 
         addSectionHeader("3. 파일, 인코딩 및 NAS WebDAV")
-        addSpinnerRow("새 파일 기본 인코딩", listOf("UTF-8", "EUC-KR"), if (EditorSettings.defaultEncoding == "EUC-KR") 1 else 0) {
-            EditorSettings.defaultEncoding = if (it == 1) "EUC-KR" else "UTF-8"
+        val defaultEncodingOptions = listOf("UTF-8", "UTF-16LE", "UTF-16BE", "EUC-KR")
+        val defaultEncIdx = defaultEncodingOptions.indexOfFirst {
+            it.equals(EditorSettings.defaultEncoding, ignoreCase = true)
+        }.let { if (it >= 0) it else 0 }
+        addSpinnerRow("새 파일 기본 인코딩", defaultEncodingOptions, defaultEncIdx) {
+            EditorSettings.defaultEncoding = defaultEncodingOptions[it]
         }
         addSpinnerRow("저장 시 줄바꿈 코드", listOf("LF (\\n, 표준)", "CRLF (\\r\\n, Windows)"), if (EditorSettings.useCrLf) 1 else 0) {
             EditorSettings.useCrLf = (it == 1)
@@ -1052,7 +1117,7 @@ class MainActivity : AppCompatActivity() {
                     tabs.add(newSession)
                     switchToTab(tabs.size - 1)
                     saveOpenTabsState()
-                    encodingText.text = "${newSession.encoding.name()} (DAV ${elapsed}ms)"
+                    encodingText.text = "${formatEncodingLabel(newSession.encoding, newSession.hasBom)} (DAV ${elapsed}ms)"
                     editorView.requestFocus()
                     Toast.makeText(this@MainActivity, "WebDAV 열기 완료: $fileName", Toast.LENGTH_SHORT).show()
                 }
@@ -1071,7 +1136,9 @@ class MainActivity : AppCompatActivity() {
         val lineEnd = if (EditorSettings.useCrLf) "\r\n" else "\n"
         statusText.text = "WebDAV 업로드 중..."
 
-        val contentBytes = editorView.getAllTextSequence().joinToString(lineEnd).toByteArray(charset)
+        val textBytes = editorView.getAllTextSequence().joinToString(lineEnd).toByteArray(charset)
+        val bom = if (editorView.detectedHasBom) CharsetDetector.bomBytes(charset) else ByteArray(0)
+        val contentBytes = if (bom.isNotEmpty()) bom + textBytes else textBytes
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 WebDavClient.uploadBytes(
@@ -1122,6 +1189,7 @@ class MainActivity : AppCompatActivity() {
             val obj = JSONObject().apply {
                 put("title", tab.title)
                 put("encoding", tab.encoding.name())
+                put("hasBom", tab.hasBom)
                 put("cursorLine", tab.cursorLine)
                 put("cursorCol", tab.cursorCol)
                 put("scrollY", tab.scrollYOffset.toDouble())
@@ -1183,7 +1251,8 @@ class MainActivity : AppCompatActivity() {
                 val draftName = obj.optString("draftFile", "")
                 val wasModified = obj.optBoolean("isModified", false)
                 val encName = obj.optString("encoding", EditorSettings.defaultEncoding)
-                val charset = try { Charset.forName(encName) } catch (_: Exception) { Charsets.UTF_8 }
+                val hasBom = obj.optBoolean("hasBom", false)
+                val charset = CharsetDetector.resolveCharset(encName)
 
                 try {
                     val uri = if (uriStr.isNotEmpty()) Uri.parse(uriStr) else null
@@ -1191,7 +1260,8 @@ class MainActivity : AppCompatActivity() {
                         title = title,
                         uri = uri,
                         webDavUrl = davUrl.ifEmpty { null },
-                        encoding = charset
+                        encoding = charset,
+                        hasBom = hasBom
                     )
                     var loaded = false
 
@@ -1202,6 +1272,7 @@ class MainActivity : AppCompatActivity() {
                                 editorView.loadFromStreamIntoSession(session, stream)
                             }
                             session.encoding = charset
+                            session.hasBom = hasBom
                             session.isModified = wasModified
                             loaded = true
                         }
@@ -1238,12 +1309,89 @@ class MainActivity : AppCompatActivity() {
         return true
     }
 
+    private fun formatEncodingLabel(charset: Charset, hasBom: Boolean): String {
+        return if (hasBom) "${charset.name()} (BOM)" else charset.name()
+    }
+
     private fun toggleEncoding() {
-        editorView.detectedEncoding = if (editorView.detectedEncoding == Charsets.UTF_8) {
-            try { Charset.forName("EUC-KR") } catch (e: Exception) { Charsets.UTF_8 }
-        } else Charsets.UTF_8
-        encodingText.text = editorView.detectedEncoding.name()
-        Toast.makeText(this, "인코딩 전환: ${editorView.detectedEncoding.name()}", Toast.LENGTH_SHORT).show()
+        val encodings = CharsetDetector.supportedEncodings
+        if (encodings.isEmpty()) return
+
+        val currentName = editorView.detectedEncoding.name()
+        var selectedIndex = encodings.indexOfFirst { (_, canonical) ->
+            canonical.equals(currentName, ignoreCase = true)
+        }
+        if (selectedIndex < 0) selectedIndex = 0
+
+        val labels = encodings.map { it.first }.toTypedArray()
+
+        AlertDialog.Builder(this)
+            .setTitle("인코딩 선택 / 다시 열기")
+            .setSingleChoiceItems(labels, selectedIndex) { _, which ->
+                selectedIndex = which
+            }
+            .setPositiveButton("이 인코딩으로 다시 열기") { _, _ ->
+                val chosenCharset = CharsetDetector.resolveCharset(encodings[selectedIndex].second)
+                reloadCurrentTabWithCharset(chosenCharset)
+            }
+            .setNeutralButton("저장 인코딩만 변경") { _, _ ->
+                val chosenCharset = CharsetDetector.resolveCharset(encodings[selectedIndex].second)
+                editorView.detectedEncoding = chosenCharset
+                if (currentTabIndex in tabs.indices) {
+                    tabs[currentTabIndex].encoding = chosenCharset
+                }
+                encodingText.text = formatEncodingLabel(chosenCharset, editorView.detectedHasBom)
+                saveOpenTabsState()
+                Toast.makeText(this, "저장 인코딩 변경: ${chosenCharset.name()}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("취소", null)
+            .show()
+    }
+
+    private fun reloadCurrentTabWithCharset(charset: Charset) {
+        if (currentTabIndex !in tabs.indices) return
+        val tab = tabs[currentTabIndex]
+        val uri = tab.uri
+        val davUrl = tab.webDavUrl
+
+        if (uri == null && davUrl.isNullOrEmpty()) {
+            editorView.detectedEncoding = charset
+            tab.encoding = charset
+            encodingText.text = formatEncodingLabel(charset, editorView.detectedHasBom)
+            Toast.makeText(this, "새 문서는 저장 인코딩만 변경되었습니다: ${charset.name()}", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        statusText.text = "${charset.name()}로 다시 여는 중..."
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                if (!davUrl.isNullOrEmpty()) {
+                    val bytes = WebDavClient.downloadBytes(
+                        davUrl,
+                        EditorSettings.webDavUsername,
+                        EditorSettings.webDavPassword
+                    )
+                    editorView.loadFromStreamIntoSession(tab, ByteArrayInputStream(bytes), forcedCharset = charset)
+                } else if (uri != null) {
+                    val stream = contentResolver.openInputStream(uri)
+                        ?: throw IllegalStateException("파일 스트림을 열 수 없습니다.")
+                    stream.use {
+                        editorView.loadFromStreamIntoSession(tab, it, forcedCharset = charset)
+                    }
+                }
+                withContext(Dispatchers.Main) {
+                    editorView.bindTabSession(tab)
+                    encodingText.text = formatEncodingLabel(tab.encoding, tab.hasBom)
+                    rebuildTabBar()
+                    saveOpenTabsState()
+                    Toast.makeText(this@MainActivity, "${tab.encoding.name()}로 다시 열었습니다.", Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, "다시 열기 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
     }
 
     private fun showFileDropdown(anchor: View) {
@@ -1341,17 +1489,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun showToolsDropdown(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "환경설정 (Ctrl+,)")
-        popup.menu.add(0, 2, 1, "외부 발행 계정 설정 (WP  GitHub  Notion)")
+        popup.menu.add(0, 1, 0, getString(R.string.menu_tools_settings))
+        popup.menu.add(0, 2, 1, "외부 발행 계정 설정 (WP · GitHub · Notion)")
         popup.menu.add(0, 3, 2, "WebDAV 서버 설정")
-        popup.menu.add(0, 4, 3, "두 파일 비교 / 병합 (Ctrl+D)")
-        popup.menu.add(0, 5, 4, "문서 통계 (Ctrl+I)")
-        popup.menu.add(0, 6, 5, "인코딩 전환 UTF-8/EUC-KR (Ctrl+E)")
-        popup.menu.add(0, 7, 6, "테마 순환 변경 (Ctrl+T)")
-        popup.menu.add(0, 8, 7, "줄번호 표시 전환 (Ctrl+L)")
+        popup.menu.add(0, 4, 3, getString(R.string.menu_tools_compare))
+        popup.menu.add(0, 5, 4, getString(R.string.menu_tools_stats))
+        popup.menu.add(0, 6, 5, getString(R.string.menu_tools_encoding))
+        popup.menu.add(0, 7, 6, getString(R.string.menu_tools_theme))
+        popup.menu.add(0, 8, 7, getString(R.string.menu_tools_line_numbers))
         popup.menu.add(0, 9, 8, "글자 크게 (Ctrl++)")
         popup.menu.add(0, 10, 9, "글자 작게 (Ctrl+-)")
-        popup.menu.add(0, 11, 10, "전체 단축키 일람 (F1)")
+        popup.menu.add(0, 11, 10, getString(R.string.menu_tools_shortcuts))
+        popup.menu.add(0, 12, 11, getString(R.string.menu_tools_about))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showSettingsDialog()
@@ -1363,15 +1512,16 @@ class MainActivity : AppCompatActivity() {
                 7 -> {
                     val next = editorView.cycleTheme()
                     syncChromeColors()
-                    Toast.makeText(this, "테마: ${next.label}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.toast_theme_changed, getString(next.labelResId)), Toast.LENGTH_SHORT).show()
                 }
                 8 -> {
                     val on = editorView.toggleLineNumbers()
-                    Toast.makeText(this, if (on) "줄번호 표시" else "줄번호 숨김", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
                 }
                 9 -> editorView.changeFontSize(4f)
                 10 -> editorView.changeFontSize(-4f)
                 11 -> showShortcutHelpDialog()
+                12 -> showAboutDialog()
             }
             true
         }
@@ -1393,7 +1543,7 @@ class MainActivity : AppCompatActivity() {
         currentTabIndex = index
         val target = tabs[index]
         editorView.bindTabSession(target)
-        encodingText.text = target.encoding.name()
+        encodingText.text = formatEncodingLabel(target.encoding, target.hasBom)
         rebuildTabBar()
     }
 
@@ -1710,11 +1860,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveFileName(uri: Uri): String {
-        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-            if (nameIdx >= 0 && cursor.moveToFirst()) return cursor.getString(nameIdx)
+        if (uri.scheme == "content") {
+            try {
+                contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                    val nameIdx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIdx >= 0 && cursor.moveToFirst()) {
+                        cursor.getString(nameIdx)?.takeIf { it.isNotBlank() }?.let { return it }
+                    }
+                }
+            } catch (_: Exception) { }
         }
-        return uri.lastPathSegment?.substringAfterLast('/') ?: "document.txt"
+        return uri.lastPathSegment?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "document.txt"
     }
 
     private fun openUriInNewTab(uri: Uri, fallbackName: String? = null) {
@@ -1724,8 +1880,10 @@ class MainActivity : AppCompatActivity() {
             try {
                 val start = System.currentTimeMillis()
                 val newSession = TabSession(title = fileName, uri = uri)
-                contentResolver.openInputStream(uri)?.use { stream ->
-                    editorView.loadFromStreamIntoSession(newSession, stream)
+                val stream = contentResolver.openInputStream(uri)
+                    ?: throw IllegalStateException("파일 스트림을 열 수 없습니다.")
+                stream.use {
+                    editorView.loadFromStreamIntoSession(newSession, it)
                 }
                 val elapsed = System.currentTimeMillis() - start
                 withContext(Dispatchers.Main) {
@@ -1733,12 +1891,20 @@ class MainActivity : AppCompatActivity() {
                     tabs.add(newSession)
                     switchToTab(tabs.size - 1)
                     saveOpenTabsState()
-                    encodingText.text = "${newSession.encoding.name()} (${elapsed}ms)"
+                    encodingText.text = "${formatEncodingLabel(newSession.encoding, newSession.hasBom)} (${elapsed}ms)"
                     editorView.requestFocus()
+                }
+            } catch (_: SecurityException) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, getString(R.string.err_file_permission), Toast.LENGTH_LONG).show()
+                }
+            } catch (_: OutOfMemoryError) {
+                withContext(Dispatchers.Main) {
+                    Toast.makeText(this@MainActivity, getString(R.string.err_file_too_large_or_binary), Toast.LENGTH_LONG).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, "파일을 열 수 없습니다: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.err_file_open_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1764,6 +1930,10 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 contentResolver.openOutputStream(uri, "wt")?.use { out ->
+                    if (editorView.detectedHasBom) {
+                        val bom = CharsetDetector.bomBytes(charset)
+                        if (bom.isNotEmpty()) out.write(bom)
+                    }
                     BufferedWriter(OutputStreamWriter(out, charset), 65536).use { writer ->
                         val seq = editorView.getAllTextSequence().iterator()
                         while (seq.hasNext()) {
@@ -1795,48 +1965,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showShortcutHelpDialog() {
-        val helpText = """
-            [메뉴 및 환경설정]
-             Ctrl + , : 환경설정 열기
-             Esc / F10 : 본문 \u21C4 상단 메뉴 바 전환
-             F6 : 본문 \u2192 메뉴 바 \u2192 하단 바 \u2192 상태바 순환
-             F1 : 단축키 일람 보기
-
-            [파일  WebDAV  외부 발행]
-             Ctrl + N / O / R : 새 탭 / 기기 열기 / 최근 파일
-             Ctrl + Shift + O : WebDAV 서버에서 열기 / 탐색
-             Ctrl + S / Ctrl + Shift + S : 저장 (WebDAV 포함) / 다른 이름 저장
-             Ctrl + Shift + U : WebDAV 서버에 업로드
-             Ctrl + P : 외부 발행 / 게시 (워드프레스GitHubNotionHTML)
-             Ctrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료
-             Ctrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환
-
-            [편집 및 검색]
-             Ctrl + Z / Ctrl + Y : 실행 취소 / 다시 실행
-             Ctrl + M : 범위 선택 모드 토글
-             Ctrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기
-             Ctrl + Shift + I : 이미지 삽입 (사진 선택기)
-             Ctrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)
-             Ctrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)
-             Ctrl + G : 줄 / 칸 번호 이동
-
-            [북마크 및 도구]
-             Ctrl + B : 현재 줄 북마크 토글
-             F2 / Shift + F2 : 다음 / 이전 북마크 이동
-             Ctrl + Shift + B : 북마크 전체 목록
-             Ctrl + D : 두 파일 비교 / 병합 (WinMerge)
-             Ctrl + I : 문서 통계
-             Ctrl + E : 인코딩 전환 (UTF-8 \u21C4 EUC-KR)
-             Ctrl + T : 테마 순환 변경
-             Ctrl + L : 줄번호 표시 전환
-             Ctrl + + / Ctrl + - : 글자 크기 확대 / 축소
-        """.trimIndent()
-
         AlertDialog.Builder(this)
-            .setTitle("TextEdit 전체 단축키 안내")
-            .setMessage(helpText)
-            .setPositiveButton("확인", null)
+            .setTitle(getString(R.string.shortcut_help_title))
+            .setMessage(getString(R.string.shortcut_help_body))
+            .setPositiveButton(getString(R.string.btn_ok), null)
             .show()
+    }
+
+    private fun showAboutDialog() {
+        val message = getString(R.string.about_message, BuildConfig.VERSION_NAME)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.about_title))
+            .setMessage(message)
+            .setPositiveButton(getString(R.string.btn_close), null)
+            .setNeutralButton(getString(R.string.about_btn_github)) { _, _ ->
+                openExternalUrl(getString(R.string.url_github_repo))
+            }
+            .setNegativeButton(getString(R.string.about_btn_support)) { _, _ ->
+                openExternalUrl(getString(R.string.url_sponsor))
+            }
+            .show()
+    }
+
+    private fun openExternalUrl(url: String) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, getString(R.string.err_no_browser), Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {

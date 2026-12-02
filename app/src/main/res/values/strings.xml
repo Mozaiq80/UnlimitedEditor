@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TextEdit</string>
+
+    <!-- Common Buttons -->
+    <string name="btn_ok">OK</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_close">Close</string>
+    <string name="btn_apply">Apply</string>
+    <string name="btn_yes">Yes</string>
+    <string name="btn_no">No</string>
+
+    <!-- Top Menu Bar -->
+    <string name="menu_file">File</string>
+    <string name="menu_edit">Edit</string>
+    <string name="menu_search">Search</string>
+    <string name="menu_bookmark">Bookmark</string>
+    <string name="menu_tools">Tools</string>
+
+    <!-- File Menu Items -->
+    <string name="menu_file_new">New Tab (Ctrl+N)</string>
+    <string name="menu_file_open">Open File (Ctrl+O)</string>
+    <string name="menu_file_open_webdav">Open from WebDAV (Ctrl+Shift+O)</string>
+    <string name="menu_file_recent">Recent Files (Ctrl+R)</string>
+    <string name="menu_file_save">Save (Ctrl+S)</string>
+    <string name="menu_file_save_as">Save As (Ctrl+Shift+S)</string>
+    <string name="menu_file_upload_webdav">Upload to WebDAV (Ctrl+Shift+U)</string>
+    <string name="menu_file_publish">Publish / Export (Ctrl+P)</string>
+    <string name="menu_file_close_tab">Close Tab (Ctrl+W)</string>
+    <string name="menu_file_exit">Exit (Ctrl+Q)</string>
+
+    <!-- Edit Menu Items -->
+    <string name="menu_edit_undo">Undo (Ctrl+Z)</string>
+    <string name="menu_edit_redo">Redo (Ctrl+Y)</string>
+    <string name="menu_edit_select_mode">Toggle Selection Mode (Ctrl+M)</string>
+    <string name="menu_edit_select_all">Select All (Ctrl+A)</string>
+    <string name="menu_edit_copy">Copy (Ctrl+C)</string>
+    <string name="menu_edit_cut">Cut (Ctrl+X)</string>
+    <string name="menu_edit_paste">Paste (Ctrl+V)</string>
+    <string name="menu_edit_insert_image">Insert Image (Ctrl+Shift+I)</string>
+
+    <!-- Search Menu Items -->
+    <string name="menu_search_find_replace">Find &amp; Replace (Ctrl+F/H)</string>
+    <string name="menu_search_line_filter">Line Filter (Ctrl+Shift+F)</string>
+    <string name="menu_search_goto">Go to Line/Col (Ctrl+G)</string>
+
+    <!-- Bookmark Menu Items -->
+    <string name="menu_bookmark_toggle">Toggle Bookmark (Ctrl+B)</string>
+    <string name="menu_bookmark_next">Next Bookmark (F2)</string>
+    <string name="menu_bookmark_prev">Previous Bookmark (Shift+F2)</string>
+    <string name="menu_bookmark_list">Bookmark List (Ctrl+Shift+B)</string>
+
+    <!-- Tools Menu Items -->
+    <string name="menu_tools_compare">Compare / Merge (Ctrl+D)</string>
+    <string name="menu_tools_stats">Document Stats (Ctrl+I)</string>
+    <string name="menu_tools_encoding">Switch Encoding (Ctrl+E)</string>
+    <string name="menu_tools_theme">Cycle Theme (Ctrl+T)</string>
+    <string name="menu_tools_line_numbers">Toggle Line Numbers (Ctrl+L)</string>
+    <string name="menu_tools_settings">Settings (Ctrl+,)</string>
+    <string name="menu_tools_shortcuts">Keyboard Shortcuts (F1)</string>
+    <string name="menu_tools_about">About &amp; Support</string>
+
+    <!-- Default / Welcome Tabs -->
+    <string name="tab_untitled">Untitled.txt</string>
+    <string name="tab_welcome_title">Welcome.txt</string>
+    <string name="tab_shared_title">Shared.txt</string>
+    <string name="welcome_line_1">Configure all Jota+-style options in [Settings (Ctrl+,)] at the top.</string>
+    <string name="welcome_line_2">· Display/Font: Sans/Monospace/Serif, size, line spacing, word wrap, syntax highlight, whitespace</string>
+    <string name="welcome_line_3">· Search/Filter: Regex Find &amp; Replace (Ctrl+F), Pattern Line Filter (Ctrl+Shift+F)</string>
+    <string name="welcome_line_4">· Publish/Sync: WebDAV Browser (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+
+    <!-- Themes -->
+    <string name="theme_jota_light">Fresh Light</string>
+    <string name="theme_mint_paper">Mint Paper</string>
+    <string name="theme_sepia">Sepia</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_eink">E-Ink</string>
+    <string name="toast_theme_changed">Theme: %s</string>
+
+    <!-- Quick Bar & Status -->
+    <string name="toast_line_numbers_on">Line numbers shown</string>
+    <string name="toast_line_numbers_off">Line numbers hidden</string>
+    <string name="toast_bookmark_added">Bookmark added</string>
+    <string name="toast_bookmark_removed">Bookmark removed</string>
+    <string name="toast_image_inserted">Markdown image tag inserted.</string>
+    <string name="status_saving">Saving...</string>
+    <string name="status_saved">Saved</string>
+    <string name="toast_save_failed">Save failed: %s</string>
+    <string name="toast_encoding_changed">Encoding: %s</string>
+
+    <!-- Intent & File Loading Errors -->
+    <string name="err_file_permission">File permission expired or access denied.</string>
+    <string name="err_file_too_large_or_binary">File is too large or appears to be binary.</string>
+    <string name="err_file_open_failed">Failed to open file: %s</string>
+    <string name="err_no_browser">No web browser found to open link.</string>
+
+    <!-- Shortcut Help (F1) -->
+    <string name="shortcut_help_title">TextEdit Keyboard Shortcuts</string>
+    <string name="shortcut_help_body">[Navigation &amp; DeX Focus]
+ F1 : Show keyboard shortcuts
+ Esc / F10 : Switch focus between Editor &lt;-&gt; Menu bar
+ F6 : Cycle focus (Editor -&gt; Menu -&gt; Quick bar -&gt; Status)
+ Ctrl + , : Open Settings
+
+[File, Tabs &amp; Cloud]
+ Ctrl + N / O / R : New Tab / Open File / Recent Files
+ Ctrl + Shift + O : Open / Browse WebDAV
+ Ctrl + S / Ctrl + Shift + S : Save / Save As
+ Ctrl + Shift + U : Upload to WebDAV
+ Ctrl + P : Publish (WordPress / GitHub / Notion / HTML)
+ Ctrl + W / Ctrl + Q : Close Tab / Exit App
+ Ctrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab
+
+[Edit, Search &amp; Filter]
+ Ctrl + Z / Ctrl + Y (or Ctrl+Shift+Z) : Undo / Redo
+ Ctrl + M : Toggle selection mode
+ Ctrl + A / C / X / V : Select All / Copy / Cut / Paste
+ Ctrl + Shift + I : Insert image (Photo picker)
+ Ctrl + F / Ctrl + H : Find &amp; Replace (Regex supported)
+ Ctrl + Shift + F : Line Filter (Extract matching lines)
+ Ctrl + G : Go to Line / Column
+
+[Bookmarks, Diff &amp; Tools]
+ Ctrl + B / Ctrl + Shift + B : Toggle Bookmark / Bookmark List
+ F2 / Shift + F2 : Next / Previous Bookmark
+ Ctrl + D : Side-by-side Diff &amp; Merge
+ Ctrl + I : Document Statistics
+ Ctrl + E : Switch Encoding
+ Ctrl + T : Cycle Theme
+ Ctrl + L : Toggle Line Numbers
+ Ctrl + + / Ctrl + - : Increase / Decrease Font Size</string>
+
+    <!-- About & Support Dialog -->
+    <string name="about_title">About &amp; Support</string>
+    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% free, ad-free, tracker-free lightweight native text &amp; code editor.\n\nAll features are completely free to use forever, even without donating.</string>
+    <string name="about_btn_github">GitHub / Releases</string>
+    <string name="about_btn_support">Support Developer</string>
+    <string name="url_github_repo">https://github.com/your-username/UnlimitedEditor</string>
+    <string name="url_sponsor">https://buymeacoffee.com/your-username</string>
+</resources>

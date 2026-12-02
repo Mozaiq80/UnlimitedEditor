@@ -53,6 +53,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     var currentTheme = EditorTheme.JOTA_LIGHT
         private set
     var detectedEncoding: Charset = Charsets.UTF_8
+    var detectedHasBom: Boolean = false
     var onStatusChanged: ((line: Int, totalLines: Int, col: Int, hasSelection: Boolean) -> Unit)? = null
     var onModifiedChanged: ((isModified: Boolean) -> Unit)? = null
 
@@ -175,6 +176,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         lines = session.lines
         if (lines.isEmpty()) lines.add("")
         detectedEncoding = session.encoding
+        detectedHasBom = session.hasBom
         cursorLine = min(lines.size - 1, max(0, session.cursorLine))
         cursorCol = min(lines[cursorLine].length, max(0, session.cursorCol))
         scrollYOffset = session.scrollYOffset
@@ -192,6 +194,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     fun saveToActiveTab() {
         activeTab?.let { tab ->
             tab.encoding = detectedEncoding
+            tab.hasBom = detectedHasBom
             tab.cursorLine = cursorLine
             tab.cursorCol = cursorCol
             tab.scrollYOffset = scrollYOffset
@@ -396,16 +399,28 @@ class LargeTextEditorView @JvmOverloads constructor(
         return prefixCounts[safeLine]
     }
 
-    fun loadFromStreamIntoSession(session: TabSession, inputStream: InputStream) {
+    fun loadFromStreamIntoSession(
+        session: TabSession,
+        inputStream: InputStream,
+        forcedCharset: Charset? = null
+    ) {
         val bytes = inputStream.readBytes()
-        val charset = detectCharset(bytes)
-        session.encoding = charset
+        val detected = if (forcedCharset != null) {
+            val bomLen = CharsetDetector.matchingBomLength(bytes, forcedCharset)
+            DetectedEncoding(forcedCharset, bomLen > 0, bomLen)
+        } else {
+            CharsetDetector.detect(bytes, EditorSettings.defaultEncoding)
+        }
+        session.encoding = detected.charset
+        session.hasBom = detected.hasBom
         session.lines.clear()
         session.undoStack.clear()
         session.redoStack.clear()
         session.bookmarks.clear()
 
-        BufferedReader(InputStreamReader(ByteArrayInputStream(bytes), charset), 65536).useLines { seq ->
+        val offset = detected.bomLength
+        val length = bytes.size - offset
+        BufferedReader(InputStreamReader(ByteArrayInputStream(bytes, offset, length), detected.charset), 65536).useLines { seq ->
             seq.forEach { session.lines.add(it) }
         }
         if (session.lines.isEmpty()) session.lines.add("")
@@ -413,25 +428,6 @@ class LargeTextEditorView @JvmOverloads constructor(
         session.cursorCol = 0
         session.scrollYOffset = 0f
         session.isModified = false
-    }
-
-    private fun detectCharset(bytes: ByteArray): Charset {
-        if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
-            return Charsets.UTF_8
-        }
-        if (bytes.isEmpty()) {
-            return try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-        }
-        val sampleLen = min(bytes.size, 65536)
-        val decoder = Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-        return try {
-            decoder.decode(ByteBuffer.wrap(bytes, 0, sampleLen))
-            Charsets.UTF_8
-        } catch (e: Exception) {
-            try { Charset.forName("EUC-KR") } catch (e2: Exception) { Charsets.UTF_8 }
-        }
     }
 
     fun getAllTextSequence(): Sequence<String> = lines.asSequence()
@@ -449,7 +445,8 @@ class LargeTextEditorView @JvmOverloads constructor(
         return "논리 줄 수: %,d줄\n표시 줄 수: %,d줄\n전체 글자 수(공백 포함): %,d자\n글자 수(공백 제외): %,d자\n북마크 수: %d개\n인코딩 / 개행: %s / %s\n구문 강조 모드: %s"
             .format(
                 lines.size, totalVisualLines, totalChars, noSpaceChars, bookmarks.size,
-                detectedEncoding.name(), if (EditorSettings.useCrLf) "CRLF (\\r\\n)" else "LF (\\n)",
+                "${detectedEncoding.name()}${if (detectedHasBom) " (BOM)" else ""}",
+                if (EditorSettings.useCrLf) "CRLF (\\r\\n)" else "LF (\\n)",
                 if (syntaxHighlight) detectedLang.name else "OFF"
             )
     }

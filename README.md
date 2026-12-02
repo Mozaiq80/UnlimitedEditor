@@ -27,5 +27,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.1.0-debug.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.2.0-debug.apk`
 - **릴리스:** `app\build\outputs\apk\release\T.E.-v1.2.0-release.apk`

@@ -136,6 +136,6 @@
     <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% free, ad-free, tracker-free lightweight native text &amp; code editor.\n\nAll features are completely free to use forever, even without donating.</string>
     <string name="about_btn_github">GitHub / Releases</string>
     <string name="about_btn_support">Support Developer</string>
-    <string name="url_github_repo">https://github.com/your-username/UnlimitedEditor</string>
-    <string name="url_sponsor">https://buymeacoffee.com/your-username</string>
+    <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
+    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
 </resources>

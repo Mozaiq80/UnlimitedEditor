@@ -40,6 +40,11 @@
     <string name="lang_system">System Default</string>
     <string name="lang_en">English</string>
     <string name="lang_ko">한국어</string>
+    <string name="lang_es">Español</string>
+    <string name="lang_pt">Português</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_ja">日本語</string>
     <string name="settings_title">TextEdit Settings</string>
     <string name="settings_save_apply">Apply &amp; Save</string>
     <string name="toast_settings_saved">Settings saved.</string>

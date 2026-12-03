@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TextEdit</string>
+
+    <!-- Common Buttons -->
+    <string name="btn_ok">OK</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="btn_save">Salvar</string>
+    <string name="btn_close">Fechar</string>
+    <string name="btn_apply">Aplicar</string>
+    <string name="btn_yes">Sim</string>
+    <string name="btn_no">Não</string>
+
+    <!-- Top Menu Bar -->
+    <string name="menu_file">Arquivo</string>
+    <string name="menu_edit">Editar</string>
+    <string name="menu_search">Buscar</string>
+    <string name="menu_bookmark">Marcadores</string>
+    <string name="menu_tools">Ferramentas</string>
+    <string name="menu_settings">Configurações</string>
+
+    <!-- Bottom Quick Bar & Status -->
+    <string name="quick_undo">Desfazer</string>
+    <string name="quick_redo">Refazer</string>
+    <string name="quick_select">Selec.</string>
+    <string name="quick_select_on">Selec.:ON</string>
+    <string name="quick_copy">Copiar</string>
+    <string name="quick_paste">Colar</string>
+    <string name="quick_bookmark">Marcador</string>
+    <string name="toast_nothing_to_undo">Nada para desfazer</string>
+    <string name="toast_nothing_to_redo">Nada para refazer</string>
+    <string name="toast_copied">Copiado</string>
+    <string name="toast_select_range_first">Selecione um intervalo primeiro</string>
+    <string name="status_line_col">Ln %1$d/%2$d  Col %3$d%4$s</string>
+    <string name="status_sel_tag"> [SEL]</string>
+    <string name="status_keyboard">Teclado</string>
+
+    <!-- Settings Language -->
+    <string name="settings_language">Idioma</string>
+    <string name="lang_system">Padrão do sistema</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ko">한국어</string>
+    <string name="lang_es">Español</string>
+    <string name="lang_pt">Português</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="settings_title">Configurações do TextEdit</string>
+    <string name="settings_save_apply">Aplicar e salvar</string>
+    <string name="toast_settings_saved">Configurações salvas.</string>
+    <string name="settings_sec_display">1. Tela e fonte</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_font_family">Família da fonte</string>
+    <string name="font_sans">Sans-serif</string>
+    <string name="font_mono">Monospace</string>
+    <string name="font_serif">Serif</string>
+    <string name="settings_font_size">Tamanho da fonte: %1$dpx</string>
+    <string name="settings_line_spacing">Espaçamento entre linhas: %1$.2fx</string>
+    <string name="settings_word_wrap">Quebra de linha (Word Wrap)</string>
+    <string name="settings_word_wrap_desc">Rolar horizontalmente em linhas longas quando desativado</string>
+    <string name="settings_syntax_highlight">Realce de sintaxe</string>
+    <string name="settings_syntax_highlight_desc">Realçar Kotlin/Python/JS/HTML/JSON/SQL/Markdown</string>
+    <string name="settings_line_numbers">Mostrar números de linha</string>
+    <string name="settings_line_numbers_desc">Mostrar números de linha e marcadores na margem esquerda</string>
+    <string name="settings_whitespace">Mostrar espaços em branco</string>
+    <string name="settings_whitespace_desc">Visualizar espaço (\u00B7), tabulação (\u2192) e quebra (\u21B5)</string>
+    <string name="settings_keep_screen_on">Manter tela ligada</string>
+    <string name="settings_keep_screen_on_desc">Evitar bloqueio automático ao visualizar ou editar</string>
+    <string name="settings_sec_edit">2. Edição e entrada</string>
+    <string name="settings_auto_indent">Recuo automático (Auto-Indent)</string>
+    <string name="settings_auto_indent_desc">Manter o recuo da linha anterior ao pressionar Enter</string>
+    <string name="settings_tab_key">Comportamento da tecla Tab</string>
+    <string name="tab_2_spaces">2 espaços</string>
+    <string name="tab_4_spaces">4 espaços</string>
+    <string name="tab_8_spaces">8 espaços</string>
+    <string name="tab_hard">Tabulação real (\\t)</string>
+    <string name="settings_quick_bar">Mostrar barra rápida inferior</string>
+    <string name="settings_quick_bar_desc">Mostrar barra rápida com desfazer, seleção e setas</string>
+    <string name="settings_volume_scroll">Rolagem por teclas de volume</string>
+    <string name="settings_volume_scroll_desc">Rolar uma página acima/abaixo com os botões de volume</string>
+    <string name="settings_sec_files">3. Arquivos, Charset e NAS WebDAV</string>
+    <string name="settings_default_encoding">Codificação (Charset) padrão</string>
+    <string name="settings_line_ending">Fim de linha ao salvar</string>
+    <string name="line_ending_lf">LF (\\n, padrão)</string>
+    <string name="line_ending_crlf">CRLF (\\r\\n, Windows)</string>
+    <string name="settings_restore_tabs">Restaurar abas ao iniciar</string>
+    <string name="settings_restore_tabs_desc">Restaurar arquivos salvos e notas não salvas</string>
+    <string name="settings_webdav_url_hint">URL do servidor WebDAV (ex: https://domínio:5006/pasta)</string>
+    <string name="settings_webdav_user_hint">Usuário WebDAV</string>
+    <string name="settings_webdav_pass_hint">Senha WebDAV</string>
+    <string name="settings_publish_accounts_btn">Contas de publicação externa (WordPress · GitHub · Notion)</string>
+
+    <!-- File Menu Items -->
+    <string name="menu_file_new">Nova aba (Ctrl+N)</string>
+    <string name="menu_file_open">Abrir arquivo (Ctrl+O)</string>
+    <string name="menu_file_open_webdav">Abrir do WebDAV (Ctrl+Shift+O)</string>
+    <string name="menu_file_recent">Arquivos recentes (Ctrl+R)</string>
+    <string name="menu_file_save">Salvar (Ctrl+S)</string>
+    <string name="menu_file_save_as">Salvar como (Ctrl+Shift+S)</string>
+    <string name="menu_file_upload_webdav">Enviar para WebDAV (Ctrl+Shift+U)</string>
+    <string name="menu_file_publish">Publicar / Exportar (Ctrl+P)</string>
+    <string name="menu_file_close_tab">Fechar aba (Ctrl+W)</string>
+    <string name="menu_file_exit">Sair (Ctrl+Q)</string>
+
+    <!-- Edit Menu Items -->
+    <string name="menu_edit_undo">Desfazer (Ctrl+Z)</string>
+    <string name="menu_edit_redo">Refazer (Ctrl+Y)</string>
+    <string name="menu_edit_select_mode">Alternar modo de seleção (Ctrl+M)</string>
+    <string name="menu_edit_select_all">Selecionar tudo (Ctrl+A)</string>
+    <string name="menu_edit_copy">Copiar (Ctrl+C)</string>
+    <string name="menu_edit_cut">Recortar (Ctrl+X)</string>
+    <string name="menu_edit_paste">Colar (Ctrl+V)</string>
+    <string name="menu_edit_insert_image">Inserir imagem (Ctrl+Shift+I)</string>
+
+    <!-- Search Menu Items -->
+    <string name="menu_search_find_replace">Buscar e substituir (Ctrl+F/H)</string>
+    <string name="menu_search_line_filter">Filtro de linhas (Ctrl+Shift+F)</string>
+    <string name="menu_search_goto">Ir para linha/coluna (Ctrl+G)</string>
+
+    <!-- Bookmark Menu Items -->
+    <string name="menu_bookmark_toggle">Alternar marcador (Ctrl+B)</string>
+    <string name="menu_bookmark_next">Próximo marcador (F2)</string>
+    <string name="menu_bookmark_prev">Marcador anterior (Shift+F2)</string>
+    <string name="menu_bookmark_list">Lista de marcadores (Ctrl+Shift+B)</string>
+
+    <!-- Tools Menu Items -->
+    <string name="menu_tools_compare">Comparar / Mesclar Diff (Ctrl+D)</string>
+    <string name="menu_tools_stats">Estatísticas do documento (Ctrl+I)</string>
+    <string name="menu_tools_encoding">Alterar codificação (Ctrl+E)</string>
+    <string name="menu_tools_theme">Alternar tema (Ctrl+T)</string>
+    <string name="menu_tools_line_numbers">Alternar números de linha (Ctrl+L)</string>
+    <string name="menu_tools_settings">Configurações (Ctrl+,)</string>
+    <string name="menu_tools_shortcuts">Atalhos de teclado (F1)</string>
+    <string name="menu_tools_about">Sobre e suporte</string>
+
+    <!-- Default / Welcome Tabs -->
+    <string name="tab_untitled">Sem_título.txt</string>
+    <string name="tab_new_btn"> + Nova aba </string>
+    <string name="tab_welcome_title">Boas-vindas.txt</string>
+    <string name="tab_shared_title">Compartilhado.txt</string>
+    <string name="welcome_line_1">Configure todas as opções estilo Jota+ em [Configurações (Ctrl+,)] no topo.</string>
+    <string name="welcome_line_2">· Tela/Fonte: Sans/Monospace/Serif, tamanho, espaçamento, quebra de linha, sintaxe, espaços</string>
+    <string name="welcome_line_3">· Busca/Filtro: Buscar e substituir com Regex (Ctrl+F), Filtro de linhas (Ctrl+Shift+F)</string>
+    <string name="welcome_line_4">· Publicar/Sincr.: Navegador WebDAV (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+
+    <!-- Themes -->
+    <string name="theme_jota_light">Claro suave</string>
+    <string name="theme_mint_paper">Papel menta</string>
+    <string name="theme_sepia">Sépia</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_eink">E-Ink</string>
+    <string name="toast_theme_changed">Tema: %s</string>
+
+    <!-- Quick Bar & Status -->
+    <string name="toast_line_numbers_on">Números de linha exibidos</string>
+    <string name="toast_line_numbers_off">Números de linha ocultos</string>
+    <string name="toast_bookmark_added">Marcador adicionado</string>
+    <string name="toast_bookmark_removed">Marcador removido</string>
+    <string name="toast_image_inserted">Tag de imagem Markdown inserida.</string>
+    <string name="status_saving">Salvando...</string>
+    <string name="status_saved">Salvo</string>
+    <string name="toast_save_failed">Falha ao salvar: %s</string>
+    <string name="toast_encoding_changed">Codificação: %s</string>
+
+    <!-- Intent & File Loading Errors -->
+    <string name="err_file_permission">Permissão de arquivo expirada ou acesso negado.</string>
+    <string name="err_file_too_large_or_binary">O arquivo é muito grande ou parece ser binário.</string>
+    <string name="err_file_open_failed">Falha ao abrir arquivo: %s</string>
+    <string name="err_no_browser">Nenhum navegador encontrado para abrir o link.</string>
+
+    <!-- Shortcut Help (F1) -->
+    <string name="shortcut_help_title">Atalhos de teclado do TextEdit</string>
+    <string name="shortcut_help_body">[Navegação e foco DeX]
+ F1 : Mostrar atalhos de teclado
+ Esc / F10 : Alternar foco entre Editor &lt;-&gt; Barra de menu
+ F6 : Alternar foco (Editor -&gt; Menu -&gt; Barra rápida -&gt; Status)
+ Ctrl + , : Abrir Configurações
+
+[Arquivo, abas e nuvem]
+ Ctrl + N / O / R : Nova aba / Abrir arquivo / Recentes
+ Ctrl + Shift + O : Abrir / Explorar WebDAV
+ Ctrl + S / Ctrl + Shift + S : Salvar / Salvar como
+ Ctrl + Shift + U : Enviar para WebDAV
+ Ctrl + P : Publicar (WordPress / GitHub / Notion / HTML)
+ Ctrl + W / Ctrl + Q : Fechar aba / Sair
+ Ctrl + Tab / Ctrl + Shift + Tab : Próxima aba / Aba anterior
+
+[Edição, busca e filtro]
+ Ctrl + Z / Ctrl + Y (ou Ctrl+Shift+Z) : Desfazer / Refazer
+ Ctrl + M : Alternar modo de seleção
+ Ctrl + A / C / X / V : Selecionar tudo / Copiar / Recortar / Colar
+ Ctrl + Shift + I : Inserir imagem (Seletor de fotos)
+ Ctrl + F / Ctrl + H : Buscar e substituir (suporta Regex)
+ Ctrl + Shift + F : Filtro de linhas (extrair linhas correspondentes)
+ Ctrl + G : Ir para linha / coluna
+
+[Marcadores, Diff e ferramentas]
+ Ctrl + B / Ctrl + Shift + B : Alternar marcador / Lista de marcadores
+ F2 / Shift + F2 : Próximo marcador / Marcador anterior
+ Ctrl + D : Comparação e mesclagem Diff (WinMerge)
+ Ctrl + I : Estatísticas do documento
+ Ctrl + E : Alterar codificação (Charset)
+ Ctrl + T : Alternar tema
+ Ctrl + L : Alternar números de linha
+ Ctrl + + / Ctrl + - : Aumentar / Diminuir tamanho da fonte</string>
+
+    <!-- About & Support Dialog -->
+    <string name="about_title">Sobre e suporte</string>
+    <string name="about_message">TextEdit (T.E.) v%1$s\n\nEditor nativo de texto e código 100%% gratuito, sem anúncios e sem rastreadores.\n\nTodos os recursos são gratuitos para sempre, mesmo sem doações.</string>
+    <string name="about_btn_github">GitHub / Versões</string>
+    <string name="about_btn_support">Apoiar o desenvolvedor</string>
+    <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
+    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+</resources>

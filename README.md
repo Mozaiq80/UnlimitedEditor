@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.2.1
+# TextEdit (T.E. / UnlimitedEditor) v1.2.3
 
 순수 Kotlin과 커스텀 `Canvas` 기반으로 만든 초경량 안드로이드(및 삼성 DeX) 텍스트·코드 에디터입니다.
 
@@ -11,6 +11,7 @@
 - **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`, `↑`/`↓` 블록 이동, `Alt+←/→` 병합, `Ctrl+Z/Y` 실행 취소
 - **SAF 파일 열기/저장 및 인코딩 감지:** 안드로이드 표준 SAF(`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`) 및 다국어 인코딩 자동 감지
 - **NAS WebDAV 동기화 및 외부 발행:** `Ctrl+Shift+O/U` 원격 탐색·저장·업로드, `Ctrl+P` 외부 발행(WordPress, GitHub, Notion, HTML 클립보드 복사) 및 외부 파일 연결(`ACTION_VIEW`/`EDIT`/`SEND`)
+- **다국어 지원 (7개 언어):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (시스템 기본값 자동 추적 및 설정 내 수동 전환 지원)
 
 전체 기능 및 단축키 일람은 [FEATURES.md](FEATURES.md)를 참고하세요.
 
@@ -27,5 +28,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.2.1-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.2.1-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.2.3-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.2.3-release.apk`

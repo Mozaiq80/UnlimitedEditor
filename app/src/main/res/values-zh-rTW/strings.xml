@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TextEdit</string>
+
+    <!-- Common Buttons -->
+    <string name="btn_ok">確定</string>
+    <string name="btn_cancel">取消</string>
+    <string name="btn_save">儲存</string>
+    <string name="btn_close">關閉</string>
+    <string name="btn_apply">套用</string>
+    <string name="btn_yes">是</string>
+    <string name="btn_no">否</string>
+
+    <!-- Top Menu Bar -->
+    <string name="menu_file">檔案</string>
+    <string name="menu_edit">編輯</string>
+    <string name="menu_search">搜尋</string>
+    <string name="menu_bookmark">書籤</string>
+    <string name="menu_tools">工具</string>
+    <string name="menu_settings">設定</string>
+
+    <!-- Bottom Quick Bar & Status -->
+    <string name="quick_undo">復原</string>
+    <string name="quick_redo">重做</string>
+    <string name="quick_select">選取</string>
+    <string name="quick_select_on">選取:開</string>
+    <string name="quick_copy">複製</string>
+    <string name="quick_paste">貼上</string>
+    <string name="quick_bookmark">書籤</string>
+    <string name="toast_nothing_to_undo">沒有可復原的操作</string>
+    <string name="toast_nothing_to_redo">沒有可重做的操作</string>
+    <string name="toast_copied">已複製</string>
+    <string name="toast_select_range_first">請先選取範圍</string>
+    <string name="status_line_col">行 %1$d/%2$d  欄 %3$d%4$s</string>
+    <string name="status_sel_tag"> [選取]</string>
+    <string name="status_keyboard">鍵盤</string>
+
+    <!-- Settings Language -->
+    <string name="settings_language">語言</string>
+    <string name="lang_system">系統預設</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ko">한국어</string>
+    <string name="lang_es">Español</string>
+    <string name="lang_pt">Português</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="settings_title">TextEdit 設定</string>
+    <string name="settings_save_apply">套用並儲存</string>
+    <string name="toast_settings_saved">設定已儲存。</string>
+    <string name="settings_sec_display">1. 顯示與字型</string>
+    <string name="settings_theme">佈景主題</string>
+    <string name="settings_font_family">字型家族</string>
+    <string name="font_sans">無襯線 (Sans-serif)</string>
+    <string name="font_mono">等寬 (Monospace)</string>
+    <string name="font_serif">襯線 (Serif)</string>
+    <string name="settings_font_size">字體大小: %1$dpx</string>
+    <string name="settings_line_spacing">行距: %1$.2fx</string>
+    <string name="settings_word_wrap">自動換行 (Word Wrap)</string>
+    <string name="settings_word_wrap_desc">關閉時對長行啟用水平捲動</string>
+    <string name="settings_syntax_highlight">語法高亮度顯示</string>
+    <string name="settings_syntax_highlight_desc">高亮度顯示 Kotlin/Python/JS/HTML/JSON/SQL/Markdown</string>
+    <string name="settings_line_numbers">顯示行號</string>
+    <string name="settings_line_numbers_desc">在左側邊欄顯示行號與書籤標記</string>
+    <string name="settings_whitespace">顯示空白字元</string>
+    <string name="settings_whitespace_desc">顯示空格 (\u00B7)、定位字元 (\u2192) 與換行符 (\u21B5)</string>
+    <string name="settings_keep_screen_on">保持螢幕恆亮</string>
+    <string name="settings_keep_screen_on_desc">檢視或編輯時防止螢幕自動鎖定</string>
+    <string name="settings_sec_edit">2. 編輯與輸入</string>
+    <string name="settings_auto_indent">自動縮排</string>
+    <string name="settings_auto_indent_desc">換行時保留上一行的縮排</string>
+    <string name="settings_tab_key">Tab 鍵行為</string>
+    <string name="tab_2_spaces">2 個空格</string>
+    <string name="tab_4_spaces">4 個空格</string>
+    <string name="tab_8_spaces">8 個空格</string>
+    <string name="tab_hard">硬定位字元 (\\t)</string>
+    <string name="settings_quick_bar">顯示底部快捷列</string>
+    <string name="settings_quick_bar_desc">顯示包含復原、選取與方向鍵的快捷工具列</string>
+    <string name="settings_volume_scroll">音量鍵翻頁捲動</string>
+    <string name="settings_volume_scroll_desc">使用音量鍵向上/向下捲動一頁</string>
+    <string name="settings_sec_files">3. 檔案、編碼與 NAS WebDAV</string>
+    <string name="settings_default_encoding">新檔案預設編碼 (Charset)</string>
+    <string name="settings_line_ending">儲存時的換行符號</string>
+    <string name="line_ending_lf">LF (\\n, 標準)</string>
+    <string name="line_ending_crlf">CRLF (\\r\\n, Windows)</string>
+    <string name="settings_restore_tabs">啟動時還原分頁</string>
+    <string name="settings_restore_tabs_desc">還原已儲存的檔案與未儲存的備忘分頁</string>
+    <string name="settings_webdav_url_hint">WebDAV 伺服器網址 (例: https://domain:5006/folder)</string>
+    <string name="settings_webdav_user_hint">WebDAV 使用者名稱</string>
+    <string name="settings_webdav_pass_hint">WebDAV 密碼</string>
+    <string name="settings_publish_accounts_btn">外部發佈帳號 (WordPress · GitHub · Notion)</string>
+
+    <!-- File Menu Items -->
+    <string name="menu_file_new">新增分頁 (Ctrl+N)</string>
+    <string name="menu_file_open">開啟檔案 (Ctrl+O)</string>
+    <string name="menu_file_open_webdav">從 WebDAV 開啟 (Ctrl+Shift+O)</string>
+    <string name="menu_file_recent">最近檔案 (Ctrl+R)</string>
+    <string name="menu_file_save">儲存 (Ctrl+S)</string>
+    <string name="menu_file_save_as">另存新檔 (Ctrl+Shift+S)</string>
+    <string name="menu_file_upload_webdav">上傳至 WebDAV (Ctrl+Shift+U)</string>
+    <string name="menu_file_publish">發佈 / 匯出 (Ctrl+P)</string>
+    <string name="menu_file_close_tab">關閉分頁 (Ctrl+W)</string>
+    <string name="menu_file_exit">結束 (Ctrl+Q)</string>
+
+    <!-- Edit Menu Items -->
+    <string name="menu_edit_undo">復原 (Ctrl+Z)</string>
+    <string name="menu_edit_redo">重做 (Ctrl+Y)</string>
+    <string name="menu_edit_select_mode">切換選取模式 (Ctrl+M)</string>
+    <string name="menu_edit_select_all">全選 (Ctrl+A)</string>
+    <string name="menu_edit_copy">複製 (Ctrl+C)</string>
+    <string name="menu_edit_cut">剪下 (Ctrl+X)</string>
+    <string name="menu_edit_paste">貼上 (Ctrl+V)</string>
+    <string name="menu_edit_insert_image">插入圖片 (Ctrl+Shift+I)</string>
+
+    <!-- Search Menu Items -->
+    <string name="menu_search_find_replace">尋找與取代 (Ctrl+F/H)</string>
+    <string name="menu_search_line_filter">行過濾 (Ctrl+Shift+F)</string>
+    <string name="menu_search_goto">移至行/欄 (Ctrl+G)</string>
+
+    <!-- Bookmark Menu Items -->
+    <string name="menu_bookmark_toggle">切換書籤 (Ctrl+B)</string>
+    <string name="menu_bookmark_next">下一個書籤 (F2)</string>
+    <string name="menu_bookmark_prev">上一個書籤 (Shift+F2)</string>
+    <string name="menu_bookmark_list">書籤清單 (Ctrl+Shift+B)</string>
+
+    <!-- Tools Menu Items -->
+    <string name="menu_tools_compare">比對 / 合併 Diff (Ctrl+D)</string>
+    <string name="menu_tools_stats">文件統計 (Ctrl+I)</string>
+    <string name="menu_tools_encoding">切換編碼 (Ctrl+E)</string>
+    <string name="menu_tools_theme">切換佈景主題 (Ctrl+T)</string>
+    <string name="menu_tools_line_numbers">切換行號顯示 (Ctrl+L)</string>
+    <string name="menu_tools_settings">設定 (Ctrl+,)</string>
+    <string name="menu_tools_shortcuts">鍵盤快速鍵 (F1)</string>
+    <string name="menu_tools_about">關於與贊助</string>
+
+    <!-- Default / Welcome Tabs -->
+    <string name="tab_untitled">未命名.txt</string>
+    <string name="tab_new_btn"> + 新增分頁 </string>
+    <string name="tab_welcome_title">歡迎.txt</string>
+    <string name="tab_shared_title">已分享.txt</string>
+    <string name="welcome_line_1">在頂部的 [設定 (Ctrl+,)] 中設定所有 Jota+ 風格選項。</string>
+    <string name="welcome_line_2">· 顯示/字型: Sans/Monospace/Serif、大小、行距、自動換行、語法高亮度、空白字元</string>
+    <string name="welcome_line_3">· 搜尋/過濾: 正規表示式 (Regex) 尋找取代 (Ctrl+F)、模式行過濾 (Ctrl+Shift+F)</string>
+    <string name="welcome_line_4">· 發佈/同步: WebDAV 瀏覽 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+
+    <!-- Themes -->
+    <string name="theme_jota_light">清新淺色</string>
+    <string name="theme_mint_paper">薄荷紙</string>
+    <string name="theme_sepia">復古棕</string>
+    <string name="theme_dark">深色</string>
+    <string name="theme_eink">電子墨水</string>
+    <string name="toast_theme_changed">佈景主題: %s</string>
+
+    <!-- Quick Bar & Status -->
+    <string name="toast_line_numbers_on">已顯示行號</string>
+    <string name="toast_line_numbers_off">已隱藏行號</string>
+    <string name="toast_bookmark_added">已新增書籤</string>
+    <string name="toast_bookmark_removed">已移除書籤</string>
+    <string name="toast_image_inserted">已插入 Markdown 圖片標籤。</string>
+    <string name="status_saving">正在儲存...</string>
+    <string name="status_saved">已儲存</string>
+    <string name="toast_save_failed">儲存失敗: %s</string>
+    <string name="toast_encoding_changed">編碼: %s</string>
+
+    <!-- Intent & File Loading Errors -->
+    <string name="err_file_permission">檔案存取權限已過期或被拒絕。</string>
+    <string name="err_file_too_large_or_binary">檔案過大或似乎為二進位檔案。</string>
+    <string name="err_file_open_failed">開啟檔案失敗: %s</string>
+    <string name="err_no_browser">找不到可用於開啟連結的瀏覽器。</string>
+
+    <!-- Shortcut Help (F1) -->
+    <string name="shortcut_help_title">TextEdit 鍵盤快速鍵</string>
+    <string name="shortcut_help_body">[導覽與 DeX 焦點]
+ F1 : 顯示鍵盤快速鍵
+ Esc / F10 : 在編輯器 &lt;-&gt; 選單列之間切換焦點
+ F6 : 循環切換焦點 (編輯器 -&gt; 選單 -&gt; 快捷列 -&gt; 狀態列)
+ Ctrl + , : 開啟設定
+
+[檔案、分頁與雲端]
+ Ctrl + N / O / R : 新增分頁 / 開啟檔案 / 最近檔案
+ Ctrl + Shift + O : 從 WebDAV 開啟 / 瀏覽
+ Ctrl + S / Ctrl + Shift + S : 儲存 / 另存新檔
+ Ctrl + Shift + U : 上傳至 WebDAV
+ Ctrl + P : 發佈 (WordPress / GitHub / Notion / HTML)
+ Ctrl + W / Ctrl + Q : 關閉分頁 / 結束程式
+ Ctrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁
+
+[編輯、搜尋與過濾]
+ Ctrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 復原 / 重做
+ Ctrl + M : 切換選取模式
+ Ctrl + A / C / X / V : 全選 / 複製 / 剪下 / 貼上
+ Ctrl + Shift + I : 插入圖片 (相片選擇器)
+ Ctrl + F / Ctrl + H : 尋找與取代 (支援 Regex)
+ Ctrl + Shift + F : 行過濾 (擷取符合行)
+ Ctrl + G : 移至行 / 欄
+
+[書籤、Diff 與工具]
+ Ctrl + B / Ctrl + Shift + B : 切換書籤 / 書籤清單
+ F2 / Shift + F2 : 下一個 / 上一個書籤
+ Ctrl + D : 並排 Diff 比對與合併 (WinMerge)
+ Ctrl + I : 文件統計
+ Ctrl + E : 切換字元編碼
+ Ctrl + T : 切換佈景主題
+ Ctrl + L : 切換行號顯示
+ Ctrl + + / Ctrl + - : 放大 / 縮小字體</string>
+
+    <!-- About & Support Dialog -->
+    <string name="about_title">關於與贊助</string>
+    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% 免費、無廣告、無追蹤器的輕量級原生文字與程式碼編輯器。\n\n即使不贊助，所有功能也可永久免費使用。</string>
+    <string name="about_btn_github">GitHub / 發佈版本</string>
+    <string name="about_btn_support">贊助開發者</string>
+    <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
+    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+</resources>

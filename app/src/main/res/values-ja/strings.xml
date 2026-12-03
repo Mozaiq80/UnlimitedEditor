@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TextEdit</string>
+
+    <!-- Common Buttons -->
+    <string name="btn_ok">OK</string>
+    <string name="btn_cancel">キャンセル</string>
+    <string name="btn_save">保存</string>
+    <string name="btn_close">閉じる</string>
+    <string name="btn_apply">適用</string>
+    <string name="btn_yes">はい</string>
+    <string name="btn_no">いいえ</string>
+
+    <!-- Top Menu Bar -->
+    <string name="menu_file">ファイル</string>
+    <string name="menu_edit">編集</string>
+    <string name="menu_search">検索</string>
+    <string name="menu_bookmark">ブックマーク</string>
+    <string name="menu_tools">ツール</string>
+    <string name="menu_settings">設定</string>
+
+    <!-- Bottom Quick Bar & Status -->
+    <string name="quick_undo">元に戻す</string>
+    <string name="quick_redo">やり直す</string>
+    <string name="quick_select">選択</string>
+    <string name="quick_select_on">選択:ON</string>
+    <string name="quick_copy">コピー</string>
+    <string name="quick_paste">貼り付け</string>
+    <string name="quick_bookmark">しおり</string>
+    <string name="toast_nothing_to_undo">元に戻す操作がありません</string>
+    <string name="toast_nothing_to_redo">やり直す操作がありません</string>
+    <string name="toast_copied">コピーしました</string>
+    <string name="toast_select_range_first">先に範囲を選択してください</string>
+    <string name="status_line_col">行 %1$d/%2$d  列 %3$d%4$s</string>
+    <string name="status_sel_tag"> [選択]</string>
+    <string name="status_keyboard">キーボード</string>
+
+    <!-- Settings Language -->
+    <string name="settings_language">言語</string>
+    <string name="lang_system">システムデフォルト</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ko">한국어</string>
+    <string name="lang_es">Español</string>
+    <string name="lang_pt">Português</string>
+    <string name="lang_zh_cn">简体中文</string>
+    <string name="lang_zh_tw">繁體中文</string>
+    <string name="lang_ja">日本語</string>
+    <string name="settings_title">TextEdit 設定</string>
+    <string name="settings_save_apply">適用して保存</string>
+    <string name="toast_settings_saved">設定を保存しました。</string>
+    <string name="settings_sec_display">1. 表示とフォント</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_font_family">フォント</string>
+    <string name="font_sans">ゴシック (Sans-serif)</string>
+    <string name="font_mono">等幅 (Monospace)</string>
+    <string name="font_serif">明朝 (Serif)</string>
+    <string name="settings_font_size">文字サイズ: %1$dpx</string>
+    <string name="settings_line_spacing">行間: %1$.2fx</string>
+    <string name="settings_word_wrap">折り返し (Word Wrap)</string>
+    <string name="settings_word_wrap_desc">オフにすると長い行を横スクロールで表示</string>
+    <string name="settings_syntax_highlight">シンタックスハイライト</string>
+    <string name="settings_syntax_highlight_desc">Kotlin/Python/JS/HTML/JSON/SQL/Markdown を色分け表示</string>
+    <string name="settings_line_numbers">行番号を表示</string>
+    <string name="settings_line_numbers_desc">左余白に行番号とブックマークを表示</string>
+    <string name="settings_whitespace">空白・改行記号を表示</string>
+    <string name="settings_whitespace_desc">スペース (\u00B7)、タブ (\u2192)、改行 (\u21B5) を可視化</string>
+    <string name="settings_keep_screen_on">画面を常にオン</string>
+    <string name="settings_keep_screen_on_desc">閲覧・編集中に画面の自動消灯を防止</string>
+    <string name="settings_sec_edit">2. 編集と入力</string>
+    <string name="settings_auto_indent">オートインデント</string>
+    <string name="settings_auto_indent_desc">改行時に前の行のインデントを維持</string>
+    <string name="settings_tab_key">Tab キーの動作</string>
+    <string name="tab_2_spaces">スペース 2 個</string>
+    <string name="tab_4_spaces">スペース 4 個</string>
+    <string name="tab_8_spaces">スペース 8 個</string>
+    <string name="tab_hard">ハードタブ (\\t)</string>
+    <string name="settings_quick_bar">下部クイックバーを表示</string>
+    <string name="settings_quick_bar_desc">元に戻す・選択・矢印キーのクイックバーを表示</string>
+    <string name="settings_volume_scroll">音量キーでページスクロール</string>
+    <string name="settings_volume_scroll_desc">音量ボタンで 1 ページずつ上下にスクロール</string>
+    <string name="settings_sec_files">3. ファイル、文字コードと NAS WebDAV</string>
+    <string name="settings_default_encoding">新規ファイルの既定文字コード (Charset)</string>
+    <string name="settings_line_ending">保存時の改行コード</string>
+    <string name="line_ending_lf">LF (\\n, 標準)</string>
+    <string name="line_ending_crlf">CRLF (\\r\\n, Windows)</string>
+    <string name="settings_restore_tabs">起動時にタブを復元</string>
+    <string name="settings_restore_tabs_desc">保存済みファイルと未保存メモのタブをすべて復元</string>
+    <string name="settings_webdav_url_hint">WebDAV サーバー URL (例: https://domain:5006/folder)</string>
+    <string name="settings_webdav_user_hint">WebDAV ユーザー名</string>
+    <string name="settings_webdav_pass_hint">WebDAV パスワード</string>
+    <string name="settings_publish_accounts_btn">外部公開アカウント (WordPress · GitHub · Notion)</string>
+
+    <!-- File Menu Items -->
+    <string name="menu_file_new">新規タブ (Ctrl+N)</string>
+    <string name="menu_file_open">ファイルを開く (Ctrl+O)</string>
+    <string name="menu_file_open_webdav">WebDAV から開く (Ctrl+Shift+O)</string>
+    <string name="menu_file_recent">最近のファイル (Ctrl+R)</string>
+    <string name="menu_file_save">保存 (Ctrl+S)</string>
+    <string name="menu_file_save_as">名前を付けて保存 (Ctrl+Shift+S)</string>
+    <string name="menu_file_upload_webdav">WebDAV へアップロード (Ctrl+Shift+U)</string>
+    <string name="menu_file_publish">公開 / エクスポート (Ctrl+P)</string>
+    <string name="menu_file_close_tab">タブを閉じる (Ctrl+W)</string>
+    <string name="menu_file_exit">終了 (Ctrl+Q)</string>
+
+    <!-- Edit Menu Items -->
+    <string name="menu_edit_undo">元に戻す (Ctrl+Z)</string>
+    <string name="menu_edit_redo">やり直す (Ctrl+Y)</string>
+    <string name="menu_edit_select_mode">選択モード切替 (Ctrl+M)</string>
+    <string name="menu_edit_select_all">すべて選択 (Ctrl+A)</string>
+    <string name="menu_edit_copy">コピー (Ctrl+C)</string>
+    <string name="menu_edit_cut">切り取り (Ctrl+X)</string>
+    <string name="menu_edit_paste">貼り付け (Ctrl+V)</string>
+    <string name="menu_edit_insert_image">画像を挿入 (Ctrl+Shift+I)</string>
+
+    <!-- Search Menu Items -->
+    <string name="menu_search_find_replace">検索と置換 (Ctrl+F/H)</string>
+    <string name="menu_search_line_filter">行フィルター (Ctrl+Shift+F)</string>
+    <string name="menu_search_goto">行/列へ移動 (Ctrl+G)</string>
+
+    <!-- Bookmark Menu Items -->
+    <string name="menu_bookmark_toggle">ブックマーク切替 (Ctrl+B)</string>
+    <string name="menu_bookmark_next">次のブックマーク (F2)</string>
+    <string name="menu_bookmark_prev">前のブックマーク (Shift+F2)</string>
+    <string name="menu_bookmark_list">ブックマーク一覧 (Ctrl+Shift+B)</string>
+
+    <!-- Tools Menu Items -->
+    <string name="menu_tools_compare">比較 / マージ Diff (Ctrl+D)</string>
+    <string name="menu_tools_stats">文書統計 (Ctrl+I)</string>
+    <string name="menu_tools_encoding">文字コード切替 (Ctrl+E)</string>
+    <string name="menu_tools_theme">テーマ切替 (Ctrl+T)</string>
+    <string name="menu_tools_line_numbers">行番号表示切替 (Ctrl+L)</string>
+    <string name="menu_tools_settings">設定 (Ctrl+,)</string>
+    <string name="menu_tools_shortcuts">キーボードショートカット (F1)</string>
+    <string name="menu_tools_about">アプリ情報とサポート</string>
+
+    <!-- Default / Welcome Tabs -->
+    <string name="tab_untitled">無題.txt</string>
+    <string name="tab_new_btn"> + 新規タブ </string>
+    <string name="tab_welcome_title">ようこそ.txt</string>
+    <string name="tab_shared_title">共有.txt</string>
+    <string name="welcome_line_1">上部の [設定 (Ctrl+,)] からすべての Jota+ スタイルのオプションを設定できます。</string>
+    <string name="welcome_line_2">· 表示/フォント: Sans/Monospace/Serif、サイズ、行間、折り返し、構文ハイライト、空白記号</string>
+    <string name="welcome_line_3">· 検索/フィルター: 正規表現 (Regex) 検索置換 (Ctrl+F)、パターン行フィルター (Ctrl+Shift+F)</string>
+    <string name="welcome_line_4">· 公開/同期: WebDAV ブラウザー (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+
+    <!-- Themes -->
+    <string name="theme_jota_light">フレッシュライト</string>
+    <string name="theme_mint_paper">ミントペーパー</string>
+    <string name="theme_sepia">セピア</string>
+    <string name="theme_dark">ダーク</string>
+    <string name="theme_eink">電子ペーパー</string>
+    <string name="toast_theme_changed">テーマ: %s</string>
+
+    <!-- Quick Bar & Status -->
+    <string name="toast_line_numbers_on">行番号を表示</string>
+    <string name="toast_line_numbers_off">行番号を非表示</string>
+    <string name="toast_bookmark_added">ブックマークを追加しました</string>
+    <string name="toast_bookmark_removed">ブックマークを削除しました</string>
+    <string name="toast_image_inserted">Markdown 画像タグを挿入しました。</string>
+    <string name="status_saving">保存中...</string>
+    <string name="status_saved">保存済み</string>
+    <string name="toast_save_failed">保存に失敗しました: %s</string>
+    <string name="toast_encoding_changed">文字コード: %s</string>
+
+    <!-- Intent & File Loading Errors -->
+    <string name="err_file_permission">ファイルのアクセス権限が期限切れか拒否されました。</string>
+    <string name="err_file_too_large_or_binary">ファイルが大きすぎるかバイナリファイルです。</string>
+    <string name="err_file_open_failed">ファイルを開けません: %s</string>
+    <string name="err_no_browser">リンクを開くブラウザーが見つかりません。</string>
+
+    <!-- Shortcut Help (F1) -->
+    <string name="shortcut_help_title">TextEdit キーボードショートカット</string>
+    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]
+ F1 : キーボードショートカットを表示
+ Esc / F10 : エディター &lt;-&gt; メニューバーのフォーカス切替
+ F6 : フォーカス循環 (エディター -&gt; メニュー -&gt; クイックバー -&gt; ステータス)
+ Ctrl + , : 設定を開く
+
+[ファイル、タブとクラウド]
+ Ctrl + N / O / R : 新規タブ / ファイルを開く / 最近のファイル
+ Ctrl + Shift + O : WebDAV から開く / 参照
+ Ctrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存
+ Ctrl + Shift + U : WebDAV へアップロード
+ Ctrl + P : 公開 (WordPress / GitHub / Notion / HTML)
+ Ctrl + W / Ctrl + Q : タブを閉じる / アプリ終了
+ Ctrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ
+
+[編集、検索とフィルター]
+ Ctrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す
+ Ctrl + M : 選択モード切替
+ Ctrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け
+ Ctrl + Shift + I : 画像を挿入 (フォトピッカー)
+ Ctrl + F / Ctrl + H : 検索と置換 (正規表現対応)
+ Ctrl + Shift + F : 行フィルター (一致する行を抽出)
+ Ctrl + G : 行 / 列へ移動
+
+[ブックマーク、Diff とツール]
+ Ctrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧
+ F2 / Shift + F2 : 次 / 前のブックマーク
+ Ctrl + D : 左右 Diff 比較とマージ (WinMerge)
+ Ctrl + I : 文書統計
+ Ctrl + E : 文字コード切替
+ Ctrl + T : テーマ切替
+ Ctrl + L : 行番号表示切替
+ Ctrl + + / Ctrl + - : 文字サイズ拡大 / 縮小</string>
+
+    <!-- About & Support Dialog -->
+    <string name="about_title">アプリ情報とサポート</string>
+    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% 無料・広告なし・トラッカーなしの軽量ネイティブテキスト＆コードエディターです。\n\n寄付をしなくても、すべての機能を永久に無料でご利用いただけます。</string>
+    <string name="about_btn_github">GitHub / リリース</string>
+    <string name="about_btn_support">開発者をサポート</string>
+    <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
+    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+</resources>

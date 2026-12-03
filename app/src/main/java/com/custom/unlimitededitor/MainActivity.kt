@@ -57,8 +57,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun attachBaseContext(newBase: Context) {
         val lang = EditorSettings.getSavedLanguage(newBase)
-        if (lang == "en" || lang == "ko") {
-            val locale = if (lang == "en") Locale.ENGLISH else Locale.KOREAN
+        if (lang != "system") {
+            val locale = Locale.forLanguageTag(lang)
             Locale.setDefault(locale)
             val config = Configuration(newBase.resources.configuration)
             config.setLocale(locale)
@@ -499,25 +499,26 @@ class MainActivity : AppCompatActivity() {
             container.addView(row)
         }
 
+        val langCodes = listOf("system", "en", "ko", "es", "pt", "zh-CN", "zh-TW", "ja")
         val savedLang = EditorSettings.getSavedLanguage(this)
         val activeLang = if (savedLang == "system") {
             val appLocales = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-            when {
-                appLocales.startsWith("en") -> "en"
-                appLocales.startsWith("ko") -> "ko"
-                else -> "system"
-            }
+            langCodes.drop(1).firstOrNull { appLocales.startsWith(it, ignoreCase = true) } ?: "system"
         } else {
             savedLang
         }
         EditorSettings.appLanguage = activeLang
         val prevLanguage = activeLang
         var selectedLanguage = activeLang
-        val langCodes = listOf("system", "en", "ko")
         val langLabels = listOf(
             getString(R.string.lang_system),
             getString(R.string.lang_en),
-            getString(R.string.lang_ko)
+            getString(R.string.lang_ko),
+            getString(R.string.lang_es),
+            getString(R.string.lang_pt),
+            getString(R.string.lang_zh_cn),
+            getString(R.string.lang_zh_tw),
+            getString(R.string.lang_ja)
         )
         val currLangIdx = langCodes.indexOf(activeLang).let { if (it >= 0) it else 0 }
 

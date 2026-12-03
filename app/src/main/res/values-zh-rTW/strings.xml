@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> + 新增分頁 </string>
     <string name="tab_welcome_title">歡迎.txt</string>
     <string name="tab_shared_title">已分享.txt</string>
-    <string name="welcome_line_1">在頂部的 [設定 (Ctrl+,)] 中設定所有 Jota+ 風格選項。</string>
-    <string name="welcome_line_2">· 顯示/字型: Sans/Monospace/Serif、大小、行距、自動換行、語法高亮度、空白字元</string>
-    <string name="welcome_line_3">· 搜尋/過濾: 正規表示式 (Regex) 尋找取代 (Ctrl+F)、模式行過濾 (Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· 發佈/同步: WebDAV 瀏覽 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+    <string name="welcome_line_1">歡迎使用 TextEdit v1.3.1！請在頂部的 [設定 (Ctrl+,)] 中設定所有選項。</string>
+    <string name="welcome_line_2">· v1.3.0 新功能：生物辨識/PIN 應用程式鎖定、Markdown 智慧清單與快速鍵 (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView 預覽</string>
+    <string name="welcome_line_3">· 核心功能：O(1) 大檔案 Canvas 算繪、正則尋找取代 (Ctrl+F)、行篩選 (Ctrl+Shift+F)、並排 Diff 比較 (Ctrl+D)</string>
+    <string name="welcome_line_4">· 同步與發佈：WebDAV 瀏覽器 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、支援 7 種語言</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新淺色</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / 發佈版本</string>
     <string name="about_btn_support">贊助開發者</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">檔案與分頁</string>
+    <string name="sc_cat_edit">編輯與搜尋</string>
+    <string name="sc_cat_markdown">Markdown 與格式</string>
+    <string name="sc_cat_tools">Diff、WebDAV 與導覽</string>
+    <string name="sc_desc_new">新增空白分頁</string>
+    <string name="sc_desc_open">開啟檔案</string>
+    <string name="sc_desc_save">儲存檔案</string>
+    <string name="sc_desc_recent">最近檔案</string>
+    <string name="sc_desc_settings">開啟設定</string>
+    <string name="sc_desc_undo_redo">復原 / 重做</string>
+    <string name="sc_desc_find_replace">尋找 / 取代（正則）</string>
+    <string name="sc_desc_filter">篩選行至新分頁</string>
+    <string name="sc_desc_word_move">依字詞移動游標</string>
+    <string name="sc_desc_word_del">向前 / 向後刪除字詞</string>
+    <string name="sc_desc_doc_edge">跳至文件開頭 / 結尾</string>
+    <string name="sc_desc_md_checkbox">切換核取方塊 (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">切換核取方塊（備用）</string>
+    <string name="sc_desc_md_heading">切換標題層級 (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">包覆選取內容或插入程式碼區塊</string>
+    <string name="sc_desc_md_preview">Markdown WebView 預覽</string>
+    <string name="sc_desc_md_smart_list">自動續寫或離開清單項目</string>
+    <string name="sc_desc_diff">並排 Diff 比較</string>
+    <string name="sc_desc_webdav">開啟 WebDAV 瀏覽器</string>
+    <string name="sc_desc_publish">發佈（WP / GitHub / Notion）</string>
+    <string name="sc_desc_bookmark">下一個 / 上一個書籤</string>
+    <string name="sc_desc_dex_focus">切換 DeX 焦點 / 選單</string>
+    <string name="sc_desc_help">顯示快速鍵說明</string>
     <string name="app_lock_title">應用程式已鎖定</string>
     <string name="app_lock_subtitle">請驗證身分以存取您的分頁與筆記。</string>
     <string name="app_lock_unlock_btn">解鎖</string>

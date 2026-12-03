@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> + New Tab </string>
     <string name="tab_welcome_title">Welcome.txt</string>
     <string name="tab_shared_title">Shared.txt</string>
-    <string name="welcome_line_1">Configure all Jota+-style options in [Settings (Ctrl+,)] at the top.</string>
-    <string name="welcome_line_2">· Display/Font: Sans/Monospace/Serif, size, line spacing, word wrap, syntax highlight, whitespace</string>
-    <string name="welcome_line_3">· Search/Filter: Regex Find &amp; Replace (Ctrl+F), Pattern Line Filter (Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· Publish/Sync: WebDAV Browser (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+    <string name="welcome_line_1">Welcome to TextEdit v1.3.1! Configure all options in [Settings (Ctrl+,)] at the top.</string>
+    <string name="welcome_line_2">· What\'s New (v1.3.0): Biometric/PIN App Lock, Smart Markdown Lists &amp; Shortcuts (Ctrl+Shift+C/K/P, Ctrl+1/2/3), WebView Preview</string>
+    <string name="welcome_line_3">· Core Features: O(1) large-file Canvas rendering, Regex Find &amp; Replace (Ctrl+F), Line Filter (Ctrl+Shift+F), Side-by-Side Diff (Ctrl+D)</string>
+    <string name="welcome_line_4">· Sync &amp; Publish: WebDAV Browser (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), 7-language UI</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Fresh Light</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / Releases</string>
     <string name="about_btn_support">Support Developer</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">File &amp; Tabs</string>
+    <string name="sc_cat_edit">Edit &amp; Search</string>
+    <string name="sc_cat_markdown">Markdown &amp; Formatting</string>
+    <string name="sc_cat_tools">Diff, WebDAV &amp; Navigation</string>
+    <string name="sc_desc_new">New blank tab</string>
+    <string name="sc_desc_open">Open file</string>
+    <string name="sc_desc_save">Save file</string>
+    <string name="sc_desc_recent">Recent files</string>
+    <string name="sc_desc_settings">Open Settings</string>
+    <string name="sc_desc_undo_redo">Undo / Redo</string>
+    <string name="sc_desc_find_replace">Find / Replace (Regex)</string>
+    <string name="sc_desc_filter">Filter lines to new tab</string>
+    <string name="sc_desc_word_move">Move by word</string>
+    <string name="sc_desc_word_del">Delete word backward / forward</string>
+    <string name="sc_desc_doc_edge">Jump to document start / end</string>
+    <string name="sc_desc_md_checkbox">Toggle checkbox (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">Toggle checkbox (alt)</string>
+    <string name="sc_desc_md_heading">Toggle heading (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">Wrap selection or insert code block</string>
+    <string name="sc_desc_md_preview">Markdown WebView preview</string>
+    <string name="sc_desc_md_smart_list">Auto-continue or exit list item</string>
+    <string name="sc_desc_diff">Side-by-side Diff compare</string>
+    <string name="sc_desc_webdav">Open WebDAV browser</string>
+    <string name="sc_desc_publish">Publish (WP / GitHub / Notion)</string>
+    <string name="sc_desc_bookmark">Next / Previous bookmark</string>
+    <string name="sc_desc_dex_focus">Cycle DeX UI focus / Menu</string>
+    <string name="sc_desc_help">Show shortcut help</string>
     <string name="app_lock_title">App Locked</string>
     <string name="app_lock_subtitle">Authenticate to access your open tabs and notes.</string>
     <string name="app_lock_unlock_btn">Unlock</string>

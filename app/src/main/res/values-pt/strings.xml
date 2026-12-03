@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> + Nova aba </string>
     <string name="tab_welcome_title">Boas-vindas.txt</string>
     <string name="tab_shared_title">Compartilhado.txt</string>
-    <string name="welcome_line_1">Configure todas as opções estilo Jota+ em [Configurações (Ctrl+,)] no topo.</string>
-    <string name="welcome_line_2">· Tela/Fonte: Sans/Monospace/Serif, tamanho, espaçamento, quebra de linha, sintaxe, espaços</string>
-    <string name="welcome_line_3">· Busca/Filtro: Buscar e substituir com Regex (Ctrl+F), Filtro de linhas (Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· Publicar/Sincr.: Navegador WebDAV (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+    <string name="welcome_line_1">Bem-vindo ao TextEdit v1.3.1! Configure todas as opções em [Configurações (Ctrl+,)] no topo.</string>
+    <string name="welcome_line_2">· Novidades (v1.3.0): Bloqueio biométrico/PIN, listas inteligentes e atalhos Markdown (Ctrl+Shift+C/K/P, Ctrl+1/2/3), visualização WebView</string>
+    <string name="welcome_line_3">· Recursos principais: Renderização Canvas O(1), localizar/substituir Regex (Ctrl+F), filtro de linhas (Ctrl+Shift+F), Diff (Ctrl+D)</string>
+    <string name="welcome_line_4">· Sincronização/Publicação: WebDAV (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), suporte a 7 idiomas</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Claro suave</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / Versões</string>
     <string name="about_btn_support">Apoiar o desenvolvedor</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">Arquivo e abas</string>
+    <string name="sc_cat_edit">Edição e busca</string>
+    <string name="sc_cat_markdown">Markdown e formatação</string>
+    <string name="sc_cat_tools">Diff, WebDAV e navegação</string>
+    <string name="sc_desc_new">Nova aba em branco</string>
+    <string name="sc_desc_open">Abrir arquivo</string>
+    <string name="sc_desc_save">Salvar arquivo</string>
+    <string name="sc_desc_recent">Arquivos recentes</string>
+    <string name="sc_desc_settings">Abrir configurações</string>
+    <string name="sc_desc_undo_redo">Desfazer / Refazer</string>
+    <string name="sc_desc_find_replace">Localizar / Substituir (Regex)</string>
+    <string name="sc_desc_filter">Filtrar linhas para nova aba</string>
+    <string name="sc_desc_word_move">Mover por palavra</string>
+    <string name="sc_desc_word_del">Excluir palavra atrás / à frente</string>
+    <string name="sc_desc_doc_edge">Ir para o início / fim do documento</string>
+    <string name="sc_desc_md_checkbox">Alternar caixa (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">Alternar caixa (alt)</string>
+    <string name="sc_desc_md_heading">Alternar título (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">Envolver seleção ou inserir bloco de código</string>
+    <string name="sc_desc_md_preview">Visualização de Markdown no WebView</string>
+    <string name="sc_desc_md_smart_list">Continuar ou sair da lista</string>
+    <string name="sc_desc_diff">Comparação Diff lado a lado</string>
+    <string name="sc_desc_webdav">Abrir navegador WebDAV</string>
+    <string name="sc_desc_publish">Publicar (WP / GitHub / Notion)</string>
+    <string name="sc_desc_bookmark">Marcador seguinte / anterior</string>
+    <string name="sc_desc_dex_focus">Alternar foco DeX / Menu</string>
+    <string name="sc_desc_help">Mostrar ajuda de atalhos</string>
     <string name="app_lock_title">Aplicativo bloqueado</string>
     <string name="app_lock_subtitle">Autentique-se para acessar suas abas e notas.</string>
     <string name="app_lock_unlock_btn">Desbloquear</string>

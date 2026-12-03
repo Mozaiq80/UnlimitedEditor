@@ -1687,9 +1687,9 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(0, 9, 8, "글자 크게 (Ctrl++)")
         popup.menu.add(0, 10, 9, "글자 작게 (Ctrl+-)")
         popup.menu.add(0, 11, 10, getString(R.string.menu_tools_shortcuts))
-        popup.menu.add(0, 12, 11, getString(R.string.menu_tools_about))
-        popup.menu.add(0, 13, 12, getString(R.string.menu_tools_toggle_checkbox))
-        popup.menu.add(0, 14, 13, getString(R.string.menu_tools_md_preview))
+        popup.menu.add(0, 13, 11, getString(R.string.menu_tools_toggle_checkbox))
+        popup.menu.add(0, 14, 12, getString(R.string.menu_tools_md_preview))
+        popup.menu.add(0, 12, 13, getString(R.string.menu_tools_about))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showSettingsDialog()
@@ -2172,9 +2172,88 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showShortcutHelpDialog() {
+        val scroll = ScrollView(this).apply {
+            setPadding(36, 20, 36, 20)
+        }
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+
+        fun addCategory(title: String, items: List<Pair<String, String>>) {
+            container.addView(TextView(this).apply {
+                text = title
+                textSize = 14f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.parseColor("#0284C7"))
+                setPadding(0, 20, 0, 8)
+            })
+            for ((keys, desc) in items) {
+                val row = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setPadding(0, 6, 0, 6)
+                }
+                val keyBadge = TextView(this).apply {
+                    text = keys
+                    textSize = 11.5f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(Color.parseColor("#0F172A"))
+                    setBackgroundColor(Color.parseColor("#E2E8F0"))
+                    setPadding(12, 6, 12, 6)
+                    layoutParams = LinearLayout.LayoutParams(
+                        (148 * resources.displayMetrics.density).toInt(),
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginEnd = (12 * resources.displayMetrics.density).toInt()
+                    }
+                }
+                val descView = TextView(this).apply {
+                    text = desc
+                    textSize = 12.5f
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                row.addView(keyBadge)
+                row.addView(descView)
+                container.addView(row)
+            }
+        }
+
+        addCategory(getString(R.string.sc_cat_file), listOf(
+            "Ctrl + N" to getString(R.string.sc_desc_new),
+            "Ctrl + O" to getString(R.string.sc_desc_open),
+            "Ctrl + S" to getString(R.string.sc_desc_save),
+            "Ctrl + R" to getString(R.string.sc_desc_recent),
+            "Ctrl + ," to getString(R.string.sc_desc_settings)
+        ))
+        addCategory(getString(R.string.sc_cat_edit), listOf(
+            "Ctrl + Z / Y" to getString(R.string.sc_desc_undo_redo),
+            "Ctrl + F / H" to getString(R.string.sc_desc_find_replace),
+            "Ctrl + Shift + F" to getString(R.string.sc_desc_filter),
+            "Ctrl + Arrows" to getString(R.string.sc_desc_word_move),
+            "Ctrl + Back/Del" to getString(R.string.sc_desc_word_del),
+            "Ctrl + Home/End" to getString(R.string.sc_desc_doc_edge)
+        ))
+        addCategory(getString(R.string.sc_cat_markdown), listOf(
+            "Ctrl + Shift + C" to getString(R.string.sc_desc_md_checkbox),
+            "Ctrl + T" to getString(R.string.sc_desc_md_checkbox_alt),
+            "Ctrl + 1 / 2 / 3" to getString(R.string.sc_desc_md_heading),
+            "Ctrl + Shift + K" to getString(R.string.sc_desc_md_codeblock),
+            "Ctrl + Shift + P" to getString(R.string.sc_desc_md_preview),
+            "Enter" to getString(R.string.sc_desc_md_smart_list)
+        ))
+        addCategory(getString(R.string.sc_cat_tools), listOf(
+            "Ctrl + D" to getString(R.string.sc_desc_diff),
+            "Ctrl + Shift + O" to getString(R.string.sc_desc_webdav),
+            "Ctrl + P" to getString(R.string.sc_desc_publish),
+            "F2 / Shift + F2" to getString(R.string.sc_desc_bookmark),
+            "F6 / Esc / F10" to getString(R.string.sc_desc_dex_focus),
+            "F1" to getString(R.string.sc_desc_help)
+        ))
+
+        scroll.addView(container)
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.shortcut_help_title))
-            .setMessage(getString(R.string.shortcut_help_body))
+            .setView(scroll)
             .setPositiveButton(getString(R.string.btn_ok), null)
             .show()
     }

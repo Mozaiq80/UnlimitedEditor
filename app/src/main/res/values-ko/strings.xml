@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> ＋ 새 탭 </string>
     <string name="tab_welcome_title">시작하기.txt</string>
     <string name="tab_shared_title">공유됨.txt</string>
-    <string name="welcome_line_1">상단 [설정 (Ctrl+,)] 버튼에서 Jota+ 스타일의 모든 옵션을 자유롭게 설정하세요.</string>
-    <string name="welcome_line_2">· 화면/글꼴: 글꼴(고딕/고정폭/명조), 크기, 줄간격, 자동줄바꿈, 구문강조, 공백개행 기호</string>
-    <string name="welcome_line_3">· 검색/필터: 정규식(Regex) 찾기바꾸기(Ctrl+F), 패턴 줄 필터링(Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· 발행/연동: WebDAV 탐색(Ctrl+Shift+O), 워드프레스·GitHub·Notion·HTML 발행(Ctrl+P)</string>
+    <string name="welcome_line_1">TextEdit v1.3.1에 오신 것을 환영합니다! 상단 [설정 (Ctrl+,)]에서 모든 옵션을 설정하세요.</string>
+    <string name="welcome_line_2">· v1.3.0 신기능: 생체인증/PIN 앱 잠금, 마크다운 스마트 리스트 &amp; 단축키 (Ctrl+Shift+C/K/P, Ctrl+1/2/3), WebView 미리보기</string>
+    <string name="welcome_line_3">· 핵심 기능: O(1) 대용량 Canvas 렌더링, 정규식 찾기/바꾸기 (Ctrl+F), 줄 필터 (Ctrl+Shift+F), 좌우 Diff 비교 (Ctrl+D)</string>
+    <string name="welcome_line_4">· 동기화/발행: WebDAV 탐색기 (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), 7개 언어 지원</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">산뜻</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / 릴리스</string>
     <string name="about_btn_support">개발자 후원하기</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">파일 및 탭</string>
+    <string name="sc_cat_edit">편집 및 검색</string>
+    <string name="sc_cat_markdown">마크다운 및 서식</string>
+    <string name="sc_cat_tools">Diff · WebDAV · 탐색</string>
+    <string name="sc_desc_new">새 빈 탭 열기</string>
+    <string name="sc_desc_open">파일 열기</string>
+    <string name="sc_desc_save">파일 저장</string>
+    <string name="sc_desc_recent">최근 파일 목록</string>
+    <string name="sc_desc_settings">설정 열기</string>
+    <string name="sc_desc_undo_redo">실행 취소 / 다시 실행</string>
+    <string name="sc_desc_find_replace">찾기 / 바꾸기 (정규식)</string>
+    <string name="sc_desc_filter">줄 필터링 후 새 탭으로 추출</string>
+    <string name="sc_desc_word_move">단어 단위로 커서 이동</string>
+    <string name="sc_desc_word_del">단어 단위 앞/뒤 삭제</string>
+    <string name="sc_desc_doc_edge">문서 맨 처음 / 맨 끝으로 이동</string>
+    <string name="sc_desc_md_checkbox">체크박스 토글 (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">체크박스 토글 (보조 단축키)</string>
+    <string name="sc_desc_md_heading">제목 레벨 토글 (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">선택 영역 코드 블록 감싸기 / 삽입</string>
+    <string name="sc_desc_md_preview">마크다운 WebView 미리보기</string>
+    <string name="sc_desc_md_smart_list">스마트 리스트 자동 이어쓰기 / 탈출</string>
+    <string name="sc_desc_diff">좌우 Diff 비교</string>
+    <string name="sc_desc_webdav">WebDAV 원격 탐색기</string>
+    <string name="sc_desc_publish">외부 발행 (WP / GitHub / Notion)</string>
+    <string name="sc_desc_bookmark">다음 / 이전 책갈피 이동</string>
+    <string name="sc_desc_dex_focus">DeX UI 포커스 전환 / 메뉴 열기</string>
+    <string name="sc_desc_help">단축키 일람 보기</string>
     <string name="app_lock_title">앱 잠금</string>
     <string name="app_lock_subtitle">열려 있는 탭과 메모를 보려면 인증이 필요합니다.</string>
     <string name="app_lock_unlock_btn">잠금 해제</string>

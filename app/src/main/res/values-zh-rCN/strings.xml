@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> + 新建标签 </string>
     <string name="tab_welcome_title">欢迎.txt</string>
     <string name="tab_shared_title">已分享.txt</string>
-    <string name="welcome_line_1">在顶部的 [设置 (Ctrl+,)] 中配置所有 Jota+ 风格选项。</string>
-    <string name="welcome_line_2">· 显示/字体: Sans/Monospace/Serif、字号、行距、自动换行、语法高亮、空白字符</string>
-    <string name="welcome_line_3">· 搜索/过滤: 正则表达式 (Regex) 查找替换 (Ctrl+F)、模式行过滤 (Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· 发布/同步: WebDAV 浏览 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+    <string name="welcome_line_1">欢迎使用 TextEdit v1.3.1！请在顶部的 [设置 (Ctrl+,)] 中配置所有选项。</string>
+    <string name="welcome_line_2">· v1.3.0 新功能：生物识别/PIN 应用锁、Markdown 智能列表与快捷键 (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView 预览</string>
+    <string name="welcome_line_3">· 核心功能：O(1) 大文件 Canvas 渲染、正则查找替换 (Ctrl+F)、行过滤 (Ctrl+Shift+F)、并排 Diff 对比 (Ctrl+D)</string>
+    <string name="welcome_line_4">· 同步与发布：WebDAV 浏览器 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、支持 7 种语言</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新浅色</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / 发布版本</string>
     <string name="about_btn_support">支持开发者</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">文件与标签页</string>
+    <string name="sc_cat_edit">编辑与搜索</string>
+    <string name="sc_cat_markdown">Markdown 与格式</string>
+    <string name="sc_cat_tools">Diff、WebDAV 与导航</string>
+    <string name="sc_desc_new">新建空白标签页</string>
+    <string name="sc_desc_open">打开文件</string>
+    <string name="sc_desc_save">保存文件</string>
+    <string name="sc_desc_recent">最近文件</string>
+    <string name="sc_desc_settings">打开设置</string>
+    <string name="sc_desc_undo_redo">撤销 / 重做</string>
+    <string name="sc_desc_find_replace">查找 / 替换（正则）</string>
+    <string name="sc_desc_filter">过滤行到新标签页</string>
+    <string name="sc_desc_word_move">按词移动光标</string>
+    <string name="sc_desc_word_del">向前 / 向后删除词</string>
+    <string name="sc_desc_doc_edge">跳至文档开头 / 结尾</string>
+    <string name="sc_desc_md_checkbox">切换复选框 (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">切换复选框（备用）</string>
+    <string name="sc_desc_md_heading">切换标题级别 (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">包裹选中内容或插入代码块</string>
+    <string name="sc_desc_md_preview">Markdown WebView 预览</string>
+    <string name="sc_desc_md_smart_list">自动续写或退出列表项</string>
+    <string name="sc_desc_diff">并排 Diff 对比</string>
+    <string name="sc_desc_webdav">打开 WebDAV 浏览器</string>
+    <string name="sc_desc_publish">发布（WP / GitHub / Notion）</string>
+    <string name="sc_desc_bookmark">下一个 / 上一个书签</string>
+    <string name="sc_desc_dex_focus">切换 DeX 焦点 / 菜单</string>
+    <string name="sc_desc_help">显示快捷键帮助</string>
     <string name="app_lock_title">应用已锁定</string>
     <string name="app_lock_subtitle">请验证身份以访问您的标签页和笔记。</string>
     <string name="app_lock_unlock_btn">解锁</string>

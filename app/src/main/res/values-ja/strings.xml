@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -138,10 +138,10 @@
     <string name="tab_new_btn"> + 新規タブ </string>
     <string name="tab_welcome_title">ようこそ.txt</string>
     <string name="tab_shared_title">共有.txt</string>
-    <string name="welcome_line_1">上部の [設定 (Ctrl+,)] からすべての Jota+ スタイルのオプションを設定できます。</string>
-    <string name="welcome_line_2">· 表示/フォント: Sans/Monospace/Serif、サイズ、行間、折り返し、構文ハイライト、空白記号</string>
-    <string name="welcome_line_3">· 検索/フィルター: 正規表現 (Regex) 検索置換 (Ctrl+F)、パターン行フィルター (Ctrl+Shift+F)</string>
-    <string name="welcome_line_4">· 公開/同期: WebDAV ブラウザー (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)</string>
+    <string name="welcome_line_1">TextEdit v1.3.1 へようこそ！上部の [設定 (Ctrl+,)] からすべてのオプションを設定できます。</string>
+    <string name="welcome_line_2">· v1.3.0 新機能: 生体認証/PIN アプリロック、Markdown スマートリスト＆ショートカット (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView プレビュー</string>
+    <string name="welcome_line_3">· 主な機能: O(1) 大容量 Canvas 描画、正規表現検索/置換 (Ctrl+F)、行フィルタ (Ctrl+Shift+F)、Diff 比較 (Ctrl+D)</string>
+    <string name="welcome_line_4">· 同期と公開: WebDAV ブラウザ (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、7言語対応</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">フレッシュライト</string>
@@ -210,7 +210,34 @@
     <string name="about_btn_github">GitHub / リリース</string>
     <string name="about_btn_support">開発者をサポート</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
-    <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="url_sponsor">https://buymeacoffee.com/mozaiq80</string>
+    <string name="sc_cat_file">ファイルとタブ</string>
+    <string name="sc_cat_edit">編集と検索</string>
+    <string name="sc_cat_markdown">Markdown と書式</string>
+    <string name="sc_cat_tools">Diff・WebDAV・移動</string>
+    <string name="sc_desc_new">新しい空のタブ</string>
+    <string name="sc_desc_open">ファイルを開く</string>
+    <string name="sc_desc_save">ファイルを保存</string>
+    <string name="sc_desc_recent">最近のファイル</string>
+    <string name="sc_desc_settings">設定を開く</string>
+    <string name="sc_desc_undo_redo">元に戻す / やり直す</string>
+    <string name="sc_desc_find_replace">検索 / 置換（正規表現）</string>
+    <string name="sc_desc_filter">行をフィルタして新しいタブへ</string>
+    <string name="sc_desc_word_move">単語単位で移動</string>
+    <string name="sc_desc_word_del">単語単位で前後を削除</string>
+    <string name="sc_desc_doc_edge">文書の先頭 / 末尾へ移動</string>
+    <string name="sc_desc_md_checkbox">チェックボックス切替 (- [ ] / - [x])</string>
+    <string name="sc_desc_md_checkbox_alt">チェックボックス切替（代替）</string>
+    <string name="sc_desc_md_heading">見出しレベル切替 (# / ## / ###)</string>
+    <string name="sc_desc_md_codeblock">選択範囲をコードブロックで囲む / 挿入</string>
+    <string name="sc_desc_md_preview">Markdown WebView プレビュー</string>
+    <string name="sc_desc_md_smart_list">リストの自動継続 / 終了</string>
+    <string name="sc_desc_diff">左右 Diff 比較</string>
+    <string name="sc_desc_webdav">WebDAV ブラウザを開く</string>
+    <string name="sc_desc_publish">公開（WP / GitHub / Notion）</string>
+    <string name="sc_desc_bookmark">次 / 前のブックマーク</string>
+    <string name="sc_desc_dex_focus">DeX フォーカス切替 / メニュー</string>
+    <string name="sc_desc_help">ショートカット一覧を表示</string>
     <string name="app_lock_title">アプリはロックされています</string>
     <string name="app_lock_subtitle">開いているタブとメモにアクセスするには認証が必要です。</string>
     <string name="app_lock_unlock_btn">ロック解除</string>

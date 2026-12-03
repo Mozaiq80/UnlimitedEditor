@@ -17,6 +17,7 @@ object EditorSettings {
     var keepScreenOn: Boolean = false
 
     var autoIndent: Boolean = true
+    var autoPair: Boolean = true
     var tabWidth: Int = 4
     var useHardTab: Boolean = false
     var showQuickBar: Boolean = true
@@ -59,6 +60,7 @@ object EditorSettings {
         keepScreenOn = p.getBoolean("keepScreenOn", false)
 
         autoIndent = p.getBoolean("autoIndent", true)
+        autoPair = p.getBoolean("autoPair", true)
         tabWidth = p.getInt("tabWidth", 4)
         useHardTab = p.getBoolean("useHardTab", false)
         showQuickBar = p.getBoolean("showQuickBar", true)
@@ -100,6 +102,7 @@ object EditorSettings {
             .putBoolean("syntaxHighlight", syntaxHighlight)
             .putBoolean("keepScreenOn", keepScreenOn)
             .putBoolean("autoIndent", autoIndent)
+            .putBoolean("autoPair", autoPair)
             .putInt("tabWidth", tabWidth)
             .putBoolean("useHardTab", useHardTab)
             .putBoolean("showQuickBar", showQuickBar)

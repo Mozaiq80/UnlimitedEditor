@@ -115,8 +115,11 @@ class MainActivity : AppCompatActivity() {
 
     private val screenOffReceiver = object : android.content.BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF && pendingPickerLaunch) {
                 pendingPickerLaunch = false
+                if (EditorSettings.appLockEnabled) {
+                    lockApp(triggerPrompt = false)
+                }
             }
         }
     }
@@ -127,10 +130,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun handlePickerResult() {
-        if (pendingPickerLaunch) {
-            pendingPickerLaunch = false
-            unlockApp()
-        }
+        pendingPickerLaunch = false
     }
 
     private val openFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -490,7 +490,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
-        if (EditorSettings.appLockEnabled && !isChangingConfigurations) {
+        if (EditorSettings.appLockEnabled && !isChangingConfigurations && !pendingPickerLaunch) {
             lockApp(triggerPrompt = false)
         }
     }
@@ -504,6 +504,13 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         if (EditorSettings.appLockEnabled && isAppLocked && !isPromptShowing) {
             showBiometricPrompt()
+        } else if (EditorSettings.appLockEnabled && pendingPickerLaunch) {
+            android.os.Handler(android.os.Looper.getMainLooper()).post {
+                if (pendingPickerLaunch) {
+                    pendingPickerLaunch = false
+                    lockApp(triggerPrompt = true)
+                }
+            }
         }
     }
 
@@ -746,6 +753,9 @@ class MainActivity : AppCompatActivity() {
         addSectionHeader(getString(R.string.settings_sec_edit))
         addSwitchRow(getString(R.string.settings_auto_indent), getString(R.string.settings_auto_indent_desc), EditorSettings.autoIndent) {
             EditorSettings.autoIndent = it
+        }
+        addSwitchRow(getString(R.string.settings_auto_pair), getString(R.string.settings_auto_pair_desc), EditorSettings.autoPair) {
+            EditorSettings.autoPair = it
         }
         val tabOptions = listOf(
             getString(R.string.tab_2_spaces),
@@ -1720,7 +1730,8 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(0, 11, 10, getString(R.string.menu_tools_shortcuts))
         popup.menu.add(0, 13, 11, getString(R.string.menu_tools_toggle_checkbox))
         popup.menu.add(0, 14, 12, getString(R.string.menu_tools_md_preview))
-        popup.menu.add(0, 12, 13, getString(R.string.menu_tools_about))
+        popup.menu.add(0, 15, 13, getString(R.string.menu_tools_user_guide))
+        popup.menu.add(0, 12, 14, getString(R.string.menu_tools_about))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showSettingsDialog()
@@ -1744,10 +1755,29 @@ class MainActivity : AppCompatActivity() {
                 12 -> showAboutDialog()
                 13 -> editorView.toggleMarkdownCheckbox()
                 14 -> showMarkdownPreviewDialog()
+                15 -> openUserGuideTab()
             }
             true
         }
         popup.show()
+    }
+
+    private fun openUserGuideTab() {
+        val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
+        tabs.add(
+            TabSession(
+                title = getString(R.string.tab_welcome_title),
+                encoding = defaultCs,
+                lines = arrayListOf(
+                    getString(R.string.welcome_line_1),
+                    "",
+                    getString(R.string.welcome_line_2),
+                    getString(R.string.welcome_line_3),
+                    getString(R.string.welcome_line_4)
+                )
+            )
+        )
+        switchToTab(tabs.size - 1)
     }
 
     private fun createNewBlankTab() {

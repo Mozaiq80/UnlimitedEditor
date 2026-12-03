@@ -138,7 +138,7 @@
     <string name="tab_new_btn"> + Nova aba </string>
     <string name="tab_welcome_title">Boas-vindas.txt</string>
     <string name="tab_shared_title">Compartilhado.txt</string>
-    <string name="welcome_line_1">Bem-vindo ao TextEdit v1.3.1! Configure todas as opções em [Configurações (Ctrl+,)] no topo.</string>
+    <string name="welcome_line_1">Bem-vindo ao TextEdit v1.3.2! Configure todas as opções em [Configurações (Ctrl+,)] no topo.</string>
     <string name="welcome_line_2">· Novidades (v1.3.0): Bloqueio biométrico/PIN, listas inteligentes e atalhos Markdown (Ctrl+Shift+C/K/P, Ctrl+1/2/3), visualização WebView</string>
     <string name="welcome_line_3">· Recursos principais: Renderização Canvas O(1), localizar/substituir Regex (Ctrl+F), filtro de linhas (Ctrl+Shift+F), Diff (Ctrl+D)</string>
     <string name="welcome_line_4">· Sincronização/Publicação: WebDAV (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), suporte a 7 idiomas</string>
@@ -249,4 +249,7 @@
     <string name="menu_tools_toggle_checkbox">Alternar caixa de seleção (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Visualização de Markdown (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Visualização de Markdown</string>
+    <string name="menu_tools_user_guide">Guia do usuário</string>
+    <string name="settings_auto_pair">Fechamento automático de colchetes e aspas</string>
+    <string name="settings_auto_pair_desc">Fechar automaticamente [], (), {}, “”, ’ e ``</string>
 </resources>

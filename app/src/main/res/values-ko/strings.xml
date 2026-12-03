@@ -138,7 +138,7 @@
     <string name="tab_new_btn"> ＋ 새 탭 </string>
     <string name="tab_welcome_title">시작하기.txt</string>
     <string name="tab_shared_title">공유됨.txt</string>
-    <string name="welcome_line_1">TextEdit v1.3.1에 오신 것을 환영합니다! 상단 [설정 (Ctrl+,)]에서 모든 옵션을 설정하세요.</string>
+    <string name="welcome_line_1">TextEdit v1.3.2에 오신 것을 환영합니다! 상단 [설정 (Ctrl+,)]에서 모든 옵션을 설정하세요.</string>
     <string name="welcome_line_2">· v1.3.0 신기능: 생체인증/PIN 앱 잠금, 마크다운 스마트 리스트 &amp; 단축키 (Ctrl+Shift+C/K/P, Ctrl+1/2/3), WebView 미리보기</string>
     <string name="welcome_line_3">· 핵심 기능: O(1) 대용량 Canvas 렌더링, 정규식 찾기/바꾸기 (Ctrl+F), 줄 필터 (Ctrl+Shift+F), 좌우 Diff 비교 (Ctrl+D)</string>
     <string name="welcome_line_4">· 동기화/발행: WebDAV 탐색기 (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), 7개 언어 지원</string>
@@ -249,4 +249,7 @@
     <string name="menu_tools_toggle_checkbox">체크박스 토글 (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">마크다운 미리보기 (Ctrl+Shift+P)</string>
     <string name="md_preview_title">마크다운 미리보기</string>
+    <string name="menu_tools_user_guide">사용 가이드</string>
+    <string name="settings_auto_pair">괄호 및 따옴표 자동 완성 (Auto-Pair)</string>
+    <string name="settings_auto_pair_desc">[], (), {}, “”, ’, `` 입력 시 닫는 기호 자동 삽입</string>
 </resources>

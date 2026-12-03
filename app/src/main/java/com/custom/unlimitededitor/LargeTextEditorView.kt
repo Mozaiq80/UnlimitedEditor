@@ -905,6 +905,36 @@ class LargeTextEditorView @JvmOverloads constructor(
         val before = current.substring(0, replaceStart)
         val after = current.substring(replaceEnd)
 
+        if (!isComposing && rawText.length == 1 && composingStart < 0) {
+            val pairs = getAutoPairMap()
+            if (pairs != null) {
+                val ch = rawText[0]
+                val closingChars = pairs.values.toSet()
+                val isTripleBacktick = ch == '`' && before.endsWith("`") && after.startsWith("`")
+                if (ch in closingChars && after.startsWith(ch) && !isTripleBacktick) {
+                    cursorCol = replaceStart + 1
+                    ensureCursorVisible()
+                    notifyStatus()
+                    invalidate()
+                    return
+                }
+                val closeCh = pairs[ch]
+                if (closeCh != null) {
+                    val updated = before + ch + closeCh + after
+                    lines[cursorLine] = updated
+                    cursorCol = replaceStart + 1
+                    updateSingleLineWrap(cursorLine)
+                    pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+                    markModified()
+                    if (prevLine == 0) refreshLanguageDetection()
+                    ensureCursorVisible()
+                    notifyStatus()
+                    invalidate()
+                    return
+                }
+            }
+        }
+
         if (text.contains('\n')) {
             val parts = text.split('\n')
             val newLines = ArrayList<String>(parts.size)
@@ -967,7 +997,9 @@ class LargeTextEditorView @JvmOverloads constructor(
             updateSingleLineWrap(cursorLine)
         } else if (cursorCol > 0) {
             val current = lines[cursorLine]
-            val updated = current.removeRange(cursorCol - 1, cursorCol)
+            val pairs = getAutoPairMap()
+            val isEmptyPair = pairs != null && cursorCol < current.length && pairs[current[cursorCol - 1]] == current[cursorCol]
+            val updated = if (isEmptyPair) current.removeRange(cursorCol - 1, cursorCol + 1) else current.removeRange(cursorCol - 1, cursorCol)
             lines[cursorLine] = updated
             cursorCol--
             updateSingleLineWrap(cursorLine)
@@ -1500,6 +1532,15 @@ class LargeTextEditorView @JvmOverloads constructor(
                     canvas.drawText("${rowLine + 1}", gutterW - 22f, baselineY, gutterPaint)
                 }
             }
+        }
+    }
+
+    private fun getAutoPairMap(): Map<Char, Char>? {
+        if (!EditorSettings.autoPair) return null
+        return when (detectedLang) {
+            SyntaxHighlighter.Lang.PLAIN -> null
+            SyntaxHighlighter.Lang.MARKDOWN -> mapOf('[' to ']', '(' to ')', '{' to '}', '"' to '"', '`' to '`')
+            else -> mapOf('[' to ']', '(' to ')', '{' to '}', '"' to '"', '\'' to '\'', '`' to '`')
         }
     }
 

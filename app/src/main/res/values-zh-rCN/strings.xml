@@ -138,7 +138,7 @@
     <string name="tab_new_btn"> + 新建标签 </string>
     <string name="tab_welcome_title">欢迎.txt</string>
     <string name="tab_shared_title">已分享.txt</string>
-    <string name="welcome_line_1">欢迎使用 TextEdit v1.3.1！请在顶部的 [设置 (Ctrl+,)] 中配置所有选项。</string>
+    <string name="welcome_line_1">欢迎使用 TextEdit v1.3.2！请在顶部的 [设置 (Ctrl+,)] 中配置所有选项。</string>
     <string name="welcome_line_2">· v1.3.0 新功能：生物识别/PIN 应用锁、Markdown 智能列表与快捷键 (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView 预览</string>
     <string name="welcome_line_3">· 核心功能：O(1) 大文件 Canvas 渲染、正则查找替换 (Ctrl+F)、行过滤 (Ctrl+Shift+F)、并排 Diff 对比 (Ctrl+D)</string>
     <string name="welcome_line_4">· 同步与发布：WebDAV 浏览器 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、支持 7 种语言</string>
@@ -249,4 +249,7 @@
     <string name="menu_tools_toggle_checkbox">切换复选框 (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Markdown 预览 (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Markdown 预览</string>
+    <string name="menu_tools_user_guide">使用指南</string>
+    <string name="settings_auto_pair">自动补全括号与引号</string>
+    <string name="settings_auto_pair_desc">输入 [], (), {}, “”, ’, `` 时自动补全右侧符号</string>
 </resources>

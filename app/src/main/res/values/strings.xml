@@ -138,7 +138,7 @@
     <string name="tab_new_btn"> + New Tab </string>
     <string name="tab_welcome_title">Welcome.txt</string>
     <string name="tab_shared_title">Shared.txt</string>
-    <string name="welcome_line_1">Welcome to TextEdit v1.3.1! Configure all options in [Settings (Ctrl+,)] at the top.</string>
+    <string name="welcome_line_1">Welcome to TextEdit v1.3.2! Configure all options in [Settings (Ctrl+,)] at the top.</string>
     <string name="welcome_line_2">· What\'s New (v1.3.0): Biometric/PIN App Lock, Smart Markdown Lists &amp; Shortcuts (Ctrl+Shift+C/K/P, Ctrl+1/2/3), WebView Preview</string>
     <string name="welcome_line_3">· Core Features: O(1) large-file Canvas rendering, Regex Find &amp; Replace (Ctrl+F), Line Filter (Ctrl+Shift+F), Side-by-Side Diff (Ctrl+D)</string>
     <string name="welcome_line_4">· Sync &amp; Publish: WebDAV Browser (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), 7-language UI</string>
@@ -249,4 +249,7 @@
     <string name="menu_tools_toggle_checkbox">Toggle Checkbox (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Markdown Preview (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Markdown Preview</string>
+    <string name="menu_tools_user_guide">User Guide</string>
+    <string name="settings_auto_pair">Auto-Pair Brackets &amp; Quotes</string>
+    <string name="settings_auto_pair_desc">Automatically close [], (), {}, “”, ’, and ``</string>
 </resources>

@@ -38,22 +38,23 @@
 
 ## 4. 기능 명세서, 빌드 및 버전 관리 규칙
 - **기능 명세서(Feature Specifications) 관리:**
-  - 버전별 신규 기능 명세서와 로드맵은 모두 `features/v{버전}-{주제}.md` 경로에 저장합니다. (예: `features/v1.3.0-security-md.md`)
+  - 버전별 신규 기능 및 패치 명세서는 모두 `features/v{버전}-{주제}.md` 경로에 저장합니다. (예: `features/v1.3.0-security-md.md`, `features/v1.3.1-ui-security-polish.md`)
   - `GEMINI.md`에는 영구적인 아키텍처 규칙과 제약 사항만 유지하며, 일회성 작업 목록이나 세부 기능 스펙은 이곳에 직접 작성하지 않습니다.
 - **수정 후 필수 검증 명령어:**
   - 코드나 리소스를 수정한 뒤에는 반드시 아래 명령어로 컴파일 및 린트 오류 여부를 확인합니다.
     - `./gradlew lint` (특히 `MissingTranslation`, `ExtraTranslation`, 포맷 지정자 오류 확인)
     - `./gradlew assembleDebug`
-- **버전 및 보안 관리:**
-  - 릴리스 버전 변경 시 `app/build.gradle.kts`의 `versionCode`와 `versionName`을 함께 갱신하고, `README.md` 및 `README.en.md`의 변경 사항도 동기화합니다.
+- **보안 및 메뉴 배치 상시 규칙:**
   - `keystore.properties`, `local.properties` 및 서명 키 관련 민감 정보는 절대 수정하거나 로그/커밋에 노출하지 않습니다.
-  - **버전 릴리즈 표준 워크플로우 (릴리즈 요청 시 일괄 수행):**
-  - 사용자가 새 버전 릴리즈 또는 배포 빌드를 요청하면, 별도 지시가 없더라도 아래 단계를 순서대로 모두 완료합니다.
+  - 도구(Tools) 메뉴의 **앱 정보 및 후원(`menu_tools_about`)** 항목은 향후 새 기능이 추가되더라도 항상 **최하단(맨 마지막)**에 위치하도록 유지합니다.
+- **버전 릴리즈 표준 워크플로우 (릴리즈 요청 시 일괄 수행):**
+  - 사용자가 새 버전 릴리즈 또는 배포 빌드를 요청하면, 메이저/패치 버전 구분 없이 별도 지시가 없더라도 아래 단계를 순서대로 모두 완료합니다.
     1. `app/build.gradle.kts`의 `versionCode` 증가 및 `versionName` 갱신
-    2. `README.md`, `README.en.md` 및 최초 실행 설명 탭(`welcome_line_*`, 7개 언어 `strings.xml`)의 버전 표기와 신기능 요약 동기화 (삭제된 문서 링크 정리 포함)
-    3. 도구(Tools) 메뉴의 **앱 정보 및 후원(`menu_tools_about`)** 항목이 항상 최하단에 위치하도록 유지
+    2. `features/v{versionName}-{주제}.md` 명세서 파일 생성 (신규 기능, 버그 수정, UI 개선 내역을 요약하여 기록)
+    3. `README.md`, `README.en.md` 및 최초 실행 설명 탭(`welcome_line_*`, 7개 언어 `strings.xml`)의 버전 표기·업데이트 내역·APK 파일명 동기화 (삭제된 문서 링크 정리 포함)
     4. `./gradlew lint` 및 `./gradlew assembleRelease` 실행으로 서명된 릴리즈 APK 생성 검증
     5. 변경된 모든 파일을 `main` 브랜치에 커밋하고, 해당 버전 태그(`v{versionName}`)를 생성하여 `origin main` 및 태그를 함께 GitHub에 푸시
+	
 
 ---
 

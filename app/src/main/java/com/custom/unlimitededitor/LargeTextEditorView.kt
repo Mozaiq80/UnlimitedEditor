@@ -865,10 +865,38 @@ class LargeTextEditorView @JvmOverloads constructor(
         val prevCol = cursorCol
         val current = lines[cursorLine]
 
-        val text = if (!isComposing && rawText == "\n" && EditorSettings.autoIndent) {
-            val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
-            val prefixIndent = current.substring(0, min(indentLen, cursorCol))
-            "\n$prefixIndent"
+        val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
+        val prefixIndent = current.substring(0, min(indentLen, cursorCol))
+
+        if (!isComposing && rawText == "\n" && composingStart < 0) {
+            val listMatch = matchListPrefix(current, indentLen)
+            if (listMatch != null && cursorCol >= indentLen + listMatch.prefix.length) {
+                if (listMatch.isEmptyItem && cursorCol == current.length) {
+                    lines[cursorLine] = ""
+                    lineWrapCache[cursorLine] = computeWrapForLine("", max(120f, width - getGutterWidth() - rightPadding))
+                    invalidateWrapsFrom(cursorLine)
+                    cursorCol = 0
+                    clearComposing()
+                    pushUndo(EditRecord(prevLine, listOf(current), listOf(""), prevLine, prevCol, cursorLine, 0))
+                    markModified()
+                    if (prevLine == 0) refreshLanguageDetection()
+                    ensureCursorVisible()
+                    notifyStatus()
+                    invalidate()
+                    return
+                }
+            }
+        }
+
+        val text = if (!isComposing && rawText == "\n") {
+            val listMatch = if (composingStart < 0) matchListPrefix(current, indentLen) else null
+            if (listMatch != null && cursorCol >= indentLen + listMatch.prefix.length) {
+                "\n$prefixIndent${listMatch.nextPrefix}"
+            } else if (EditorSettings.autoIndent) {
+                "\n$prefixIndent"
+            } else {
+                rawText
+            }
         } else rawText
 
         val replaceStart = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= current.length) composingStart else cursorCol
@@ -1300,6 +1328,21 @@ class LargeTextEditorView @JvmOverloads constructor(
                     invalidate()
                     true
                 }
+                KeyEvent.KEYCODE_C -> {
+                    if (shift) { toggleMarkdownCheckbox(); true }
+                    else super.onKeyDown(keyCode, event)
+                }
+                KeyEvent.KEYCODE_T -> {
+                    if (!shift) { toggleMarkdownCheckbox(); true }
+                    else super.onKeyDown(keyCode, event)
+                }
+                KeyEvent.KEYCODE_1 -> { toggleMarkdownHeading(1); true }
+                KeyEvent.KEYCODE_2 -> { toggleMarkdownHeading(2); true }
+                KeyEvent.KEYCODE_3 -> { toggleMarkdownHeading(3); true }
+                KeyEvent.KEYCODE_K -> {
+                    if (shift) { wrapSelectionWithCodeBlock(); true }
+                    else super.onKeyDown(keyCode, event)
+                }
                 else -> super.onKeyDown(keyCode, event)
             }
         }
@@ -1456,6 +1499,108 @@ class LargeTextEditorView @JvmOverloads constructor(
                     }
                     canvas.drawText("${rowLine + 1}", gutterW - 22f, baselineY, gutterPaint)
                 }
+            }
+        }
+    }
+
+    private data class ListPrefixMatch(
+        val prefix: String,
+        val nextPrefix: String,
+        val isEmptyItem: Boolean
+    )
+
+    private fun matchListPrefix(line: String, indentLen: Int): ListPrefixMatch? {
+        val rest = line.substring(indentLen)
+        return when {
+            rest.startsWith("- [ ] ") -> ListPrefixMatch("- [ ] ", "- [ ] ", rest.length == 6)
+            rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> ListPrefixMatch(rest.substring(0, 6), "- [ ] ", rest.length == 6)
+            rest.startsWith("- ") -> ListPrefixMatch("- ", "- ", rest.length == 2)
+            rest.startsWith("* ") -> ListPrefixMatch("* ", "* ", rest.length == 2)
+            else -> {
+                val m = Regex("""^(\d+)\.\s""").find(rest)
+                if (m != null) {
+                    val num = m.groupValues[1].toIntOrNull() ?: 1
+                    val p = m.value
+                    ListPrefixMatch(p, "${num + 1}. ", rest.length == p.length)
+                } else null
+            }
+        }
+    }
+
+    fun toggleMarkdownCheckbox() {
+        if (lines.isEmpty()) return
+        val prevLine = cursorLine
+        val prevCol = cursorCol
+        val current = lines[cursorLine]
+        val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
+        val indent = current.substring(0, indentLen)
+        val rest = current.substring(indentLen)
+
+        val (newRest, colDelta) = when {
+            rest.startsWith("- [ ] ") -> "- [x] " + rest.substring(6) to 0
+            rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> rest.substring(6) to -6
+            rest.startsWith("- ") -> "- [ ] " + rest.substring(2) to 4
+            else -> "- [ ] $rest" to 6
+        }
+
+        val updated = indent + newRest
+        lines[cursorLine] = updated
+        cursorCol = (cursorCol + colDelta).coerceIn(0, updated.length)
+        updateSingleLineWrap(cursorLine)
+        pushUndo(EditRecord(prevLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+        markModified()
+        ensureCursorVisible()
+        notifyStatus()
+        invalidate()
+    }
+
+    fun toggleMarkdownHeading(level: Int) {
+        if (lines.isEmpty()) return
+        val targetLevel = level.coerceIn(1, 3)
+        val targetPrefix = "#".repeat(targetLevel) + " "
+        val prevLine = cursorLine
+        val prevCol = cursorCol
+        val current = lines[cursorLine]
+        val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
+        val indent = current.substring(0, indentLen)
+        val rest = current.substring(indentLen)
+
+        val existingMatch = Regex("""^(#{1,6})\s+""").find(rest)
+        val (newRest, colDelta) = if (existingMatch != null) {
+            val existingPrefix = existingMatch.value
+            val body = rest.substring(existingPrefix.length)
+            if (existingPrefix == targetPrefix) {
+                body to -existingPrefix.length
+            } else {
+                targetPrefix + body to (targetPrefix.length - existingPrefix.length)
+            }
+        } else {
+            targetPrefix + rest to targetPrefix.length
+        }
+
+        val updated = indent + newRest
+        lines[cursorLine] = updated
+        cursorCol = (cursorCol + colDelta).coerceIn(0, updated.length)
+        updateSingleLineWrap(cursorLine)
+        pushUndo(EditRecord(prevLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+        markModified()
+        ensureCursorVisible()
+        notifyStatus()
+        invalidate()
+    }
+
+    fun wrapSelectionWithCodeBlock() {
+        if (hasSelection()) {
+            val selected = getSelectedText()
+            insertOrReplaceText("```\n$selected\n```", isComposing = false)
+        } else {
+            insertOrReplaceText("```\n\n```", isComposing = false)
+            if (cursorLine > 0) {
+                cursorLine -= 1
+                cursorCol = 0
+                ensureCursorVisible()
+                notifyStatus()
+                invalidate()
             }
         }
     }

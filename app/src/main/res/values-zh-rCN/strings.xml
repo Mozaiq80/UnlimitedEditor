@@ -211,4 +211,15 @@
     <string name="about_btn_support">支持开发者</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
     <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="app_lock_title">应用已锁定</string>
+    <string name="app_lock_subtitle">请验证身份以访问您的标签页和笔记。</string>
+    <string name="app_lock_unlock_btn">解锁</string>
+    <string name="app_lock_prompt_title">解锁 TextEdit</string>
+    <string name="app_lock_prompt_subtitle">请使用生物识别或设备 PIN 码继续</string>
+    <string name="settings_app_lock">应用锁</string>
+    <string name="settings_app_lock_desc">启动和恢复时要求生物识别或设备 PIN 码</string>
+    <string name="app_lock_unavailable">此设备尚未设置生物识别或屏幕锁定 PIN 码。</string>
+    <string name="menu_tools_toggle_checkbox">切换复选框 (Ctrl+Shift+C)</string>
+    <string name="menu_tools_md_preview">Markdown 预览 (Ctrl+Shift+P)</string>
+    <string name="md_preview_title">Markdown 预览</string>
 </resources>

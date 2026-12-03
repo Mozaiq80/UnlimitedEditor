@@ -211,4 +211,15 @@
     <string name="about_btn_support">Apoiar o desenvolvedor</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
     <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="app_lock_title">Aplicativo bloqueado</string>
+    <string name="app_lock_subtitle">Autentique-se para acessar suas abas e notas.</string>
+    <string name="app_lock_unlock_btn">Desbloquear</string>
+    <string name="app_lock_prompt_title">Desbloquear TextEdit</string>
+    <string name="app_lock_prompt_subtitle">Use biometria ou o PIN do dispositivo para continuar</string>
+    <string name="settings_app_lock">Bloqueio do aplicativo</string>
+    <string name="settings_app_lock_desc">Exigir biometria ou PIN ao iniciar e retomar</string>
+    <string name="app_lock_unavailable">A autenticação biométrica ou por PIN não está configurada neste dispositivo.</string>
+    <string name="menu_tools_toggle_checkbox">Alternar caixa de seleção (Ctrl+Shift+C)</string>
+    <string name="menu_tools_md_preview">Visualização de Markdown (Ctrl+Shift+P)</string>
+    <string name="md_preview_title">Visualização de Markdown</string>
 </resources>

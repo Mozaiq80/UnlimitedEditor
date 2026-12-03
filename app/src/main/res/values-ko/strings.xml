@@ -211,4 +211,15 @@
     <string name="about_btn_support">개발자 후원하기</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
     <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="app_lock_title">앱 잠금</string>
+    <string name="app_lock_subtitle">열려 있는 탭과 메모를 보려면 인증이 필요합니다.</string>
+    <string name="app_lock_unlock_btn">잠금 해제</string>
+    <string name="app_lock_prompt_title">TextEdit 잠금 해제</string>
+    <string name="app_lock_prompt_subtitle">생체인증 또는 기기 PIN을 사용하세요</string>
+    <string name="settings_app_lock">앱 잠금</string>
+    <string name="settings_app_lock_desc">앱 실행 및 복귀 시 생체인증 또는 기기 PIN 요구</string>
+    <string name="app_lock_unavailable">이 기기에 생체인증 또는 화면 잠금(PIN)이 설정되어 있지 않습니다.</string>
+    <string name="menu_tools_toggle_checkbox">체크박스 토글 (Ctrl+Shift+C)</string>
+    <string name="menu_tools_md_preview">마크다운 미리보기 (Ctrl+Shift+P)</string>
+    <string name="md_preview_title">마크다운 미리보기</string>
 </resources>

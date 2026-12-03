@@ -26,6 +26,7 @@ object EditorSettings {
     var useCrLf: Boolean = false
     var restoreTabsOnStart: Boolean = true
     var appLanguage: String = "system"
+    var appLockEnabled: Boolean = false
 
     var webDavBaseUrl: String = ""
     var webDavUsername: String = ""
@@ -67,6 +68,7 @@ object EditorSettings {
         useCrLf = p.getBoolean("useCrLf", false)
         restoreTabsOnStart = p.getBoolean("restoreTabsOnStart", true)
         appLanguage = p.getString("appLanguage", "system") ?: "system"
+        appLockEnabled = p.getBoolean("appLockEnabled", false)
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
@@ -106,6 +108,7 @@ object EditorSettings {
             .putBoolean("useCrLf", useCrLf)
             .putBoolean("restoreTabsOnStart", restoreTabsOnStart)
             .putString("appLanguage", appLanguage)
+            .putBoolean("appLockEnabled", appLockEnabled)
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
             .putString("webDavPassword", webDavPassword)

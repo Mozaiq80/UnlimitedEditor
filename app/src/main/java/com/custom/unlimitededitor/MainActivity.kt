@@ -23,6 +23,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
@@ -38,6 +39,9 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -103,6 +107,10 @@ class MainActivity : AppCompatActivity() {
     private var lastFilterCaseSensitive = false
     private var lastFilterInvert = false
     private var lastPublishTargetIdx = 0
+
+    private lateinit var lockOverlay: LinearLayout
+    private var isAppLocked = false
+    private var isPromptShowing = false
 
     private val openFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         uri?.let {
@@ -309,7 +317,45 @@ class MainActivity : AppCompatActivity() {
         root.addView(bottomDivider)
         root.addView(bottomBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
 
-        setContentView(root)
+        lockOverlay = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#F2121826"))
+            setPadding(48, 48, 48, 48)
+            isClickable = true
+            isFocusable = true
+            visibility = View.GONE
+
+            addView(TextView(this@MainActivity).apply {
+                text = getString(R.string.app_lock_title)
+                textSize = 22f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+            })
+            addView(TextView(this@MainActivity).apply {
+                text = getString(R.string.app_lock_subtitle)
+                textSize = 14f
+                setTextColor(Color.parseColor("#CBD5E1"))
+                gravity = Gravity.CENTER
+                setPadding(0, 16, 0, 40)
+            })
+            addView(Button(this@MainActivity).apply {
+                text = getString(R.string.app_lock_unlock_btn)
+                setOnClickListener { showBiometricPrompt() }
+            })
+        }
+
+        val rootContainer = FrameLayout(this).apply {
+            addView(root, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(lockOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+
+        setContentView(rootContainer)
+
+        if (EditorSettings.appLockEnabled) {
+            lockApp(triggerPrompt = true)
+        }
 
         applyRuntimePreferences()
 
@@ -414,6 +460,77 @@ class MainActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         saveOpenTabsState()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (EditorSettings.appLockEnabled && !isChangingConfigurations) {
+            lockApp(triggerPrompt = false)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (EditorSettings.appLockEnabled && isAppLocked && !isPromptShowing) {
+            showBiometricPrompt()
+        }
+    }
+
+    private fun canUseAppLock(): Boolean {
+        val manager = BiometricManager.from(this)
+        val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        return manager.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+    }
+
+    private fun lockApp(triggerPrompt: Boolean) {
+        isAppLocked = true
+        lockOverlay.visibility = View.VISIBLE
+        if (triggerPrompt && !isPromptShowing) {
+            showBiometricPrompt()
+        }
+    }
+
+    private fun unlockApp() {
+        isAppLocked = false
+        lockOverlay.visibility = View.GONE
+    }
+
+    private fun showBiometricPrompt() {
+        if (isPromptShowing) return
+        if (!canUseAppLock()) {
+            unlockApp()
+            return
+        }
+        isPromptShowing = true
+        val executor = ContextCompat.getMainExecutor(this)
+        val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                super.onAuthenticationSucceeded(result)
+                isPromptShowing = false
+                unlockApp()
+            }
+
+            override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                super.onAuthenticationError(errorCode, errString)
+                isPromptShowing = false
+            }
+
+            override fun onAuthenticationFailed() {
+                super.onAuthenticationFailed()
+            }
+        })
+        val info = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.app_lock_prompt_title))
+            .setSubtitle(getString(R.string.app_lock_prompt_subtitle))
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+            .build()
+        prompt.authenticate(info)
     }
 
     private fun applyRuntimePreferences() {
@@ -639,6 +756,14 @@ class MainActivity : AppCompatActivity() {
         }
         addSwitchRow(getString(R.string.settings_restore_tabs), getString(R.string.settings_restore_tabs_desc), EditorSettings.restoreTabsOnStart) {
             EditorSettings.restoreTabsOnStart = it
+        }
+        addSwitchRow(getString(R.string.settings_app_lock), getString(R.string.settings_app_lock_desc), EditorSettings.appLockEnabled) { checked ->
+            if (checked && !canUseAppLock()) {
+                Toast.makeText(this, getString(R.string.app_lock_unavailable), Toast.LENGTH_LONG).show()
+                EditorSettings.appLockEnabled = false
+            } else {
+                EditorSettings.appLockEnabled = checked
+            }
         }
 
         val davUrlInput = EditText(this).apply {
@@ -1563,6 +1688,8 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(0, 10, 9, "글자 작게 (Ctrl+-)")
         popup.menu.add(0, 11, 10, getString(R.string.menu_tools_shortcuts))
         popup.menu.add(0, 12, 11, getString(R.string.menu_tools_about))
+        popup.menu.add(0, 13, 12, getString(R.string.menu_tools_toggle_checkbox))
+        popup.menu.add(0, 14, 13, getString(R.string.menu_tools_md_preview))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showSettingsDialog()
@@ -1584,6 +1711,8 @@ class MainActivity : AppCompatActivity() {
                 10 -> editorView.changeFontSize(-4f)
                 11 -> showShortcutHelpDialog()
                 12 -> showAboutDialog()
+                13 -> editorView.toggleMarkdownCheckbox()
+                14 -> showMarkdownPreviewDialog()
             }
             true
         }
@@ -2026,6 +2155,22 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showMarkdownPreviewDialog() {
+        val text = tabs.getOrNull(currentTabIndex)?.lines?.joinToString("\n") ?: ""
+        val bg = editorView.currentTheme.bg
+        val isDark = bg != Color.WHITE && Color.luminance(bg) < 0.5f
+        val html = MarkdownConverter.toPreviewHtml(text, isDark)
+        val webView = android.webkit.WebView(this).apply {
+            settings.javaScriptEnabled = false
+            loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.md_preview_title))
+            .setView(webView)
+            .setPositiveButton(getString(R.string.btn_close), null)
+            .show()
+    }
+
     private fun showShortcutHelpDialog() {
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.shortcut_help_title))
@@ -2091,7 +2236,11 @@ class MainActivity : AppCompatActivity() {
                         else { pendingCompareMode = false; openFileLauncher.launch(arrayOf("text/*", "*/*")) }
                         return true
                     }
-                    KeyEvent.KEYCODE_P -> { showPublishDialog(); return true }
+                    KeyEvent.KEYCODE_P -> {
+                        if (event.isShiftPressed) showMarkdownPreviewDialog()
+                        else showPublishDialog()
+                        return true
+                    }
                     KeyEvent.KEYCODE_R -> { showRecentFilesDialog(); return true }
                     KeyEvent.KEYCODE_S -> {
                         if (event.isShiftPressed) saveFileLauncher.launch(tabs[currentTabIndex].title)

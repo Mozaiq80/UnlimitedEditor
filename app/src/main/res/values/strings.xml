@@ -211,4 +211,15 @@
     <string name="about_btn_support">Support Developer</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
     <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="app_lock_title">App Locked</string>
+    <string name="app_lock_subtitle">Authenticate to access your open tabs and notes.</string>
+    <string name="app_lock_unlock_btn">Unlock</string>
+    <string name="app_lock_prompt_title">Unlock TextEdit</string>
+    <string name="app_lock_prompt_subtitle">Use biometrics or device PIN to continue</string>
+    <string name="settings_app_lock">App Lock</string>
+    <string name="settings_app_lock_desc">Require biometric or device PIN on launch and resume</string>
+    <string name="app_lock_unavailable">Biometric or device PIN authentication is not set up on this device.</string>
+    <string name="menu_tools_toggle_checkbox">Toggle Checkbox (Ctrl+Shift+C)</string>
+    <string name="menu_tools_md_preview">Markdown Preview (Ctrl+Shift+P)</string>
+    <string name="md_preview_title">Markdown Preview</string>
 </resources>

@@ -136,7 +136,22 @@ object MarkdownConverter {
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
                     if (inOl) { sb.append("</ol>\n"); inOl = false }
                     if (!inUl) { sb.append("<ul>\n"); inUl = true }
-                    sb.append("<li>").append(formatInline(trimmed.substring(2))).append("</li>\n")
+                    val content = trimmed.substring(2)
+                    when {
+                        content.startsWith("[ ] ") -> {
+                            sb.append("<li style=\"list-style:none;\"><input type=\"checkbox\" disabled /> ")
+                                .append(formatInline(content.substring(4)))
+                                .append("</li>\n")
+                        }
+                        content.startsWith("[x] ") || content.startsWith("[X] ") -> {
+                            sb.append("<li style=\"list-style:none;\"><input type=\"checkbox\" disabled checked /> ")
+                                .append(formatInline(content.substring(4)))
+                                .append("</li>\n")
+                        }
+                        else -> {
+                            sb.append("<li>").append(formatInline(content)).append("</li>\n")
+                        }
+                    }
                 }
                 trimmed.matches(Regex("""^\d+\.\s+.*""")) -> {
                     if (inUl) { sb.append("</ul>\n"); inUl = false }
@@ -153,6 +168,41 @@ object MarkdownConverter {
         closeLists()
         if (inCodeBlock) sb.append("</code></pre>\n")
         return sb.toString()
+    }
+
+    fun toPreviewHtml(markdown: String, isDarkTheme: Boolean): String {
+        val bg = if (isDarkTheme) "#0F172A" else "#FFFFFF"
+        val fg = if (isDarkTheme) "#E2E8F0" else "#1E293B"
+        val muted = if (isDarkTheme) "#94A3B8" else "#64748B"
+        val codeBg = if (isDarkTheme) "#1E293B" else "#F1F5F9"
+        val border = if (isDarkTheme) "#334155" else "#CBD5E1"
+        val link = if (isDarkTheme) "#38BDF8" else "#0284C7"
+        val body = toHtml(markdown)
+        return """
+            <!DOCTYPE html>
+            <html>
+            <head>
+            <meta charset="utf-8" />
+            <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            <style>
+            body { background: $bg; color: $fg; font-family: -apple-system, sans-serif; line-height: 1.6; padding: 16px; margin: 0; word-wrap: break-word; }
+            h1, h2, h3 { margin-top: 1.2em; margin-bottom: 0.4em; line-height: 1.3; }
+            h1 { border-bottom: 1px solid $border; padding-bottom: 0.25em; }
+            a { color: $link; }
+            code { background: $codeBg; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 0.92em; }
+            pre { background: $codeBg; padding: 12px; border-radius: 6px; overflow-x: auto; border: 1px solid $border; }
+            pre code { background: transparent; padding: 0; }
+            blockquote { border-left: 3px solid $border; margin: 0.8em 0; padding: 0.2em 12px; color: $muted; }
+            hr { border: none; border-top: 1px solid $border; margin: 1.2em 0; }
+            ul, ol { padding-left: 22px; }
+            input[type="checkbox"] { margin-right: 6px; transform: scale(1.1); vertical-align: middle; }
+            </style>
+            </head>
+            <body>
+            $body
+            </body>
+            </html>
+        """.trimIndent()
     }
 
     /**

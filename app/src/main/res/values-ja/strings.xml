@@ -211,4 +211,15 @@
     <string name="about_btn_support">開発者をサポート</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
     <string name="url_sponsor">https://buymeacoffee.com/본인아이디</string>
+    <string name="app_lock_title">アプリはロックされています</string>
+    <string name="app_lock_subtitle">開いているタブとメモにアクセスするには認証が必要です。</string>
+    <string name="app_lock_unlock_btn">ロック解除</string>
+    <string name="app_lock_prompt_title">TextEdit のロック解除</string>
+    <string name="app_lock_prompt_subtitle">生体認証またはデバイスの PIN を使用してください</string>
+    <string name="settings_app_lock">アプリロック</string>
+    <string name="settings_app_lock_desc">起動および復帰時に生体認証または PIN を要求する</string>
+    <string name="app_lock_unavailable">このデバイスには生体認証または画面ロック PIN が設定されていません。</string>
+    <string name="menu_tools_toggle_checkbox">チェックボックス切替 (Ctrl+Shift+C)</string>
+    <string name="menu_tools_md_preview">Markdown プレビュー (Ctrl+Shift+P)</string>
+    <string name="md_preview_title">Markdown プレビュー</string>
 </resources>

@@ -47,6 +47,12 @@
 - **버전 및 보안 관리:**
   - 릴리스 버전 변경 시 `app/build.gradle.kts`의 `versionCode`와 `versionName`을 함께 갱신하고, `README.md` 및 `README.en.md`의 변경 사항도 동기화합니다.
   - `keystore.properties`, `local.properties` 및 서명 키 관련 민감 정보는 절대 수정하거나 로그/커밋에 노출하지 않습니다.
+  - **버전 릴리즈 표준 워크플로우 (릴리즈 요청 시 일괄 수행):**
+  - 사용자가 새 버전 릴리즈 또는 배포 빌드를 요청하면, 별도 지시가 없더라도 아래 단계를 순서대로 모두 완료합니다.
+    1. `app/build.gradle.kts`의 `versionCode` 증가 및 `versionName` 갱신
+    2. `README.md` 및 `README.en.md`의 버전 표기, 신기능 요약, 출력 APK 파일명 동기화 (삭제된 문서 링크 정리 포함)
+    3. `./gradlew lint` 및 `./gradlew assembleRelease` 실행으로 서명된 릴리즈 APK 생성 검증
+    4. 변경된 모든 파일을 `main` 브랜치에 커밋하고, 해당 버전 태그(`v{versionName}`)를 생성하여 `origin main` 및 태그를 함께 GitHub에 푸시
 
 ---
 

@@ -1,4 +1,4 @@
-package com.custom.unlimitededitor
+﻿package com.custom.unlimitededitor
 
 import android.app.AlertDialog
 import android.content.ClipData
@@ -111,8 +111,30 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lockOverlay: LinearLayout
     private var isAppLocked = false
     private var isPromptShowing = false
+    private var pendingPickerLaunch = false
+
+    private val screenOffReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == Intent.ACTION_SCREEN_OFF) {
+                pendingPickerLaunch = false
+            }
+        }
+    }
+
+    private fun <I> launchPicker(launcher: androidx.activity.result.ActivityResultLauncher<I>, input: I) {
+        pendingPickerLaunch = true
+        launcher.launch(input)
+    }
+
+    private fun handlePickerResult() {
+        if (pendingPickerLaunch) {
+            pendingPickerLaunch = false
+            unlockApp()
+        }
+    }
 
     private val openFileLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        handlePickerResult()
         uri?.let {
             try {
                 contentResolver.takePersistableUriPermission(
@@ -131,10 +153,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val saveFileLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+        handlePickerResult()
         uri?.let { saveCurrentTabToUri(it) }
     }
 
     private val imagePickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        handlePickerResult()
         uri?.let {
             try {
                 contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -353,6 +377,8 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(rootContainer)
 
+        registerReceiver(screenOffReceiver, android.content.IntentFilter(Intent.ACTION_SCREEN_OFF))
+
         if (EditorSettings.appLockEnabled) {
             lockApp(triggerPrompt = true)
         }
@@ -467,6 +493,11 @@ class MainActivity : AppCompatActivity() {
         if (EditorSettings.appLockEnabled && !isChangingConfigurations) {
             lockApp(triggerPrompt = false)
         }
+    }
+
+    override fun onDestroy() {
+        try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) { }
+        super.onDestroy()
     }
 
     override fun onResume() {
@@ -1596,11 +1627,11 @@ class MainActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> createNewBlankTab()
-                2 -> { pendingCompareMode = false; openFileLauncher.launch(arrayOf("text/*", "*/*")) }
+                2 -> { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
                 3 -> showWebDavBrowserDialog(isSaveMode = false)
                 4 -> showRecentFilesDialog()
                 5 -> quickSaveCurrentTab()
-                6 -> saveFileLauncher.launch(tabs[currentTabIndex].title)
+                6 -> launchPicker(saveFileLauncher, tabs[currentTabIndex].title)
                 7 -> showWebDavBrowserDialog(isSaveMode = true)
                 8 -> showPublishDialog()
                 9 -> requestCloseTab(currentTabIndex)
@@ -1630,7 +1661,7 @@ class MainActivity : AppCompatActivity() {
                 5 -> editorView.copySelection()
                 6 -> editorView.cutSelection()
                 7 -> editorView.pasteClipboard()
-                8 -> imagePickerLauncher.launch(arrayOf("image/*"))
+                8 -> launchPicker(imagePickerLauncher, arrayOf("image/*"))
             }
             true
         }
@@ -2013,7 +2044,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 } else {
                     pendingCompareMode = true
-                    openFileLauncher.launch(arrayOf("text/*", "*/*"))
+                    launchPicker(openFileLauncher, arrayOf("text/*", "*/*"))
                 }
             }
             .setNegativeButton("취소", null)
@@ -2110,7 +2141,7 @@ class MainActivity : AppCompatActivity() {
         }
         val targetUri = tab.uri
         if (targetUri != null) saveCurrentTabToUri(targetUri)
-        else saveFileLauncher.launch(tab.title)
+        else launchPicker(saveFileLauncher, tab.title)
     }
 
     private fun saveCurrentTabToUri(uri: Uri) {
@@ -2312,7 +2343,7 @@ class MainActivity : AppCompatActivity() {
                     KeyEvent.KEYCODE_N -> { createNewBlankTab(); return true }
                     KeyEvent.KEYCODE_O -> {
                         if (event.isShiftPressed) showWebDavBrowserDialog(isSaveMode = false)
-                        else { pendingCompareMode = false; openFileLauncher.launch(arrayOf("text/*", "*/*")) }
+                        else { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
                         return true
                     }
                     KeyEvent.KEYCODE_P -> {
@@ -2322,7 +2353,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_R -> { showRecentFilesDialog(); return true }
                     KeyEvent.KEYCODE_S -> {
-                        if (event.isShiftPressed) saveFileLauncher.launch(tabs[currentTabIndex].title)
+                        if (event.isShiftPressed) launchPicker(saveFileLauncher, tabs[currentTabIndex].title)
                         else quickSaveCurrentTab()
                         return true
                     }
@@ -2366,7 +2397,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_D -> { showComparePickerDialog(); return true }
                     KeyEvent.KEYCODE_I -> {
-                        if (event.isShiftPressed) imagePickerLauncher.launch(arrayOf("image/*"))
+                        if (event.isShiftPressed) launchPicker(imagePickerLauncher, arrayOf("image/*"))
                         else showStatsDialog()
                         return true
                     }

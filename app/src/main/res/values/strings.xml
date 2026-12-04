@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -252,4 +252,11 @@
     <string name="menu_tools_user_guide">User Guide</string>
     <string name="settings_auto_pair">Auto-Pair Brackets &amp; Quotes</string>
     <string name="settings_auto_pair_desc">Automatically close [], (), {}, “”, ’, and ``</string>
+    <string name="quick_scrap">📌 Scrap</string>
+    <string name="quick_scrap_on">📌 Scrap ON</string>
+    <string name="toast_scrap_on">Scrap mode ON: copied text will be auto-inserted on focus</string>
+    <string name="toast_scrap_off">Scrap mode OFF</string>
+    <string name="toast_scrap_captured">Scraped from clipboard</string>
+    <string name="settings_append_timestamp">Append Timestamp on Share/Scrap</string>
+    <string name="settings_append_timestamp_desc">Add --- divider and [HH:mm] tag when receiving shared or scraped text</string>
 </resources>

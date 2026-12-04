@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -252,4 +252,11 @@
     <string name="menu_tools_user_guide">Guía de usuario</string>
     <string name="settings_auto_pair">Autocompletar corchetes y comillas</string>
     <string name="settings_auto_pair_desc">Cerrar automáticamente [], (), {}, “”, ’ y ``</string>
+    <string name="quick_scrap">📌 Recorte</string>
+    <string name="quick_scrap_on">📌 Recorte ON</string>
+    <string name="toast_scrap_on">Modo recorte activado: el texto copiado se insertará al enfocar</string>
+    <string name="toast_scrap_off">Modo recorte desactivado</string>
+    <string name="toast_scrap_captured">Recortado del portapapeles</string>
+    <string name="settings_append_timestamp">Añadir hora al compartir/recortar</string>
+    <string name="settings_append_timestamp_desc">Añadir separador --- y etiqueta [HH:mm] al recibir texto</string>
 </resources>

@@ -314,8 +314,9 @@ object DiffEngine {
                     outerWrap.addView(activeBanner)
                 }
 
+                val isNarrowScreen = context.resources.configuration.screenWidthDp <= 600
                 val rowLayout = LinearLayout(context).apply {
-                    orientation = LinearLayout.HORIZONTAL
+                    orientation = if (isNarrowScreen) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                     isFocusable = false
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -375,12 +376,20 @@ object DiffEngine {
                     setBackgroundColor(leftBg)
                     setTextColor(leftTextColor)
                     text = TextUtils.concat("$marker$lNum ", leftContent)
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                    layoutParams = if (isNarrowScreen) {
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    } else {
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                    }
                 }
 
                 val centerDivider = View(context).apply {
                     setBackgroundColor(if (isSelectedBlock) Color.parseColor("#0284C7") else Color.parseColor("#94A3B8"))
-                    layoutParams = LinearLayout.LayoutParams(4, LinearLayout.LayoutParams.MATCH_PARENT)
+                    layoutParams = if (isNarrowScreen) {
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
+                    } else {
+                        LinearLayout.LayoutParams(4, LinearLayout.LayoutParams.MATCH_PARENT)
+                    }
                 }
 
                 val rightCell = TextView(context).apply {
@@ -391,7 +400,11 @@ object DiffEngine {
                     setBackgroundColor(rightBg)
                     setTextColor(rightTextColor)
                     text = TextUtils.concat("$marker$rNum ", rightContent)
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                    layoutParams = if (isNarrowScreen) {
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    } else {
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                    }
                 }
 
                 rowLayout.addView(leftCell)
@@ -566,8 +579,9 @@ object DiffEngine {
         listOf(btnPrev, btnNext, btnFilter, btnMergeLeft, btnMergeRight, btnUndoMerge, btnClose).forEach { toolbar.addView(it) }
         toolbarScroll.addView(toolbar)
 
+        val isNarrowHeader = context.resources.configuration.screenWidthDp <= 600
         val headerBar = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
+            orientation = if (isNarrowHeader) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             setBackgroundColor(Color.parseColor("#334155"))
             setPadding(12, 8, 12, 8)
         }
@@ -576,14 +590,22 @@ object DiffEngine {
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = if (isNarrowHeader) {
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            } else {
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
         }
         val rightHeader = TextView(context).apply {
             text = " 우측(비교): $rightTitle"
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            layoutParams = if (isNarrowHeader) {
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            } else {
+                LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
         }
         headerBar.addView(leftHeader)
         headerBar.addView(rightHeader)

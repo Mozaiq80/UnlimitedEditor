@@ -143,6 +143,30 @@ class LargeTextEditorView @JvmOverloads constructor(
         isFocusable = true
         isFocusableInTouchMode = true
         applyAllSettings()
+        setOnDragListener { _, event ->
+            when (event.action) {
+                android.view.DragEvent.ACTION_DRAG_STARTED -> {
+                    event.clipDescription?.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_PLAIN) == true ||
+                        event.clipDescription?.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_HTML) == true
+                }
+                android.view.DragEvent.ACTION_DRAG_LOCATION -> {
+                    moveCursorToTouch(event.x, event.y, keepSelection = false)
+                    invalidate()
+                    true
+                }
+                android.view.DragEvent.ACTION_DROP -> {
+                    moveCursorToTouch(event.x, event.y, keepSelection = false)
+                    val droppedText = event.clipData?.getItemAt(0)?.coerceToText(context)?.toString()
+                    if (!droppedText.isNullOrEmpty()) {
+                        insertOrReplaceText(droppedText, isComposing = false)
+                    }
+                    requestFocus()
+                    invalidate()
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     fun applyAllSettings() {
@@ -298,6 +322,21 @@ class LargeTextEditorView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         if (w > 0 && w != oldw) rebuildAllWraps()
+        if (w > 0 && h > 0 && (w != oldw || h != oldh)) {
+            clampScroll()
+            invalidate()
+        }
+    }
+
+    private fun clampScroll() {
+        val maxY = max(0f, totalVisualLines * getLineHeight() - height + 300f)
+        scrollYOffset = min(maxY, max(0f, scrollYOffset))
+        if (wordWrap) {
+            scrollXOffset = 0f
+        } else {
+            val maxX = max(0f, maxLinePixelWidth - width + getGutterWidth() + 200f)
+            scrollXOffset = min(maxX, max(0f, scrollXOffset))
+        }
     }
 
     private fun computeWrapForLine(text: String, availWidth: Float): IntArray {

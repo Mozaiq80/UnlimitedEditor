@@ -21,6 +21,7 @@ object EditorSettings {
     var tabWidth: Int = 4
     var useHardTab: Boolean = false
     var showQuickBar: Boolean = true
+    var appendTimestampOnShare: Boolean = true
     var volumeKeyScroll: Boolean = false
 
     var defaultEncoding: String = "UTF-8"
@@ -64,6 +65,7 @@ object EditorSettings {
         tabWidth = p.getInt("tabWidth", 4)
         useHardTab = p.getBoolean("useHardTab", false)
         showQuickBar = p.getBoolean("showQuickBar", true)
+        appendTimestampOnShare = p.getBoolean("appendTimestampOnShare", true)
         volumeKeyScroll = p.getBoolean("volumeKeyScroll", false)
 
         defaultEncoding = p.getString("defaultEncoding", "UTF-8") ?: "UTF-8"
@@ -106,6 +108,7 @@ object EditorSettings {
             .putInt("tabWidth", tabWidth)
             .putBoolean("useHardTab", useHardTab)
             .putBoolean("showQuickBar", showQuickBar)
+            .putBoolean("appendTimestampOnShare", appendTimestampOnShare)
             .putBoolean("volumeKeyScroll", volumeKeyScroll)
             .putString("defaultEncoding", defaultEncoding)
             .putBoolean("useCrLf", useCrLf)

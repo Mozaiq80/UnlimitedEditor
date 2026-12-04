@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -252,4 +252,11 @@
     <string name="menu_tools_user_guide">ユーザーガイド</string>
     <string name="settings_auto_pair">括弧と引用符の自動補完 (Auto-Pair)</string>
     <string name="settings_auto_pair_desc">[], (), {}, “”, ’, `` 入力時に閉じ記号を自動挿入</string>
+    <string name="quick_scrap">📌 スクラップ</string>
+    <string name="quick_scrap_on">📌 スクラップ ON</string>
+    <string name="toast_scrap_on">スクラップモードON：ウィンドウにフォーカスすると自動挿入します</string>
+    <string name="toast_scrap_off">スクラップモードOFF</string>
+    <string name="toast_scrap_captured">クリップボードから取得しました</string>
+    <string name="settings_append_timestamp">共有/スクラップ時にタイムスタンプを追加</string>
+    <string name="settings_append_timestamp_desc">外部共有やスクラップ時に --- 区切り線と [HH:mm] タグを付けます</string>
 </resources>

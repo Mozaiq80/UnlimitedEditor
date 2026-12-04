@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TextEdit</string>
 
@@ -252,4 +252,11 @@
     <string name="menu_tools_user_guide">使用指南</string>
     <string name="settings_auto_pair">自动补全括号与引号</string>
     <string name="settings_auto_pair_desc">输入 [], (), {}, “”, ’, `` 时自动补全右侧符号</string>
+    <string name="quick_scrap">📌 剪藏</string>
+    <string name="quick_scrap_on">📌 剪藏 ON</string>
+    <string name="toast_scrap_on">剪藏模式已开启：切换回窗口时自动插入剪贴板文本</string>
+    <string name="toast_scrap_off">剪藏模式已关闭</string>
+    <string name="toast_scrap_captured">已从剪贴板收集</string>
+    <string name="settings_append_timestamp">分享/剪藏时添加时间戳</string>
+    <string name="settings_append_timestamp_desc">接收外部文本或剪藏时添加 --- 分隔线和 [HH:mm] 时间标签</string>
 </resources>

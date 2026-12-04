@@ -88,6 +88,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var encodingText: TextView
     private lateinit var btnFileMenu: TextView
     private lateinit var btnUndo: TextView
+    private lateinit var btnScrapMode: TextView
+    private var isScrapMode = false
+    private var lastCapturedClipText: String? = null
     private lateinit var btnSelectMode: TextView
 
     private val flatButtons = ArrayList<TextView>()
@@ -290,6 +293,7 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
         }
         val btnTabQuick = makeFlatBtn("Tab", 12.5f) { editorView.insertOrReplaceText(EditorSettings.getTabString(), false) }
+        btnScrapMode = makeFlatBtn(getString(R.string.quick_scrap), 12.5f) { toggleScrapMode() }
         val btnLeft = makeFlatBtn("\u25C0", 12.5f) { editorView.moveCursorBy(0, -1) }
         val btnRight = makeFlatBtn("\u25B6", 12.5f) { editorView.moveCursorBy(0, 1) }
         val btnUp = makeFlatBtn("\u25B2", 12.5f) { editorView.moveCursorBy(-1, 0) }
@@ -297,7 +301,7 @@ class MainActivity : AppCompatActivity() {
         val btnHome = makeFlatBtn("Home", 12.5f) { editorView.moveCursorHomeEnd(false) }
         val btnEnd = makeFlatBtn("End", 12.5f) { editorView.moveCursorHomeEnd(true) }
 
-        listOf(btnUndo, btnRedo, btnSelectMode, btnCopy, btnPaste, btnBookmarkQuick, btnTabQuick, btnLeft, btnRight, btnUp, btnDown, btnHome, btnEnd).forEach {
+        listOf(btnUndo, btnRedo, btnSelectMode, btnCopy, btnPaste, btnBookmarkQuick, btnTabQuick, btnScrapMode, btnLeft, btnRight, btnUp, btnDown, btnHome, btnEnd).forEach {
             quickBar.addView(it)
         }
         quickScroll.addView(quickBar)
@@ -461,7 +465,13 @@ class MainActivity : AppCompatActivity() {
             val subject = intent.getStringExtra(Intent.EXTRA_SUBJECT)?.trim()
             val title = if (!subject.isNullOrEmpty()) subject else getString(R.string.tab_shared_title)
             val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-            val lines = ArrayList(sharedText.replace("\r\n", "\n").split("\n"))
+            val formattedText = if (EditorSettings.appendTimestampOnShare) {
+                val timeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+                "---\n[$timeStr]\n$sharedText\n---"
+            } else {
+                sharedText
+            }
+            val lines = ArrayList(formattedText.replace("\r\n", "\n").split("\n"))
             if (lines.isEmpty()) lines.add("")
             val newTab = TabSession(
                 title = title,
@@ -479,8 +489,70 @@ class MainActivity : AppCompatActivity() {
         super.onConfigurationChanged(newConfig)
         editorView.post {
             editorView.applyAllSettings()
+            applyCompactHeaderIfNeeded()
             rebuildTabBar()
         }
+    }
+
+    private fun applyCompactHeaderIfNeeded() {
+        val isNarrow = resources.configuration.screenWidthDp <= 600
+        if (isNarrow) {
+            menuBar.setPadding(6, 2, 6, 2)
+            tabBar.setPadding(6, 2, 6, 2)
+            quickBar.setPadding(6, 2, 6, 2)
+            bottomBar.setPadding(10, 4, 10, 4)
+            for (i in 0 until menuBar.childCount) {
+                (menuBar.getChildAt(i) as? TextView)?.apply {
+                    textSize = 11.5f
+                    setPadding(12, 6, 12, 6)
+                }
+            }
+        } else {
+            menuBar.setPadding(10, 6, 10, 6)
+            tabBar.setPadding(10, 6, 10, 6)
+            quickBar.setPadding(8, 6, 8, 6)
+            bottomBar.setPadding(18, 8, 14, 10)
+            for (i in 0 until menuBar.childCount) {
+                (menuBar.getChildAt(i) as? TextView)?.apply {
+                    textSize = 13f
+                    setPadding(18, 10, 18, 10)
+                }
+            }
+        }
+    }
+
+    private fun toggleScrapMode() {
+        isScrapMode = !isScrapMode
+        btnScrapMode.text = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
+        styleFlatButton(btnScrapMode, isActive = isScrapMode, isFocused = btnScrapMode.isFocused)
+        if (isScrapMode) {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+            lastCapturedClipText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
+        }
+        Toast.makeText(
+            this,
+            getString(if (isScrapMode) R.string.toast_scrap_on else R.string.toast_scrap_off),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus || !isScrapMode) return
+        val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: return
+        if (clipText.isBlank() || clipText == lastCapturedClipText) return
+        lastCapturedClipText = clipText
+
+        val quoted = clipText.replace("\r\n", "\n").split("\n").joinToString("\n") { "> $it" }
+        val formatted = if (EditorSettings.appendTimestampOnShare) {
+            val timeStr = java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
+            "\n---\n[$timeStr]\n$quoted\n"
+        } else {
+            "\n$quoted\n"
+        }
+        editorView.insertOrReplaceText(formatted, false)
+        Toast.makeText(this, getString(R.string.toast_scrap_captured), Toast.LENGTH_SHORT).show()
     }
 
     override fun onPause() {
@@ -690,6 +762,11 @@ class MainActivity : AppCompatActivity() {
             EditorSettings.fontFamilyIndex
         ) {
             EditorSettings.fontFamilyIndex = it
+        }
+
+        addSwitchRow(getString(R.string.settings_append_timestamp), getString(R.string.settings_append_timestamp_desc), EditorSettings.appendTimestampOnShare) {
+            EditorSettings.appendTimestampOnShare = it
+            EditorSettings.save(this)
         }
 
         val sizeLabel = TextView(this).apply {
@@ -1877,10 +1954,22 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener { switchToTab(i) }
             }
 
+            val dm = resources.displayMetrics
+            val isNarrow = resources.configuration.screenWidthDp <= 600
+            val maxTitlePx = if (isNarrow) {
+                (dm.widthPixels * 0.42f).toInt().coerceAtLeast((100 * dm.density).toInt())
+            } else {
+                (240 * dm.density).toInt()
+            }
+
             val titleTv = TextView(this).apply {
                 val prefix = (if (isMod) "\u25CF " else "") + (if (isDav) "[DAV] " else "")
                 text = "$prefix${tab.title}"
                 textSize = 12.5f
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
+                maxWidth = maxTitlePx
                 if (isSelected || isMod) typeface = Typeface.DEFAULT_BOLD
                 setTextColor(
                     when {

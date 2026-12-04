@@ -1,23 +1,70 @@
 # TextEdit (T.E. / UnlimitedEditor) v1.4.0
 
-A lightweight Android (and Samsung DeX) text & code editor app built with pure Kotlin and a custom `Canvas`.
+[![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
+[![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
+
+A lightweight Android (and Samsung DeX) text & code editor built with pure Kotlin and a custom `Canvas`.  
+Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrapping virtualization for large files alongside desktop-class keyboard and multi-window productivity.
+
+---
 
 ## Key Features
 
-- **Large-file virtualization & viewport syntax highlighting:** Incremental wrap caching (`lineWrapCache`, `prefixCounts`) and viewport-only token rendering
-- **Samsung DeX & hardware keyboard shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1`
-- **Notepad++-style session restoration:** Persistent open tabs, unsaved drafts (`session_drafts`), cursor, and scroll state
-- **Regex search/replace & line filtering:** `Ctrl+F/H` (capture groups `$1`/`$2`) and `Ctrl+Shift+F` line filtering to a new tab
-- **Side-by-side diff & merge (`DiffEngine`):** `Ctrl+D`, `Up/Down` block navigation, `Alt+Left/Right` merge, `Ctrl+Z/Y` undo/redo
-- **SAF direct open & overwrite:** Open and overwrite original files directly on Google Drive, OneDrive, NAS, and local storage via standard Android SAF (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`) with automatic charset detection
-- **WebDAV sync & external publishing:** `Ctrl+Shift+O/U` remote browse/upload, `Ctrl+P` publish (WordPress, GitHub, Notion, HTML clipboard), and `ACTION_VIEW`/`EDIT`/`SEND` integration (with optional timestamp on external share)
-- **Multi-language UI (7 languages):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (System Default tracking + manual selection in Settings)
-- **Biometric / Device PIN App Lock (`BiometricPrompt`):** Protects restored tabs and drafts on launch and resume with a lock overlay (toggleable in Settings)
-- **Markdown Note-Taking & Lightweight Preview:** Smart list auto-continuation/exit on `Enter`, formatting shortcuts (`Ctrl+Shift+C` / `Ctrl+T` checkbox, `Ctrl+1/2/3` headings, `Ctrl+Shift+K` code block), and `Ctrl+Shift+P` built-in `WebView` preview synced with editor theme
+### 1. Performance & Rendering
+- **Large-File Virtualization:** $O(1)$ incremental wrap caching (`lineWrapCache`, `prefixCounts`) for smooth scrolling and editing on large text/log files
+- **Viewport-Only Syntax Highlighting:** Tokenizes and renders only the visible viewport to minimize overhead
+- **Context-Aware Auto-Pair:**
+  - Code files: 6 pairs (`[]`, `()`, `{}`, `""`, `''`, `` `` ``) with closing-character overtype and empty-pair deletion
+  - Markdown (`.md`, `.markdown`): 5 pairs (excluding `'`)
+  - Plain `.txt` & untitled tabs: disabled automatically (toggleable in Settings)
+- **Automatic Charset Detection (`CharsetDetector`):** Automatically detects UTF-8, EUC-KR, and other encodings
+
+### 2. Themes & UI
+- **5 Color Themes:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, and `E-Ink` (switchable via Settings or shortcut)
 - **Samsung DeX Multi-Window & Split-Screen Responsive Layout:** Adaptive toolbar, menus, and editor layout for freeform windows and half-screen split view
-- **Clipboard Auto-Collect Scrap Mode & Drag-and-Drop:** Automatically collect copied text in scrap mode and receive text via drag-and-drop
+- **Multi-language UI (7 Languages):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (System Default tracking + manual selection in Settings)
+- **Tools Menu & User Guide:** 4-category Shortcut Help (`F1`), User Guide tab, and About & Support dialog
+
+### 3. Search & Diff
+- **Regex Search/Replace (`Ctrl+F` / `Ctrl+H`):** Supports `$1`/`$2` capture group replacement
+- **Line Filtering & Extract to New Tab (`Ctrl+Shift+F`):** Filter matching lines into a new tab
+- **Side-by-Side Diff & Merge (`DiffEngine`):** `Ctrl+D` to compare, `Up`/`Down` block navigation, `Alt+Left`/`Right` merge, `Ctrl+Z`/`Y` undo/redo
+
+### 4. Files, Sessions, WebDAV & Publishing
+- **Notepad++-style Session Restoration:** Persistent open tabs, unsaved drafts (`session_drafts`), cursor, and scroll state
+- **SAF Direct Open & Overwrite:** Open and overwrite original files directly on Google Drive, OneDrive, NAS, and local storage via standard Android SAF (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)
+- **NAS WebDAV Sync (`Ctrl+Shift+O` / `U`):** Remote directory browsing, opening, saving, and uploading
+- **External Publishing (`Ctrl+P`):** Publish to WordPress, GitHub, Notion, or copy formatted HTML to clipboard
+- **External Intents & Scrap Mode:**
+  - `ACTION_VIEW` / `ACTION_EDIT` / `ACTION_SEND` handling with an optional timestamp on external share
+  - Clipboard auto-collect scrap mode and drag-and-drop text support
+
+### 5. Markdown, Security & DeX Shortcuts
+- **Markdown Smart Note-Taking & Lightweight Preview:**
+  - `Enter` smart list auto-continuation/exit (`- [ ] `, `- `, `* `, `1. `)
+  - Formatting shortcuts: `Ctrl+Shift+C` / `Ctrl+T` (checkbox toggle), `Ctrl+1`/`2`/`3` (headings), `Ctrl+Shift+K` (fenced code block)
+  - Built-in `WebView` preview (`Ctrl+Shift+P`): zero-dependency preview synced with the editor's Light/Dark theme
+- **Biometric / Device PIN App Lock (`BiometricPrompt`):**
+  - Protects restored tabs and drafts on launch and resume with a lock overlay (toggleable in Settings)
+  - Includes system picker (SAF/Photo Picker) return handling and `ACTION_SCREEN_OFF` security invalidation
+- **Samsung DeX & Hardware Keyboard Shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1`, and more
+
+---
+
+## Version History (v1.0.0 ~ v1.4.0)
+
+| Version | Highlights |
+| :--- | :--- |
+| **v1.4.0** | • Samsung DeX multi-window & split-screen (half-window) responsive layout<br>• Clipboard auto-collect scrap mode & drag-and-drop text support<br>• Optional timestamp when receiving external shares (`ACTION_SEND`)<br>• SAF direct open & overwrite for Google Drive, OneDrive, and NAS |
+| **v1.3.2** | • Context-aware Auto-Pair (6 pairs for code, 5 for Markdown, off for plain text) + Settings toggle<br>• Added **User Guide** to the Tools menu<br>• Fixed App Lock false trigger when returning from SAF/Photo Picker |
+| **v1.3.1** | • Reorganized Shortcut Help (`F1`) into 4 categories & fixed Tools menu ordering<br>• Synced 7-language Welcome tab & fixed sponsor URL<br>• Hardened App Lock with `ACTION_SCREEN_OFF` detection |
+| **v1.3.0** | • Added Biometric / Device PIN App Lock (`BiometricPrompt`)<br>• Added Markdown smart lists, formatting shortcuts (`Ctrl+Shift+C`, `Ctrl+1/2/3`, `Ctrl+Shift+K`), and `WebView` preview (`Ctrl+Shift+P`) |
+| **v1.2.0 ~ v1.2.3** | • Added 7-language i18n support & `CharsetDetector` automatic encoding detection<br>• Added external Intent handling (`ACTION_VIEW`/`EDIT`/`SEND`) & About/Support dialog<br>• Configured release signing & localized remaining UI strings |
+| **v1.0.0 ~ v1.1.0** | • Initial release: pure Kotlin + custom `Canvas` large-file editor<br>• 5 color themes, Notepad++-style session restoration, regex search/replace, `DiffEngine`, WebDAV sync, and external publishing |
 
 See the `features/` directory for versioned feature specifications.
+
+---
 
 ## Build (PowerShell)
 

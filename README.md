@@ -1,23 +1,70 @@
 # TextEdit (T.E. / UnlimitedEditor) v1.4.0
 
-순수 Kotlin과 커스텀 `Canvas` 기반으로 만든 초경량 안드로이드(및 삼성 DeX) 텍스트·코드 에디터입니다.
+[![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
+[![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
 
-## 주요 기능
+순수 Kotlin과 커스텀 `Canvas` 기반으로 만든 초경량 안드로이드(및 삼성 DeX) 텍스트·코드 에디터입니다.  
+외부 라이브러리 의존성을 최소화하고, 대용량 파일에서도 끊김 없는 $O(1)$ 줄바꿈 가상화와 데스크톱급 키보드·멀티윈도우 생산성을 제공합니다.
 
-- **대용량 가상화 및 뷰포트 구문 강조:** `lineWrapCache`, `prefixCounts` 기반 증분 줄바꿈 및 뷰포트 전용 토큰 렌더링
-- **삼성 DeX 및 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1`
+---
+
+## 전체 주요 기능
+
+### 1. 성능 및 렌더링
+- **대용량 파일 가상화:** `lineWrapCache` 및 `prefixCounts` 기반 $O(1)$ 증분 줄바꿈 캐싱으로 대용량 텍스트·로그 파일도 빠르게 스크롤 및 편집
+- **뷰포트 전용 구문 강조:** 현재 화면에 보이는 영역만 토큰화하여 렌더링 부하 최소화
+- **문맥 인식 자동 괄호/따옴표 완성 (Auto-Pair):**
+  - 코드 파일: 6종(`[]`, `()`, `{}`, `""`, `''`, `` `` ``) 자동 완성, 닫는 문자 덮어쓰기, 빈 쌍 동시 삭제 지원
+  - 마크다운(`.md`, `.markdown`): 5종(`'` 제외) 지원
+  - 일반 `.txt` 및 무제 탭: 자동 비활성화 (설정에서 On/Off 가능)
+- **다국어 인코딩 자동 감지 (`CharsetDetector`):** UTF-8, EUC-KR 등 다양한 문자 인코딩 자동 판별
+
+### 2. 테마 및 UI
+- **5가지 컬러 테마:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink` 지원 (설정 및 단축키로 즉시 전환)
+- **삼성 DeX 멀티윈도우 & 반창 반응형 레이아웃:** 자유 창 크기 조절 및 분할 화면(반창) 환경에서도 툴바, 메뉴, 에디터가 잘리거나 겹치지 않는 반응형 UI
+- **7개 언어 지원 (i18n):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (시스템 기본값 자동 추적 및 설정 내 수동 전환)
+- **도구 메뉴 & 사용자 가이드:** 4개 카테고리로 정리된 단축키 도움말(`F1`), 사용자 가이드 탭 열기, About & Support 다이얼로그 제공
+
+### 3. 검색 및 Diff
+- **정규식 검색/치환 (`Ctrl+F` / `Ctrl+H`):** `$1`/`$2` 캡처 그룹 치환 지원
+- **줄 필터링 및 새 탭 추출 (`Ctrl+Shift+F`):** 조건에 맞는 줄만 필터링하여 새 탭으로 즉시 추출
+- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`로 실행, `↑`/`↓` 블록 이동, `Alt+←`/`→` 좌우 병합, `Ctrl+Z`/`Y` 실행 취소
+
+### 4. 파일, 세션, WebDAV 및 외부 발행
 - **Notepad++ 스타일 세션 복원:** 열린 탭, 미저장 초안(`session_drafts`), 커서 및 스크롤 위치 영구 보존
-- **정규식 검색/치환 및 줄 필터링:** `Ctrl+F/H` (`$1`/`$2` 캡처 치환) 및 `Ctrl+Shift+F` 줄 필터링/새 탭 추출
-- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`, `↑`/`↓` 블록 이동, `Alt+←/→` 병합, `Ctrl+Z/Y` 실행 취소
-- **SAF 원본 파일 직접 열기 및 덮어쓰기:** 안드로이드 표준 SAF(`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)를 통해 Google Drive, OneDrive, NAS 등 클라우드/외부 저장소 원본 파일 직접 열기·덮어쓰기 및 다국어 인코딩 자동 감지
-- **NAS WebDAV 동기화 및 외부 발행:** `Ctrl+Shift+O/U` 원격 탐색·저장·업로드, `Ctrl+P` 외부 발행(WordPress, GitHub, Notion, HTML 클립보드 복사) 및 외부 파일 연결(`ACTION_VIEW`/`EDIT`/`SEND` + 외부 공유 타임스탬프 옵션)
-- **다국어 지원 (7개 언어):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (시스템 기본값 자동 추적 및 설정 내 수동 전환 지원)
-- **생체인증 / 기기 PIN 앱 잠금 (`BiometricPrompt`):** 앱 실행 및 백그라운드 복귀 시 잠금 화면 오버레이로 열린 탭과 메모 보호 (설정에서 On/Off 가능)
-- **마크다운 필기 편의 & 초경량 미리보기:** `Enter` 스마트 리스트 자동 이어쓰기/탈출, 서식 단축키(`Ctrl+Shift+C` / `Ctrl+T` 체크박스, `Ctrl+1/2/3` 제목, `Ctrl+Shift+K` 코드 블록), `Ctrl+Shift+P` 내장 `WebView` 다크/라이트 테마 연동 미리보기
-- **삼성 DeX 멀티윈도우 & 반창 반응형 레이아웃:** 자유 창 크기 조절 및 분할 화면(반창)에서도 끊김 없는 툴바/메뉴/에디터 반응형 UI
-- **클립보드 자동 수집 스크랩 모드 & 드래그 앤 드롭:** 외부 복사 텍스트 자동 수집 스크랩 모드 및 드래그 앤 드롭 텍스트 수신 지원
+- **SAF 원본 파일 직접 열기 및 덮어쓰기:** 안드로이드 표준 SAF(`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)를 통해 Google Drive, OneDrive, NAS 등 클라우드 및 외부 저장소 원본 파일 직접 열기·덮어쓰기
+- **NAS WebDAV 동기화 (`Ctrl+Shift+O` / `U`):** 원격 디렉터리 탐색, 열기, 저장 및 업로드
+- **외부 발행 (`Ctrl+P`):** WordPress, GitHub, Notion 발행 및 HTML 클립보드 복사
+- **외부 파일/공유 연결 & 스크랩:**
+  - `ACTION_VIEW` / `ACTION_EDIT` / `ACTION_SEND` 수신 및 외부 공유 수신 시 타임스탬프 자동 기록 옵션
+  - 클립보드 자동 수집 스크랩 모드 및 드래그 앤 드롭 텍스트 수신 지원
+
+### 5. 마크다운, 보안 및 DeX 단축키
+- **마크다운 스마트 필기 & 초경량 미리보기:**
+  - `Enter` 스마트 리스트 자동 이어쓰기/탈출(`- [ ] `, `- `, `* `, `1. `)
+  - 서식 단축키: `Ctrl+Shift+C` / `Ctrl+T`(체크박스 토글), `Ctrl+1`/`2`/`3`(제목), `Ctrl+Shift+K`(코드 블록)
+  - 내장 `WebView` 미리보기(`Ctrl+Shift+P`): 에디터 테마(다크/라이트)와 연동되는 0 KB 외부 의존성 미리보기
+- **생체인증 / 기기 PIN 앱 잠금 (`BiometricPrompt`):**
+  - 앱 실행 및 백그라운드 복귀 시 잠금 화면 오버레이로 열린 탭과 초안 보호 (설정에서 On/Off 가능)
+  - 시스템 파일 선택기(SAF/사진 선택기) 복귀 예외 처리 및 화면 꺼짐(`ACTION_SCREEN_OFF`) 감지 보안 강화
+- **삼성 DeX & 하드웨어 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1` 등
+
+---
+
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.4.0)
+
+| 버전 | 주요 변경 사항 |
+| :--- | :--- |
+| **v1.4.0** | • 삼성 DeX 멀티윈도우 & 분할 화면(반창) 반응형 레이아웃 적용<br>• 클립보드 자동 수집 스크랩 모드 및 드래그 앤 드롭 텍스트 수신 지원<br>• 외부 공유(`ACTION_SEND`) 수신 시 타임스탬프 옵션 추가<br>• SAF 기반 Google Drive, OneDrive, NAS 원본 파일 직접 열기 및 덮어쓰기 지원 |
+| **v1.3.2** | • 문맥 인식 Auto-Pair(코드 6종 / 마크다운 5종 / 일반 텍스트 미적용) 및 설정 토글 추가<br>• 도구 메뉴에 사용자 가이드(`User Guide`) 추가<br>• SAF/사진 선택기 복귀 시 App Lock 오작동 수정 및 화면 꺼짐 보안 유지 |
+| **v1.3.1** | • 단축키 도움말(`F1`) 4개 카테고리 개편 및 도구 메뉴 순서 정리<br>• 7개국어 웰컴 탭 동기화 및 후원 링크(`Buy Me a Coffee`) 수정<br>• App Lock 화면 꺼짐(`ACTION_SCREEN_OFF`) 감지 보안 강화 |
+| **v1.3.0** | • 생체인증 / 기기 PIN 앱 잠금(`BiometricPrompt`) 도입<br>• 마크다운 스마트 리스트, 서식 단축키(`Ctrl+Shift+C`, `Ctrl+1/2/3`, `Ctrl+Shift+K`) 및 내장 `WebView` 미리보기(`Ctrl+Shift+P`) 추가 |
+| **v1.2.0 ~ v1.2.3** | • 7개 언어 다국어(i18n) 지원 및 `CharsetDetector` 인코딩 자동 감지 추가<br>• 외부 Intent(`ACTION_VIEW`/`EDIT`/`SEND`) 처리 및 About/Support 다이얼로그 추가<br>• 릴리스 서명 구성 및 미번역 UI 문자열 현지화 |
+| **v1.0.0 ~ v1.1.0** | • 순수 Kotlin + 커스텀 `Canvas` 대용량 에디터 초기 릴리스<br>• 5가지 컬러 테마, Notepad++ 스타일 세션 복원, 정규식 검색/치환, `DiffEngine`, WebDAV 동기화 및 외부 발행 구현 |
 
 버전별 세부 기능 명세는 `features/` 폴더를 참고하세요.
+
+---
 
 ## 빌드 및 실행 (PowerShell)
 

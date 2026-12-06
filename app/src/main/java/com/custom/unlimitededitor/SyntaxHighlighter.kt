@@ -105,48 +105,90 @@ object SyntaxHighlighter {
         val defaultBold = paint.isFakeBoldText
         val defaultItalic = paint.textSkewX
         val palette = getColors(theme)
+        var curX = baseX
+        var i = 0
+        val len = segment.length
+
+        fun emit(start: Int, end: Int, color: Int, bold: Boolean = false, italic: Boolean = false) {
+            if (end <= start) return
+            val safeStart = start.coerceIn(0, len)
+            val safeEnd = end.coerceIn(safeStart, len)
+            if (safeEnd <= safeStart) return
+            val part = segment.substring(safeStart, safeEnd)
+            paint.color = color
+            paint.isFakeBoldText = bold || defaultBold
+            paint.textSkewX = if (italic) -0.2f else defaultItalic
+            canvas.drawText(part, curX, baselineY, paint)
+            curX += paint.measureText(part)
+            paint.color = defaultColor
+            paint.isFakeBoldText = defaultBold
+            paint.textSkewX = defaultItalic
+        }
 
         if (lang == Lang.MARKDOWN) {
             val trimmed = fullLine.trimStart()
             when {
                 trimmed.startsWith("#") -> {
-                    paint.color = palette[5]
-                    paint.isFakeBoldText = true
-                    canvas.drawText(segment, baseX, baselineY, paint)
-                    paint.color = defaultColor
-                    paint.isFakeBoldText = defaultBold
+                    emit(0, len, palette[5], bold = true)
                     return
                 }
                 trimmed.startsWith(">") -> {
-                    paint.color = palette[2]
-                    paint.textSkewX = -0.2f
-                    canvas.drawText(segment, baseX, baselineY, paint)
-                    paint.color = defaultColor
-                    paint.textSkewX = defaultItalic
+                    emit(0, len, palette[2], italic = true)
                     return
                 }
                 trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t") -> {
-                    paint.color = palette[1]
-                    canvas.drawText(segment, baseX, baselineY, paint)
-                    paint.color = defaultColor
+                    emit(0, len, palette[1])
                     return
                 }
             }
-        }
 
-        var curX = baseX
-        var i = 0
-        val len = segment.length
-
-        fun emit(start: Int, end: Int, color: Int, bold: Boolean = false) {
-            if (end <= start) return
-            val part = segment.substring(start, end)
-            paint.color = color
-            paint.isFakeBoldText = bold || defaultBold
-            canvas.drawText(part, curX, baselineY, paint)
-            curX += paint.measureText(part)
-            paint.color = defaultColor
-            paint.isFakeBoldText = defaultBold
+            while (i < len) {
+                val ch = segment[i]
+                if (ch == '`') {
+                    val closeIdx = segment.indexOf('`', i + 1)
+                    if (closeIdx != -1) {
+                        emit(i, closeIdx + 1, palette[1])
+                        i = closeIdx + 1
+                    } else {
+                        emit(i, i + 1, defaultColor)
+                        i++
+                    }
+                    continue
+                }
+                if (ch == '*' && i + 1 < len && segment[i + 1] == '*') {
+                    val closeIdx = segment.indexOf("**", i + 2)
+                    if (closeIdx != -1) {
+                        emit(i, i + 2, palette[4], bold = true)
+                        emit(i + 2, closeIdx, defaultColor, bold = true)
+                        emit(closeIdx, closeIdx + 2, palette[4], bold = true)
+                        i = closeIdx + 2
+                    } else {
+                        emit(i, i + 2, defaultColor)
+                        i += 2
+                    }
+                    continue
+                }
+                if (ch == '*') {
+                    val closeIdx = segment.indexOf('*', i + 1)
+                    if (closeIdx != -1) {
+                        emit(i, i + 1, palette[4], italic = true)
+                        emit(i + 1, closeIdx, defaultColor, italic = true)
+                        emit(closeIdx, closeIdx + 1, palette[4], italic = true)
+                        i = closeIdx + 1
+                    } else {
+                        emit(i, i + 1, defaultColor)
+                        i++
+                    }
+                    continue
+                }
+                var j = i + 1
+                while (j < len && segment[j] != '*' && segment[j] != '`') {
+                    j++
+                }
+                emit(i, j, defaultColor)
+                i = j
+            }
+            return
         }
 
         while (i < len) {

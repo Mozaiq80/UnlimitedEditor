@@ -30,23 +30,13 @@ class MarkdownSyntaxHighlightTest {
     }
 
     @Test
-    fun markdownBoldAndInlineCodeCoverAllCharacters() {
-        assertFullCoverageAndVisible("**내용**")
-        assertFullCoverageAndVisible("**내용 **")
-        assertFullCoverageAndVisible("`백틱`")
-        assertFullCoverageAndVisible("***굵은기울임***")
-        assertFullCoverageAndVisible("*기울임*")
-        assertFullCoverageAndVisible("~~취소선~~")
-        assertFullCoverageAndVisible("# 제목")
-        assertFullCoverageAndVisible("> 인용구")
-    }
-
-    @Test
-    fun markdownBoldItalicSetsBothFlagsWithoutStrayAsterisk() {
-        val line = "***굵은기울임***"
-        val tokens = SyntaxHighlighter.tokenizeMarkdownLine(line, 0, line.length, defaultColor, palette)
-        assertEquals(3, tokens.size)
-        assertTrue(tokens[1].isBold && tokens[1].isItalic)
-        assertEquals("굵은기울임", line.substring(tokens[1].start, tokens[1].end))
+    fun markdownModePreservesPlainTextWithoutMutation() {
+        val samples = listOf("**내용**", "내용*", "`코드`", "***굵은기울임***", "~~취소선~~", "# 제목", "> 인용구")
+        for (sample in samples) {
+            val tokens = SyntaxHighlighter.tokenizeMarkdownLine(sample, 0, sample.length, defaultColor, palette)
+            val reconstructed = tokens.joinToString("") { sample.substring(it.start, it.end) }
+            assertEquals(sample, reconstructed)
+            assertTrue(tokens.all { !it.isBold && !it.isItalic })
+        }
     }
 }

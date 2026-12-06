@@ -105,11 +105,11 @@ object SyntaxHighlighter {
         val trimmed = fullLine.trimStart()
         when {
             trimmed.startsWith("#") -> {
-                tokens.add(HighlightToken(0, len, palette[5], isBold = true))
+                tokens.add(HighlightToken(0, len, palette[5], isBold = false))
                 return tokens
             }
             trimmed.startsWith(">") -> {
-                tokens.add(HighlightToken(0, len, palette[2], isItalic = true))
+                tokens.add(HighlightToken(0, len, palette[2], isItalic = false))
                 return tokens
             }
             trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t") -> {
@@ -148,9 +148,9 @@ object SyntaxHighlighter {
             if (ch == '*' && i + 2 < len && segment[i + 1] == '*' && segment[i + 2] == '*') {
                 val closeIdx = segment.indexOf("***", i + 3)
                 if (closeIdx != -1) {
-                    tokens.add(HighlightToken(i, i + 3, palette[4], isBold = true, isItalic = true))
-                    tokens.add(HighlightToken(i + 3, closeIdx, defaultColor, isBold = true, isItalic = true))
-                    tokens.add(HighlightToken(closeIdx, closeIdx + 3, palette[4], isBold = true, isItalic = true))
+                    tokens.add(HighlightToken(i, i + 3, palette[4], isBold = false, isItalic = false))
+                    tokens.add(HighlightToken(i + 3, closeIdx, defaultColor, isBold = false, isItalic = false))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 3, palette[4], isBold = false, isItalic = false))
                     i = closeIdx + 3
                 } else {
                     tokens.add(HighlightToken(i, i + 3, defaultColor))
@@ -161,9 +161,9 @@ object SyntaxHighlighter {
             if (ch == '*' && i + 1 < len && segment[i + 1] == '*') {
                 val closeIdx = segment.indexOf("**", i + 2)
                 if (closeIdx != -1) {
-                    tokens.add(HighlightToken(i, i + 2, palette[4], isBold = true))
-                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = true))
-                    tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[4], isBold = true))
+                    tokens.add(HighlightToken(i, i + 2, palette[4], isBold = false))
+                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = false))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[4], isBold = false))
                     i = closeIdx + 2
                 } else {
                     tokens.add(HighlightToken(i, i + 2, defaultColor))
@@ -174,9 +174,9 @@ object SyntaxHighlighter {
             if (ch == '*') {
                 val closeIdx = segment.indexOf('*', i + 1)
                 if (closeIdx != -1) {
-                    tokens.add(HighlightToken(i, i + 1, palette[4], isItalic = true))
-                    tokens.add(HighlightToken(i + 1, closeIdx, defaultColor, isItalic = true))
-                    tokens.add(HighlightToken(closeIdx, closeIdx + 1, palette[4], isItalic = true))
+                    tokens.add(HighlightToken(i, i + 1, palette[4], isItalic = false))
+                    tokens.add(HighlightToken(i + 1, closeIdx, defaultColor, isItalic = false))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 1, palette[4], isItalic = false))
                     i = closeIdx + 1
                 } else {
                     tokens.add(HighlightToken(i, i + 1, defaultColor))
@@ -209,7 +209,7 @@ object SyntaxHighlighter {
         lang: Lang
     ) {
         val segment = fullLine.substring(segStart, segEnd)
-        if (lang == Lang.PLAIN || segment.isEmpty()) {
+        if (lang == Lang.PLAIN || lang == Lang.MARKDOWN || segment.isEmpty()) {
             canvas.drawText(segment, baseX, baselineY, paint)
             return
         }
@@ -224,15 +224,15 @@ object SyntaxHighlighter {
 
         val defaultStrike = paint.isStrikeThruText
 
-        fun emit(start: Int, end: Int, color: Int, bold: Boolean = false, italic: Boolean = false, strike: Boolean = false) {
+        fun emit(start: Int, end: Int, color: Int, strike: Boolean = false) {
             if (end <= start) return
             val safeStart = start.coerceIn(0, len)
             val safeEnd = end.coerceIn(safeStart, len)
             if (safeEnd <= safeStart) return
             val part = segment.substring(safeStart, safeEnd)
             paint.color = if (Color.alpha(color) == 0) defaultColor else color
-            paint.isFakeBoldText = bold || defaultBold
-            paint.textSkewX = if (italic) -0.2f else defaultItalic
+            paint.isFakeBoldText = defaultBold
+            paint.textSkewX = defaultItalic
             paint.isStrikeThruText = strike || defaultStrike
             canvas.drawText(part, curX, baselineY, paint)
             curX += paint.measureText(part)
@@ -240,26 +240,6 @@ object SyntaxHighlighter {
             paint.isFakeBoldText = defaultBold
             paint.textSkewX = defaultItalic
             paint.isStrikeThruText = defaultStrike
-        }
-
-        if (lang == Lang.MARKDOWN) {
-            val tokens = tokenizeMarkdownLine(fullLine, segStart, segEnd, defaultColor, palette)
-            var cursor = 0
-            for (token in tokens) {
-                val s = token.start.coerceIn(cursor, len)
-                val e = token.end.coerceIn(s, len)
-                if (s > cursor) {
-                    emit(cursor, s, defaultColor)
-                }
-                if (e > s) {
-                    emit(s, e, token.color, token.isBold, token.isItalic, token.isStrikethrough)
-                    cursor = e
-                }
-            }
-            if (cursor < len) {
-                emit(cursor, len, defaultColor)
-            }
-            return
         }
 
         while (i < len) {
@@ -272,7 +252,7 @@ object SyntaxHighlighter {
             val isDashComment = (ch == '-' && i + 1 < len && segment[i + 1] == '-') && (lang == Lang.SQL || lang == Lang.LUA)
 
             if (isSlashComment || isHashComment || isDashComment) {
-                emit(i, len, palette[2], false)
+                emit(i, len, palette[2])
                 break
             }
 
@@ -291,7 +271,7 @@ object SyntaxHighlighter {
                     }
                     j++
                 }
-                emit(i, j, palette[1], false)
+                emit(i, j, palette[1])
                 i = j
                 continue
             }
@@ -301,7 +281,7 @@ object SyntaxHighlighter {
                 var j = i + 1
                 while (j < len && segment[j] != '>') j++
                 if (j < len) j++
-                emit(i, j, palette[4], false)
+                emit(i, j, palette[4])
                 i = j
                 continue
             }
@@ -310,7 +290,7 @@ object SyntaxHighlighter {
             if (ch.isDigit() && (i == 0 || !segment[i - 1].isLetterOrDigit() && segment[i - 1] != '_')) {
                 var j = i + 1
                 while (j < len && (segment[j].isLetterOrDigit() || segment[j] == '.' || segment[j] == '_')) j++
-                emit(i, j, palette[3], false)
+                emit(i, j, palette[3])
                 i = j
                 continue
             }
@@ -321,10 +301,10 @@ object SyntaxHighlighter {
                 while (j < len && (segment[j].isLetterOrDigit() || segment[j] == '_')) j++
                 val word = segment.substring(i, j)
                 when {
-                    lang == Lang.SHELL_PS && word.startsWith("$") -> emit(i, j, palette[4], false)
-                    COMMON_KEYWORDS.contains(word) -> emit(i, j, palette[0], true)
-                    word[0].isUpperCase() && word.length > 1 && lang != Lang.SQL -> emit(i, j, palette[4], false)
-                    else -> emit(i, j, defaultColor, false)
+                    lang == Lang.SHELL_PS && word.startsWith("$") -> emit(i, j, palette[4])
+                    COMMON_KEYWORDS.contains(word) -> emit(i, j, palette[0])
+                    word[0].isUpperCase() && word.length > 1 && lang != Lang.SQL -> emit(i, j, palette[4])
+                    else -> emit(i, j, defaultColor)
                 }
                 i = j
                 continue
@@ -339,7 +319,7 @@ object SyntaxHighlighter {
                 ) break
                 j++
             }
-            emit(i, j, defaultColor, false)
+            emit(i, j, defaultColor)
             i = j
         }
     }

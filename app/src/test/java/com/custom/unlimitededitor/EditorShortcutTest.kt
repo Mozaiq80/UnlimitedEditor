@@ -29,4 +29,63 @@ class EditorShortcutTest {
         assertEquals("Hello ", result)
         assertEquals(6, newCol)
     }
+
+    private fun containsHangul(text: String): Boolean {
+        for (i in 0 until text.length) {
+            val ch = text[i]
+            if (ch in '\uAC00'..'\uD7A3' ||
+                ch in '\u3130'..'\u318F' ||
+                ch in '\u1100'..'\u11FF' ||
+                ch in '\uA960'..'\uA97F' ||
+                ch in '\uD7B0'..'\uD7FF'
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private inner class ComposingSimulator {
+        var line: String = ""
+        var cursorCol: Int = 0
+        var composingStart: Int = -1
+        var composingEnd: Int = -1
+
+        fun insertOrReplace(rawText: String, isComposing: Boolean) {
+            if (composingStart >= 0 && composingEnd > composingStart && !containsHangul(rawText)) {
+                composingStart = -1
+                composingEnd = -1
+            }
+            val replaceStart = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= line.length) composingStart else cursorCol
+            val replaceEnd = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= line.length) composingEnd else cursorCol
+            line = line.substring(0, replaceStart) + rawText + line.substring(replaceEnd)
+            val endCol = replaceStart + rawText.length
+            cursorCol = endCol
+            if (isComposing && rawText.isNotEmpty() && containsHangul(rawText)) {
+                composingStart = replaceStart
+                composingEnd = endCol
+            } else {
+                composingStart = -1
+                composingEnd = -1
+            }
+        }
+    }
+
+    @Test
+    fun hangulComposingFollowedByAsteriskPreservesHangulAndClearsComposing() {
+        val simCommit = ComposingSimulator()
+        simCommit.insertOrReplace("내용", isComposing = true)
+        assertEquals(0, simCommit.composingStart)
+        assertEquals(2, simCommit.composingEnd)
+
+        simCommit.insertOrReplace("*", isComposing = false)
+        assertEquals("내용*", simCommit.line)
+        assertEquals(-1, simCommit.composingStart)
+
+        val simComposingSymbol = ComposingSimulator()
+        simComposingSymbol.insertOrReplace("내용", isComposing = true)
+        simComposingSymbol.insertOrReplace("*", isComposing = true)
+        assertEquals("내용*", simComposingSymbol.line)
+        assertEquals(-1, simComposingSymbol.composingStart)
+    }
 }

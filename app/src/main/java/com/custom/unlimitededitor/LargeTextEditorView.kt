@@ -912,7 +912,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         onStatusChanged?.invoke(cursorLine + 1, lines.size, cursorCol + 1, hasSelection())
     }
 
-    private fun clearComposing() {
+    fun clearComposing() {
         composingStart = -1
         composingEnd = -1
     }
@@ -1607,8 +1607,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     private fun getAutoPairMap(): Map<Char, Char>? {
         if (!EditorSettings.autoPair) return null
         return when (detectedLang) {
-            SyntaxHighlighter.Lang.PLAIN -> null
-            SyntaxHighlighter.Lang.MARKDOWN -> mapOf('[' to ']', '(' to ')', '{' to '}', '"' to '"', '`' to '`')
+            SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.Lang.MARKDOWN -> null
             else -> mapOf('[' to ']', '(' to ')', '{' to '}', '"' to '"', '\'' to '\'', '`' to '`')
         }
     }

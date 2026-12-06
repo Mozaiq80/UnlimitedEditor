@@ -2648,6 +2648,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
+            val ctrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_ON) != 0
+            val shift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_ON) != 0
+            if (ctrl && shift && event.keyCode == KeyEvent.KEYCODE_P) {
+                editorView.clearComposing()
+                showMarkdownPreviewDialog()
+                return true
+            }
+
             when (event.keyCode) {
                 KeyEvent.KEYCODE_F1 -> { showShortcutHelpDialog(); return true }
                 KeyEvent.KEYCODE_F2 -> { jumpToNextBookmark(forward = !event.isShiftPressed); return true }

@@ -202,7 +202,7 @@
  Ctrl + E : 切换字符编码
  Ctrl + T : 切换主题
  Ctrl + L : 切换行号显示
- Ctrl + + / Ctrl + - : 增大 / 减小字号</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : 增大 / 减小 / 重置字号</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">关于与支持</string>

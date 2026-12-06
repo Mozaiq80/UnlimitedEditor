@@ -202,7 +202,7 @@
  Ctrl + E : Switch Encoding
  Ctrl + T : Cycle Theme
  Ctrl + L : Toggle Line Numbers
- Ctrl + + / Ctrl + - : Increase / Decrease Font Size</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : Increase / Decrease / Reset Font Size</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">About &amp; Support</string>

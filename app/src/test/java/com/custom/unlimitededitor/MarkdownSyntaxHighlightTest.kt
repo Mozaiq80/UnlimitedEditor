@@ -45,6 +45,7 @@ class MarkdownSyntaxHighlightTest {
     fun testBoldAndMalformedMarkdownCoverage() {
         val cases = listOf(
             "**글쓰고**",
+            "***굵은기울임***",
             "**쓰고 **",
             "**md **",
             "#qwewe",

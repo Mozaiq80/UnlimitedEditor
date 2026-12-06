@@ -202,7 +202,7 @@
  Ctrl + E : 文字コード切替
  Ctrl + T : テーマ切替
  Ctrl + L : 行番号表示切替
- Ctrl + + / Ctrl + - : 文字サイズ拡大 / 縮小</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">アプリ情報とサポート</string>

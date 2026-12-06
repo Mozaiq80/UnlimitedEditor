@@ -1,0 +1,122 @@
+# UnlimitedEditor (TextEdit) — Implemented Features & Shortcuts Baseline
+
+이 문서는 `UnlimitedEditor` (`TextEdit`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
+
+---
+
+## 1. 핵심 아키텍처 및 모듈 구성
+
+- `LargeTextEditorView.kt`: 커스텀 `Canvas` 기반 텍스트 렌더링, $O(1)$ 라인 래핑(Line-Wrap) 가상화, 스크롤/줌, 커서/선택, Undo/Redo, 마크다운 스마트 리스트 및 단축키 처리
+- `MainActivity.kt`: 멀티탭 관리, 메뉴바/툴바/상태바, Command Palette(`Ctrl+K`), 검색/치환, 줄 필터, 북마크, Diff 비교, 설정, 생체인증 앱 잠금, 드래그 앤 드롭, DeX 포커스/단축키(`dispatchKeyEvent`)
+- `EditorSettings.kt`: `SharedPreferences` 기반 설정 영속화 (테마, 폰트, 글자 크기, 줄 간격, 줄바꿈, 줄번호, 공백 표시, 구문 강조, 자동 들여쓰기, 괄호 자동 닫기, 탭 너비, 인코딩, CRLF, 세션 복원, 언어, 앱 잠금, WebDAV, 외부 발행)
+- `EditorModels.kt`: 탭(`EditorTab`), 북마크, 최근 파일 등 데이터 모델
+- `SyntaxHighlighter.kt`: 확장자 기반 구문 강조 (Kotlin/Java/JS/TS/Python/JSON/XML/HTML/Markdown/C/C++ 등)
+- `CharsetDetector.kt`: 다중 문자 인코딩 감지 및 변환 (UTF-8, UTF-16LE/BE, EUC-KR, CP949, Shift_JIS, ISO-8859-1 등)
+- `DiffEngine.kt`: WinMerge 스타일 라인 단위 Diff 및 양방향 병합(Merge)
+- `WebDavClient.kt`: WebDAV 서버 파일 탐색, 열기, 저장/업로드
+- `MarkdownConverter.kt`: 마크다운 HTML 변환 및 WebView 미리보기
+- `PublishManager.kt`: 외부 플랫폼 발행 (WordPress, GitHub Pages/Repo, Notion, HTML 내보내기)
+- `FileExplorerSidebar.kt`: 사이드바 파일 탐색기 (`Ctrl+B`)
+- `CommandPalette.kt`: 명령 팔레트 (`Ctrl+K`)
+
+---
+
+## 2. UI 메뉴 및 툴바 구성
+
+- **상단 메뉴바 (`menuBar`)**: 파일, 편집, 검색, 보기, 도구, 설정 등
+- **빠른 실행 바 (`quickBar`)**: 실행 취소(Undo), 다시 실행(Redo), 선택 모드, 찾기/치환, 저장 등
+- **탭 바**: 멀티탭 전환, 닫기, 새 탭, 비저장 탭 세션 자동 유지/복원
+- **사이드바**: 로컬 파일 탐색기 (`FileExplorerSidebar`)
+- **하단 상태바**: 현재 줄/열, 문자 인코딩(`encodingText`), 줄바꿈(LF/CRLF), 글자 수/줄 수 통계
+
+---
+
+## 3. 전체 키보드 단축키 표
+
+### 3.1 전역 & DeX 포커스 / 탐색 (`MainActivity.dispatchKeyEvent`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `F1` | 단축키 도움말 다이얼로그 표시 |
+| `Esc` / `F10` | 에디터 ↔ 메뉴바 포커스 전환 |
+| `F6` | UI 영역 순환 포커스 (에디터 → 메뉴바 → 빠른 바 → 상태바) |
+| `Ctrl + ,` | 설정 다이얼로그 열기 |
+| `Ctrl + K` | Command Palette 열기 |
+
+### 3.2 파일, 탭 & 클라우드 (`MainActivity.dispatchKeyEvent`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `Ctrl + N` | 새 빈 탭 |
+| `Ctrl + O` | 파일 열기 |
+| `Ctrl + Shift + O` | WebDAV 브라우저 열기 (불러오기) |
+| `Ctrl + R` | 최근 파일 목록 |
+| `Ctrl + S` | 저장 |
+| `Ctrl + Shift + S` | 다른 이름으로 저장 |
+| `Ctrl + Shift + U` | WebDAV 업로드 (저장) |
+| `Ctrl + P` | 외부 발행 (WordPress / GitHub / Notion / HTML) |
+| `Ctrl + Shift + P` | 마크다운 WebView 미리보기 |
+| `Ctrl + W` | 현재 탭 닫기 |
+| `Ctrl + Q` | 앱 종료 |
+| `Ctrl + Tab` / `Ctrl + Shift + Tab` | 다음 탭 / 이전 탭 전환 |
+
+### 3.3 편집, 검색 & 필터 (`MainActivity.dispatchKeyEvent`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `Ctrl + Z` | 실행 취소 (Undo) |
+| `Ctrl + Y` / `Ctrl + Shift + Z` | 다시 실행 (Redo) |
+| `Ctrl + M` | 선택 모드 토글 |
+| `Ctrl + A` / `C` / `X` / `V` | 전체 선택 / 복사 / 잘라내기 / 붙여넣기 |
+| `Ctrl + Shift + I` | 이미지 삽입 (사진 선택기) |
+| `Ctrl + F` / `Ctrl + H` | 찾기 및 바꾸기 (정규식 지원) |
+| `Ctrl + Shift + F` | 줄 필터 (일치하는 줄 새 탭으로 추출) |
+| `Ctrl + G` | 줄/열로 이동 |
+
+### 3.4 북마크, Diff, 보기 & 도구 (`MainActivity.dispatchKeyEvent`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `Ctrl + B` | 파일 탐색기 사이드바 토글 |
+| `Ctrl + Shift + B` | 북마크 목록 다이얼로그 |
+| `F2` / `Shift + F2` | 다음 / 이전 북마크 이동 |
+| `Ctrl + D` | 나란히 Diff 비교 및 병합 |
+| `Ctrl + I` | 문서 통계 |
+| `Ctrl + E` | 문자 인코딩 전환 |
+| `Ctrl + T` | 테마 순환 |
+| `Ctrl + L` | 줄번호 표시 토글 |
+| `Ctrl + =` / `Ctrl + +` / `Ctrl + Numpad +` | 글꼴 크기 확대 (`+4f`) |
+| `Ctrl + -` / `Ctrl + Numpad -` | 글꼴 크기 축소 (`-4f`) |
+| `Ctrl + 0` / `Ctrl + Numpad 0` | 글꼴 크기 기본값 초기화 (`42f`) |
+
+### 3.5 에디터 내 커서/편집/마크다운 (`LargeTextEditorView.onKeyDown`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `Ctrl + ←` / `Ctrl + →` | 단어 단위 커서 이동 (`Shift` 조합 시 선택 확장) |
+| `Ctrl + Backspace` / `Ctrl + Delete` | 이전 단어 삭제 / 다음 단어 삭제 |
+| `Ctrl + Home` / `Ctrl + End` | 문서 맨 처음 / 맨 끝 이동 (`Shift` 조합 시 선택 확장) |
+| `Home` / `End` | 줄 처음 / 줄 끝 이동 (`Shift` 조합 시 선택 확장) |
+| `PageUp` / `PageDown` | 페이지 단위 이동 (`Shift` 조합 시 선택 확장) |
+| `Ctrl + Shift + C` | 마크다운 체크박스 토글 (`- [ ]` / `- [x]`) |
+| `Ctrl + 1` / `2` / `3` | 마크다운 제목 토글 (`#` / `##` / `###`) |
+| `Ctrl + Shift + K` | 선택 영역 코드 블록(```` ``` ````) 감싸기 |
+| `Volume Up` / `Volume Down` | 볼륨 키 스크롤 (설정 활성화 시) |
+
+### 3.6 Diff 뷰어 내 단축키 (`MainActivity`)
+
+| 단축키 | 동작 |
+| --- | --- |
+| `↑` / `↓` | 이전 / 다음 Diff 블록 이동 |
+| `←` / `→` | 활성 Diff 블록 병합 (오른쪽→왼쪽 / 왼쪽→오른쪽) |
+| `Ctrl + Z` / `Ctrl + Y` | Diff 병합 실행 취소 / 다시 실행 |
+| `F8` / `Esc` | Diff 뷰어 종료 / 닫기 |
+
+---
+
+## 4. DeX, 멀티윈도우 & 보안 기능
+
+- **Samsung DeX 최적화**: 마우스 휠 스크롤, 우클릭 컨텍스트 메뉴, `F6`/`Esc`/`F10` 키보드 포커스 순환, 멀티윈도우 창 크기 조절 대응
+- **화면 분할 스크랩 모드**: 외부 앱/텍스트 드래그 앤 드롭 수신 및 타임스탬프 추가 옵션
+- **생체인증 앱 잠금**: `BiometricPrompt` / 기기 PIN 인증을 통한 탭/노트 보호
+- **다국어 지원 (7개 언어)**: English(`values`), 한국어(`values-ko`), Español(`values-es`), Português(`values-pt`), 简体中文(`values-zh-rCN`), 繁體中文(`values-zh-rTW`), 日本語(`values-ja`)

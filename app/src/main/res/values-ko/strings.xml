@@ -202,7 +202,7 @@
  Ctrl + E : 인코딩 전환
  Ctrl + T : 테마 순환 변경
  Ctrl + L : 줄번호 표시 전환
- Ctrl + + / Ctrl + - : 글자 크기 확대 / 축소</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">앱 정보 및 후원</string>

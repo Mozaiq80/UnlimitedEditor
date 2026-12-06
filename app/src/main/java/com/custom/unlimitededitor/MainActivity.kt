@@ -2745,8 +2745,9 @@ class MainActivity : AppCompatActivity() {
                         Toast.makeText(this, if (on) "줄번호 표시" else "줄번호 숨김", Toast.LENGTH_SHORT).show()
                         return true
                     }
-                    KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_PLUS -> { editorView.changeFontSize(4f); return true }
-                    KeyEvent.KEYCODE_MINUS -> { editorView.changeFontSize(-4f); return true }
+                    KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_NUMPAD_ADD -> { editorView.changeFontSize(4f); return true }
+                    KeyEvent.KEYCODE_MINUS, KeyEvent.KEYCODE_NUMPAD_SUBTRACT -> { editorView.changeFontSize(-4f); return true }
+                    KeyEvent.KEYCODE_0, KeyEvent.KEYCODE_NUMPAD_0 -> { editorView.resetFontSize(); return true }
                 }
             }
         }

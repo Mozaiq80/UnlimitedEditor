@@ -5,10 +5,11 @@ import android.graphics.Typeface
 
 object EditorSettings {
     private const val PREF_NAME = "textedit_settings_v6"
+    const val DEFAULT_TEXT_SIZE_PX: Float = 42f
 
     var themeIndex: Int = 0
     var fontFamilyIndex: Int = 1 // 0: Sans, 1: Monospace, 2: Serif
-    var textSizePx: Float = 42f
+    var textSizePx: Float = DEFAULT_TEXT_SIZE_PX
     var lineSpacing: Float = 1.45f
     var wordWrap: Boolean = true
     var showLineNumbers: Boolean = true

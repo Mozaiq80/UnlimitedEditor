@@ -202,7 +202,7 @@
  Ctrl + E : 切換字元編碼
  Ctrl + T : 切換佈景主題
  Ctrl + L : 切換行號顯示
- Ctrl + + / Ctrl + - : 放大 / 縮小字體</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : 放大 / 縮小 / 重設字體</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">關於與贊助</string>

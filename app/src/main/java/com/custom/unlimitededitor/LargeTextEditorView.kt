@@ -294,6 +294,16 @@ class LargeTextEditorView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun resetFontSize() {
+        textSizePx = EditorSettings.DEFAULT_TEXT_SIZE_PX
+        EditorSettings.textSizePx = textSizePx
+        EditorSettings.save(context)
+        updateFontMetrics()
+        rebuildAllWraps()
+        ensureCursorVisible()
+        invalidate()
+    }
+
     fun toggleLineNumbers(): Boolean {
         showLineNumbers = !showLineNumbers
         EditorSettings.showLineNumbers = showLineNumbers

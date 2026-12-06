@@ -202,7 +202,7 @@
  Ctrl + E : Alterar codificação (Charset)
  Ctrl + T : Alternar tema
  Ctrl + L : Alternar números de linha
- Ctrl + + / Ctrl + - : Aumentar / Diminuir tamanho da fonte</string>
+ Ctrl + + / Ctrl + - / Ctrl + 0 : Aumentar / Diminuir / Redefinir tamanho da fonte</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">Sobre e suporte</string>

@@ -1,11 +1,13 @@
 ﻿package com.custom.unlimitededitor
 
 import android.app.AlertDialog
+import android.app.Presentation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.hardware.display.DisplayManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -14,6 +16,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.OpenableColumns
 import android.text.InputType
+import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
@@ -185,9 +188,23 @@ class MainActivity : AppCompatActivity() {
         } ?: run { pendingCompareMode = false }
     }
 
-    private val saveFileLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
+    private val saveFileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         handlePickerResult()
-        uri?.let { saveCurrentTabToUri(it) }
+        if (result.resultCode == RESULT_OK) {
+            result.data?.data?.let { saveCurrentTabToUri(it) }
+        }
+    }
+
+    private fun launchSaveAsPicker(suggestedName: String) {
+        val fileName = if (suggestedName.contains('.')) suggestedName else "$suggestedName.txt"
+        val lower = fileName.lowercase()
+        val mimeType = if (lower.endsWith(".md") || lower.endsWith(".markdown")) "text/markdown" else "*/*"
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = mimeType
+            putExtra(Intent.EXTRA_TITLE, fileName)
+        }
+        launchPicker(saveFileLauncher, intent)
     }
 
     private val imagePickerLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -670,6 +687,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        dismissDexBiometricGuide()
         try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) { }
         super.onDestroy()
     }
@@ -709,6 +727,78 @@ class MainActivity : AppCompatActivity() {
         lockOverlay.visibility = View.GONE
     }
 
+    private var dexBiometricPresentation: Presentation? = null
+
+    private fun showDexBiometricGuideIfNeeded() {
+        val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+        if (currentDisplay == null || currentDisplay.displayId == Display.DEFAULT_DISPLAY) return
+
+        val displayManager = getSystemService(Context.DISPLAY_SERVICE) as? DisplayManager ?: return
+        val defaultDisplay = displayManager.getDisplay(Display.DEFAULT_DISPLAY) ?: return
+
+        dismissDexBiometricGuide()
+        try {
+            val presentation = object : Presentation(this, defaultDisplay) {
+                override fun onCreate(savedInstanceState: Bundle?) {
+                    super.onCreate(savedInstanceState)
+                    val container = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER
+                        setBackgroundColor(Color.parseColor("#EE121418"))
+                        setPadding(64, 64, 64, 64)
+                    }
+                    val card = LinearLayout(context).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        setPadding(56, 56, 56, 56)
+                        background = GradientDrawable().apply {
+                            setColor(Color.parseColor("#1E222A"))
+                            cornerRadius = 32f
+                            setStroke(2, Color.parseColor("#3B82F6"))
+                        }
+                    }
+                    val titleView = TextView(context).apply {
+                        text = context.getString(R.string.dex_biometric_guide_title)
+                        textSize = 20f
+                        typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(Color.WHITE)
+                        gravity = Gravity.CENTER
+                    }
+                    val msgView = TextView(context).apply {
+                        text = context.getString(R.string.dex_biometric_guide_message)
+                        textSize = 15f
+                        setTextColor(Color.parseColor("#D1D5DB"))
+                        gravity = Gravity.CENTER
+                        setPadding(0, 24, 0, 0)
+                    }
+                    card.addView(titleView)
+                    card.addView(msgView)
+                    container.addView(card)
+                    setContentView(container)
+                }
+            }
+            presentation.setCancelable(false)
+            presentation.show()
+            dexBiometricPresentation = presentation
+        } catch (_: Exception) {
+            dexBiometricPresentation = null
+        }
+    }
+
+    private fun dismissDexBiometricGuide() {
+        try {
+            dexBiometricPresentation?.dismiss()
+        } catch (_: Exception) {
+        } finally {
+            dexBiometricPresentation = null
+        }
+    }
+
     private fun showBiometricPrompt() {
         if (isPromptShowing) return
         if (!canUseAppLock()) {
@@ -716,17 +806,20 @@ class MainActivity : AppCompatActivity() {
             return
         }
         isPromptShowing = true
+        showDexBiometricGuideIfNeeded()
         val executor = ContextCompat.getMainExecutor(this)
         val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                 super.onAuthenticationSucceeded(result)
                 isPromptShowing = false
+                dismissDexBiometricGuide()
                 unlockApp()
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                 super.onAuthenticationError(errorCode, errString)
                 isPromptShowing = false
+                dismissDexBiometricGuide()
             }
 
             override fun onAuthenticationFailed() {
@@ -1826,7 +1919,7 @@ class MainActivity : AppCompatActivity() {
                 3 -> showWebDavBrowserDialog(isSaveMode = false)
                 4 -> showRecentFilesDialog()
                 5 -> quickSaveCurrentTab()
-                6 -> launchPicker(saveFileLauncher, tabs[currentTabIndex].title)
+                6 -> launchSaveAsPicker(tabs[currentTabIndex].title)
                 7 -> showWebDavBrowserDialog(isSaveMode = true)
                 8 -> showPublishDialog()
                 9 -> requestCloseTab(currentTabIndex)
@@ -2379,7 +2472,7 @@ class MainActivity : AppCompatActivity() {
         }
         val targetUri = tab.uri
         if (targetUri != null) saveCurrentTabToUri(targetUri)
-        else launchPicker(saveFileLauncher, tab.title)
+        else launchSaveAsPicker(tab.title)
     }
 
     private fun saveCurrentTabToUri(uri: Uri) {
@@ -2594,7 +2687,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_R -> { showRecentFilesDialog(); return true }
                     KeyEvent.KEYCODE_S -> {
-                        if (event.isShiftPressed) launchPicker(saveFileLauncher, tabs[currentTabIndex].title)
+                        if (event.isShiftPressed) launchSaveAsPicker(tabs[currentTabIndex].title)
                         else quickSaveCurrentTab()
                         return true
                     }
@@ -3025,7 +3118,7 @@ class MainActivity : AppCompatActivity() {
             CommandItem("open_saf", getString(R.string.cmd_open_file), "open file saf 열기 파일", "Ctrl+O") { launchPicker(openFileLauncher, arrayOf("*/*")) },
             CommandItem("open_folder", getString(R.string.cmd_toggle_sidebar), "sidebar explorer folder 사이드바 탐색기 폴더", "Ctrl+B") { toggleSidebar() },
             CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { quickSaveCurrentTab() },
-            CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchPicker(saveFileLauncher, tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt") },
+            CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt") },
             CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+R") { showRecentFilesDialog() },
             CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "Ctrl+Shift+O") { showWebDavBrowserDialog(isSaveMode = false) },
             CommandItem("webdav_cfg", getString(R.string.cmd_webdav_config), "webdav config settings 서버 설정", "") { showWebDavConfigDialog() },

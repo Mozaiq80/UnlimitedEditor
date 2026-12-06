@@ -243,6 +243,8 @@
     <string name="app_lock_unlock_btn">ロック解除</string>
     <string name="app_lock_prompt_title">TextEdit のロック解除</string>
     <string name="app_lock_prompt_subtitle">生体認証またはデバイスの PIN を使用してください</string>
+    <string name="dex_biometric_guide_title">スマートフォンで認証してください</string>
+    <string name="dex_biometric_guide_message">DeX モードで実行中です。スマートフォン本体の指紋センサーに指を置くか、スマートフォン画面で認証を完了してください。</string>
     <string name="settings_app_lock">アプリロック</string>
     <string name="settings_app_lock_desc">起動および復帰時に生体認証または PIN を要求する</string>
     <string name="app_lock_unavailable">このデバイスには生体認証または画面ロック PIN が設定されていません。</string>

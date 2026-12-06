@@ -243,6 +243,8 @@
     <string name="app_lock_unlock_btn">Unlock</string>
     <string name="app_lock_prompt_title">Unlock TextEdit</string>
     <string name="app_lock_prompt_subtitle">Use biometrics or device PIN to continue</string>
+    <string name="dex_biometric_guide_title">Authenticate on Phone</string>
+    <string name="dex_biometric_guide_message">DeX mode is active. Please place your finger on the phone\'s fingerprint sensor or complete authentication on your phone screen.</string>
     <string name="settings_app_lock">App Lock</string>
     <string name="settings_app_lock_desc">Require biometric or device PIN on launch and resume</string>
     <string name="app_lock_unavailable">Biometric or device PIN authentication is not set up on this device.</string>

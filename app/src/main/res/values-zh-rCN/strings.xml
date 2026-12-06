@@ -243,6 +243,8 @@
     <string name="app_lock_unlock_btn">解锁</string>
     <string name="app_lock_prompt_title">解锁 TextEdit</string>
     <string name="app_lock_prompt_subtitle">请使用生物识别或设备 PIN 码继续</string>
+    <string name="dex_biometric_guide_title">请在手机上完成验证</string>
+    <string name="dex_biometric_guide_message">当前处于 DeX 模式。请将手指放在手机指纹传感器上，或在手机屏幕上完成身份验证。</string>
     <string name="settings_app_lock">应用锁</string>
     <string name="settings_app_lock_desc">启动和恢复时要求生物识别或设备 PIN 码</string>
     <string name="app_lock_unavailable">此设备尚未设置生物识别或屏幕锁定 PIN 码。</string>

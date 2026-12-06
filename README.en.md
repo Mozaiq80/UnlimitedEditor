@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.5.0
+# TextEdit (T.E. / UnlimitedEditor) v1.5.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.5.0)
+## Version History (v1.0.0 ~ v1.5.1)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.5.1** | • Fixed Save As to preserve custom extensions (`.md`, `.c`, `.py`, etc.) without appending `.txt`<br>• Added phone screen authentication guide overlay when `BiometricPrompt` runs in Samsung DeX mode |
 | **v1.5.0** | • Added Command Palette (`Ctrl+K`) & Tools menu integration<br>• Interactive Status Bar (`[Ln/Col \| Encoding \| LF/CRLF \| Syntax \| Theme]`) with narrow-screen compact mode<br>• Added Empty State Quick Launcher<br>• Added Collapsible File Explorer Sidebar (`Ctrl+B`, Local SAF & WebDAV tree) with responsive layout |
 | **v1.4.0** | • Samsung DeX multi-window & split-screen (half-window) responsive layout<br>• Clipboard auto-collect scrap mode & drag-and-drop text support<br>• Optional timestamp when receiving external shares (`ACTION_SEND`)<br>• SAF direct open & overwrite for Google Drive, OneDrive, and NAS |
 | **v1.3.2** | • Context-aware Auto-Pair (6 pairs for code, 5 for Markdown, off for plain text) + Settings toggle<br>• Added **User Guide** to the Tools menu<br>• Fixed App Lock false trigger when returning from SAF/Photo Picker |
@@ -84,5 +85,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.5.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.5.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.5.1-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.5.1-release.apk`

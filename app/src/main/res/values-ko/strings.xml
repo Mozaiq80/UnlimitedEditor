@@ -243,6 +243,8 @@
     <string name="app_lock_unlock_btn">잠금 해제</string>
     <string name="app_lock_prompt_title">TextEdit 잠금 해제</string>
     <string name="app_lock_prompt_subtitle">생체인증 또는 기기 PIN을 사용하세요</string>
+    <string name="dex_biometric_guide_title">휴대전화에서 인증 진행</string>
+    <string name="dex_biometric_guide_message">DeX 모드에서 실행 중입니다. 휴대전화 본체의 지문 센서에 손가락을 대거나 휴대전화 화면에서 인증을 완료해 주세요.</string>
     <string name="settings_app_lock">앱 잠금</string>
     <string name="settings_app_lock_desc">앱 실행 및 복귀 시 생체인증 또는 기기 PIN 요구</string>
     <string name="app_lock_unavailable">이 기기에 생체인증 또는 화면 잠금(PIN)이 설정되어 있지 않습니다.</string>

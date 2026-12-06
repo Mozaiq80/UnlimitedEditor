@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.4.0)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.5.0)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.5.0** | • 통합 커맨드 팔레트(`Ctrl+K`) 및 도구 메뉴 연동 추가<br>• 인터랙티브 하단 상태바(`[줄/열 \| 인코딩 \| LF/CRLF \| 구문 언어 \| 테마]`) 및 반창 자동 축약 지원<br>• 빈 화면(Empty State) 퀵 런처 추가<br>• 접이식 파일 탐색기 사이드바(`Ctrl+B`, 로컬 SAF 폴더 & WebDAV 트리) 반응형 구현 |
 | **v1.4.0** | • 삼성 DeX 멀티윈도우 & 분할 화면(반창) 반응형 레이아웃 적용<br>• 클립보드 자동 수집 스크랩 모드 및 드래그 앤 드롭 텍스트 수신 지원<br>• 외부 공유(`ACTION_SEND`) 수신 시 타임스탬프 옵션 추가<br>• SAF 기반 Google Drive, OneDrive, NAS 원본 파일 직접 열기 및 덮어쓰기 지원 |
 | **v1.3.2** | • 문맥 인식 Auto-Pair(코드 6종 / 마크다운 5종 / 일반 텍스트 미적용) 및 설정 토글 추가<br>• 도구 메뉴에 사용자 가이드(`User Guide`) 추가<br>• SAF/사진 선택기 복귀 시 App Lock 오작동 수정 및 화면 꺼짐 보안 유지 |
 | **v1.3.1** | • 단축키 도움말(`F1`) 4개 카테고리 개편 및 도구 메뉴 순서 정리<br>• 7개국어 웰컴 탭 동기화 및 후원 링크(`Buy Me a Coffee`) 수정<br>• App Lock 화면 꺼짐(`ACTION_SCREEN_OFF`) 감지 보안 강화 |
@@ -83,5 +84,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.4.0-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.4.0-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.5.0-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.5.0-release.apk`

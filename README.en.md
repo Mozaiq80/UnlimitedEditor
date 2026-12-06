@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.4.0)
+## Version History (v1.0.0 ~ v1.5.0)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.5.0** | • Added Command Palette (`Ctrl+K`) & Tools menu integration<br>• Interactive Status Bar (`[Ln/Col \| Encoding \| LF/CRLF \| Syntax \| Theme]`) with narrow-screen compact mode<br>• Added Empty State Quick Launcher<br>• Added Collapsible File Explorer Sidebar (`Ctrl+B`, Local SAF & WebDAV tree) with responsive layout |
 | **v1.4.0** | • Samsung DeX multi-window & split-screen (half-window) responsive layout<br>• Clipboard auto-collect scrap mode & drag-and-drop text support<br>• Optional timestamp when receiving external shares (`ACTION_SEND`)<br>• SAF direct open & overwrite for Google Drive, OneDrive, and NAS |
 | **v1.3.2** | • Context-aware Auto-Pair (6 pairs for code, 5 for Markdown, off for plain text) + Settings toggle<br>• Added **User Guide** to the Tools menu<br>• Fixed App Lock false trigger when returning from SAF/Photo Picker |
 | **v1.3.1** | • Reorganized Shortcut Help (`F1`) into 4 categories & fixed Tools menu ordering<br>• Synced 7-language Welcome tab & fixed sponsor URL<br>• Hardened App Lock with `ACTION_SCREEN_OFF` detection |
@@ -83,5 +84,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.4.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.4.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.5.0-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.5.0-release.apk`

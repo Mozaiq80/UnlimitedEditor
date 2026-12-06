@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.4.0
+# TextEdit (T.E. / UnlimitedEditor) v1.5.0
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -24,6 +24,10 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Samsung DeX Multi-Window & Split-Screen Responsive Layout:** Adaptive toolbar, menus, and editor layout for freeform windows and half-screen split view
 - **Multi-language UI (7 Languages):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (System Default tracking + manual selection in Settings)
 - **Tools Menu & User Guide:** 4-category Shortcut Help (`F1`), User Guide tab, and About & Support dialog
+- **Command Palette (`Ctrl+K`):** VS Code-style modal search with real-time keyword/shortcut filtering, `↑/↓` + `Enter` execution, and shortcut badges
+- **Interactive Status Bar:** Displays `[Ln/Col | Encoding | LF/CRLF | Syntax | Theme]` with click-to-configure popups and responsive compact mode on narrow screens
+- **Empty State Quick Launcher:** Clean theme-aware start screen when no tabs are open (New File, Open SAF, Open WebDAV, Recent Files)
+- **Collapsible File Explorer Sidebar (`Ctrl+B`):** Browse local SAF folders and WebDAV trees; side-by-side on DeX/tablets and overlay drawer on narrow screens
 
 ### 3. Search & Diff
 - **Regex Search/Replace (`Ctrl+F` / `Ctrl+H`):** Supports `$1`/`$2` capture group replacement

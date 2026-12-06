@@ -17,6 +17,7 @@ import android.text.InputType
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowInsetsController
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -86,6 +87,35 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var statusText: TextView
     private lateinit var encodingText: TextView
+    private lateinit var lineEndingText: TextView
+    private lateinit var syntaxText: TextView
+    private lateinit var themeText: TextView
+
+    private lateinit var editorContainer: FrameLayout
+    private lateinit var emptyStateView: ScrollView
+    private val emptyStateButtons = ArrayList<TextView>()
+    private lateinit var mainContentRow: LinearLayout
+    private lateinit var drawerOverlay: FrameLayout
+    private lateinit var sidebarScrim: View
+    private lateinit var fileExplorerSidebar: FileExplorerSidebar
+    private var isSidebarVisible = false
+
+    private val openTreeLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            } catch (_: Exception) {}
+            getSharedPreferences("unlimited_editor_prefs", Context.MODE_PRIVATE)
+                .edit().putString("last_saf_tree_uri", uri.toString()).apply()
+            fileExplorerSidebar.setSafRoot(uri)
+            if (!isSidebarVisible) toggleSidebar()
+        }
+    }
     private lateinit var btnFileMenu: TextView
     private lateinit var btnUndo: TextView
     private lateinit var btnScrapMode: TextView
@@ -232,6 +262,9 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
 
+        val btnSidebarToggle = makeFlatBtn("📁", bold = true) { toggleSidebar() }
+        menuBar.addView(btnSidebarToggle)
+
         btnFileMenu = makeFlatBtn("${getString(R.string.menu_file)} \u25BE", bold = true) { showFileDropdown(it) }
         val btnEditMenu = makeFlatBtn("${getString(R.string.menu_edit)} \u25BE", bold = true) { showEditDropdown(it) }
         val btnSearchMenu = makeFlatBtn("${getString(R.string.menu_search)} \u25BE", bold = true) { showSearchDropdown(it) }
@@ -266,6 +299,9 @@ class MainActivity : AppCompatActivity() {
             }
             onModifiedChanged = {
                 rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
             }
         }
 
@@ -326,6 +362,18 @@ class MainActivity : AppCompatActivity() {
             toggleEncoding()
         }
 
+        lineEndingText = makeFlatBtn("LF", 12f, bold = true) {
+            showLineEndingDialog()
+        }
+
+        syntaxText = makeFlatBtn("PLAIN", 12f, bold = true) {
+            showSyntaxLanguageDialog()
+        }
+
+        themeText = makeFlatBtn(getString(editorView.currentTheme.labelResId), 12f, bold = true) {
+            showThemePickerDialog()
+        }
+
         val btnKeyboard = makeFlatBtn(getString(R.string.status_keyboard), 12f, bold = true) {
             editorView.requestFocus()
             editorView.showKeyboard()
@@ -333,13 +381,62 @@ class MainActivity : AppCompatActivity() {
 
         bottomBar.addView(statusText)
         bottomBar.addView(encodingText)
+        bottomBar.addView(lineEndingText)
+        bottomBar.addView(syntaxText)
+        bottomBar.addView(themeText)
         bottomBar.addView(btnKeyboard)
+
+        emptyStateView = buildEmptyStateView()
+        editorContainer = FrameLayout(this).apply {
+            addView(editorView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(emptyStateView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+
+        fileExplorerSidebar = FileExplorerSidebar(
+            context = this,
+            scope = lifecycleScope,
+            onPickSafFolder = { openTreeLauncher.launch(null) },
+            onOpenSafFile = { uri, _ -> openUriInNewTab(uri) },
+            onOpenWebDavConfig = { showWebDavConfigDialog { fileExplorerSidebar.refresh() } },
+            onOpenWebDavFile = { url, name -> openWebDavFileInNewTab(url, name) },
+            onCloseSidebar = { if (isSidebarVisible) toggleSidebar() }
+        ).apply {
+            visibility = View.GONE
+        }
+
+        val lastTreeUriStr = getSharedPreferences("unlimited_editor_prefs", Context.MODE_PRIVATE)
+            .getString("last_saf_tree_uri", null)
+        if (!lastTreeUriStr.isNullOrEmpty()) {
+            try {
+                fileExplorerSidebar.setSafRoot(Uri.parse(lastTreeUriStr))
+            } catch (_: Exception) {}
+        }
+
+        sidebarScrim = View(this).apply {
+            setBackgroundColor(Color.parseColor("#66000000"))
+            visibility = View.GONE
+            setOnClickListener { if (isSidebarVisible) toggleSidebar() }
+        }
+
+        drawerOverlay = FrameLayout(this).apply {
+            visibility = View.GONE
+        }
+
+        mainContentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(editorContainer, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
+        }
+
+        val centerFrame = FrameLayout(this).apply {
+            addView(mainContentRow, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+            addView(drawerOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
 
         root.addView(menuScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(menuDivider)
         root.addView(tabScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(tabDivider)
-        root.addView(editorView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(centerFrame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(quickDivider)
         root.addView(quickScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(bottomDivider)
@@ -490,7 +587,12 @@ class MainActivity : AppCompatActivity() {
         editorView.post {
             editorView.applyAllSettings()
             applyCompactHeaderIfNeeded()
+            updateSidebarLayout()
+            updateStatusBarCompactness()
             rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
         }
     }
 
@@ -1460,6 +1562,9 @@ class MainActivity : AppCompatActivity() {
                     editorView.invalidate()
                     saveOpenTabsState()
                     rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
                     statusText.text = "WebDAV 저장 완료 (${charset.name()})"
                     Toast.makeText(this@MainActivity, "NAS 저장 완료: $fileName", Toast.LENGTH_SHORT).show()
                 }
@@ -1688,6 +1793,9 @@ class MainActivity : AppCompatActivity() {
                     editorView.bindTabSession(tab)
                     encodingText.text = formatEncodingLabel(tab.encoding, tab.hasBom)
                     rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
                     saveOpenTabsState()
                     Toast.makeText(this@MainActivity, "${tab.encoding.name()}로 다시 열었습니다.", Toast.LENGTH_SHORT).show()
                 }
@@ -1794,7 +1902,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun showToolsDropdown(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.menu_tools_settings))
+        popup.menu.add(0, 16, 0, getString(R.string.menu_tools_command_palette))
+        popup.menu.add(0, 1, 1, getString(R.string.menu_tools_settings))
         popup.menu.add(0, 2, 1, "외부 발행 계정 설정 (WP · GitHub · Notion)")
         popup.menu.add(0, 3, 2, "WebDAV 서버 설정")
         popup.menu.add(0, 4, 3, getString(R.string.menu_tools_compare))
@@ -1811,6 +1920,7 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(0, 12, 14, getString(R.string.menu_tools_about))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                16 -> showCommandPalette()
                 1 -> showSettingsDialog()
                 2 -> showPublishAccountsDialog()
                 3 -> showWebDavConfigDialog()
@@ -1873,7 +1983,12 @@ class MainActivity : AppCompatActivity() {
         val target = tabs[index]
         editorView.bindTabSession(target)
         encodingText.text = formatEncodingLabel(target.encoding, target.hasBom)
+        updateEmptyState()
+        updateInteractiveStatusBar()
         rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
     }
 
     private fun requestCloseTab(index: Int) {
@@ -1896,14 +2011,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun forceCloseTab(index: Int) {
-        if (tabs.size <= 1) {
-            val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-            tabs[0] = TabSession(title = "제목없음.txt", encoding = defaultCs)
-            switchToTab(0)
+        tabs.removeAt(index)
+        if (tabs.isEmpty()) {
+            currentTabIndex = -1
+            rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
+            updateEmptyState()
+            updateInteractiveStatusBar()
             saveOpenTabsState()
             return
         }
-        tabs.removeAt(index)
         val nextIdx = min(index, tabs.size - 1)
         currentTabIndex = -1
         switchToTab(nextIdx)
@@ -2294,6 +2413,9 @@ class MainActivity : AppCompatActivity() {
                     saveRecentFile(savedName, uri)
                     saveOpenTabsState()
                     rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
                     statusText.text = "저장 완료 (${charset.name()})"
                     Toast.makeText(this@MainActivity, "${savedName} 저장 완료", Toast.LENGTH_SHORT).show()
                 }
@@ -2506,12 +2628,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_H -> { showFindReplaceDialog(); return true }
                     KeyEvent.KEYCODE_G -> { showJumpDialog(); return true }
+                    KeyEvent.KEYCODE_K -> { showCommandPalette(); return true }
                     KeyEvent.KEYCODE_B -> {
                         if (event.isShiftPressed) showBookmarkListDialog()
-                        else {
-                            val added = editorView.toggleBookmarkAt()
-                            Toast.makeText(this, if (added) "북마크 추가됨" else "북마크 해제됨", Toast.LENGTH_SHORT).show()
-                        }
+                        else toggleSidebar()
                         return true
                     }
                     KeyEvent.KEYCODE_D -> { showComparePickerDialog(); return true }
@@ -2586,6 +2706,9 @@ class MainActivity : AppCompatActivity() {
             styleFlatButton(btn, isActive = active, isFocused = btn.isFocused)
         }
         rebuildTabBar()
+        applyEmptyStateTheme(editorView.currentTheme)
+        fileExplorerSidebar.applyTheme(editorView.currentTheme)
+        updateInteractiveStatusBar()
 
         window.statusBarColor = theme.chromeBg
         window.navigationBarColor = theme.chromeBg
@@ -2894,5 +3017,227 @@ class MainActivity : AppCompatActivity() {
             .setMessage(editorView.getDocumentStats())
             .setPositiveButton("확인", null)
             .show()
+    }
+
+    private fun showCommandPalette() {
+        val commands = listOf(
+            CommandItem("new_file", getString(R.string.cmd_new_file), "new file 새 파일 blank", "Ctrl+N") { createNewBlankTab() },
+            CommandItem("open_saf", getString(R.string.cmd_open_file), "open file saf 열기 파일", "Ctrl+O") { launchPicker(openFileLauncher, arrayOf("*/*")) },
+            CommandItem("open_folder", getString(R.string.cmd_toggle_sidebar), "sidebar explorer folder 사이드바 탐색기 폴더", "Ctrl+B") { toggleSidebar() },
+            CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { quickSaveCurrentTab() },
+            CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchPicker(saveFileLauncher, tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt") },
+            CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+R") { showRecentFilesDialog() },
+            CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "Ctrl+Shift+O") { showWebDavBrowserDialog(isSaveMode = false) },
+            CommandItem("webdav_cfg", getString(R.string.cmd_webdav_config), "webdav config settings 서버 설정", "") { showWebDavConfigDialog() },
+            CommandItem("compare", getString(R.string.cmd_compare), "compare diff 비교", "Ctrl+D") { showComparePickerDialog() },
+            CommandItem("find", getString(R.string.cmd_find), "find search 찾기 검색", "Ctrl+F") { showFindReplaceDialog() },
+            CommandItem("replace", getString(R.string.cmd_replace), "replace 바꾸기 치환", "Ctrl+H") { showFindReplaceDialog() },
+            CommandItem("goto", getString(R.string.cmd_goto_line), "goto line jump 줄 이동", "Ctrl+G") { showJumpDialog() },
+            CommandItem("bookmark_list", getString(R.string.cmd_bookmarks), "bookmark list 북마크 목록", "Ctrl+Shift+B") { showBookmarkListDialog() },
+            CommandItem("bookmark_next", getString(R.string.cmd_next_bookmark), "next bookmark 다음 북마크", "F2") { jumpToNextBookmark(forward = true) },
+            CommandItem("theme", getString(R.string.cmd_switch_theme), "theme color 테마 색상", "Ctrl+T") { showThemePickerDialog() },
+            CommandItem("encoding", getString(R.string.cmd_change_encoding), "encoding charset 인코딩", "Ctrl+E") { toggleEncoding() },
+            CommandItem("line_ending", getString(R.string.cmd_line_ending), "line ending lf crlf 줄바꿈", "") { showLineEndingDialog() },
+            CommandItem("syntax", getString(R.string.cmd_syntax_lang), "syntax language highlight 구문 언어", "") { showSyntaxLanguageDialog() },
+            CommandItem("publish", getString(R.string.cmd_publish), "publish markdown preview 발행 미리보기", "Ctrl+P") { showPublishDialog() },
+            CommandItem("lock", getString(R.string.cmd_app_lock), "lock biometric security 잠금 생체", "") { if (canUseAppLock()) lockApp(triggerPrompt = true) },
+            CommandItem("settings", getString(R.string.cmd_settings), "settings preferences 설정", "Ctrl+,") { showSettingsDialog() },
+            CommandItem("shortcuts", getString(R.string.cmd_shortcuts), "shortcuts help 단축키 도움말", "F1") { showShortcutHelpDialog() },
+            CommandItem("close_tab", getString(R.string.cmd_close_tab), "close tab 탭 닫기", "Ctrl+W") { requestCloseTab(currentTabIndex) },
+            CommandItem("zoom_in", getString(R.string.cmd_zoom_in), "zoom in font larger 글자 크게", "Ctrl++") { editorView.changeFontSize(4f) },
+            CommandItem("zoom_out", getString(R.string.cmd_zoom_out), "zoom out font smaller 글자 작게", "Ctrl+-") { editorView.changeFontSize(-4f) }
+        )
+        CommandPalette.show(this, editorView.currentTheme, commands)
+    }
+
+    private fun updateInteractiveStatusBar() {
+        val tab = tabs.getOrNull(currentTabIndex)
+        lineEndingText.text = tab?.lineEnding ?: "LF"
+        val lang = editorView.getSyntaxLanguage()
+        syntaxText.text = lang.name.replace("_", "/")
+        themeText.text = getString(editorView.currentTheme.labelResId)
+        updateStatusBarCompactness()
+    }
+
+    private fun updateStatusBarCompactness() {
+        val widthDp = resources.configuration.screenWidthDp
+        lineEndingText.visibility = if (widthDp < 480) View.GONE else View.VISIBLE
+        syntaxText.visibility = if (widthDp < 560) View.GONE else View.VISIBLE
+    }
+
+    private fun showLineEndingDialog() {
+        val tab = tabs.getOrNull(currentTabIndex) ?: return
+        val options = arrayOf("LF (Unix / macOS)", "CRLF (Windows)")
+        val checked = if (tab.lineEnding == "CRLF") 1 else 0
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.status_line_ending_title))
+            .setSingleChoiceItems(options, checked) { dialog, which ->
+                tab.lineEnding = if (which == 1) "CRLF" else "LF"
+                tab.isModified = true
+                updateInteractiveStatusBar()
+                rebuildTabBar()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showSyntaxLanguageDialog() {
+        val langs = SyntaxHighlighter.Lang.values()
+        val names = langs.map { it.name.replace("_", "/") }.toTypedArray()
+        val current = editorView.getSyntaxLanguage()
+        val checked = langs.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.status_syntax_title))
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                editorView.setSyntaxLanguage(langs[which])
+                updateInteractiveStatusBar()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun showThemePickerDialog() {
+        val themes = EditorTheme.values()
+        val names = themes.map { getString(it.labelResId) }.toTypedArray()
+        val checked = themes.indexOf(editorView.currentTheme).coerceAtLeast(0)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.status_theme_title))
+            .setSingleChoiceItems(names, checked) { dialog, which ->
+                val chosen = themes[which]
+                EditorSettings.themeIndex = which
+                EditorSettings.save(this)
+                editorView.applyTheme(chosen)
+                syncChromeColors()
+                dialog.dismiss()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun buildEmptyStateView(): ScrollView {
+        emptyStateButtons.clear()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(48, 64, 48, 64)
+        }
+
+        val title = TextView(this).apply {
+            text = "UnlimitedEditor"
+            textSize = 26f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 8)
+            tag = "empty_title"
+        }
+
+        val subtitle = TextView(this).apply {
+            text = getString(R.string.empty_state_subtitle)
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 36)
+            tag = "empty_subtitle"
+        }
+
+        container.addView(title)
+        container.addView(subtitle)
+
+        fun addActionBtn(label: String, onClick: () -> Unit) {
+            val btn = TextView(this).apply {
+                text = label
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(32, 22, 32, 22)
+                setOnClickListener { onClick() }
+            }
+            emptyStateButtons.add(btn)
+            container.addView(btn, LinearLayout.LayoutParams(
+                (280 * resources.displayMetrics.density).toInt(),
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = 16 })
+        }
+
+        addActionBtn(getString(R.string.empty_btn_new_file)) { createNewBlankTab() }
+        addActionBtn(getString(R.string.empty_btn_open_saf)) { launchPicker(openFileLauncher, arrayOf("*/*")) }
+        addActionBtn(getString(R.string.empty_btn_open_webdav)) { showWebDavBrowserDialog(isSaveMode = false) }
+        addActionBtn(getString(R.string.empty_btn_recent)) { showRecentFilesDialog() }
+
+        return ScrollView(this).apply {
+            isFillViewport = true
+            visibility = View.GONE
+            addView(container)
+        }
+    }
+
+    private fun applyEmptyStateTheme(theme: EditorTheme) {
+        emptyStateView.setBackgroundColor(theme.bg)
+        emptyStateView.findViewWithTag<TextView>("empty_title")?.setTextColor(theme.text)
+        emptyStateView.findViewWithTag<TextView>("empty_subtitle")?.setTextColor(theme.gutterText)
+        emptyStateButtons.forEach { btn ->
+            btn.setTextColor(theme.text)
+            btn.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(theme.chromeBg)
+                setStroke(2, theme.chromeBorder)
+                cornerRadius = 14f
+            }
+        }
+    }
+
+    private fun updateEmptyState() {
+        if (tabs.isEmpty()) {
+            editorView.visibility = View.GONE
+            emptyStateView.visibility = View.VISIBLE
+            applyEmptyStateTheme(editorView.currentTheme)
+        } else {
+            emptyStateView.visibility = View.GONE
+            editorView.visibility = View.VISIBLE
+        }
+    }
+
+    private fun toggleSidebar() {
+        isSidebarVisible = !isSidebarVisible
+        updateSidebarLayout()
+    }
+
+    private fun updateSidebarLayout() {
+        val parentOfSidebar = fileExplorerSidebar.parent as? ViewGroup
+        parentOfSidebar?.removeView(fileExplorerSidebar)
+        (sidebarScrim.parent as? ViewGroup)?.removeView(sidebarScrim)
+
+        if (!isSidebarVisible) {
+            fileExplorerSidebar.visibility = View.GONE
+            drawerOverlay.visibility = View.GONE
+            sidebarScrim.visibility = View.GONE
+            return
+        }
+
+        fileExplorerSidebar.visibility = View.VISIBLE
+        val sidebarWidthPx = (260 * resources.displayMetrics.density).toInt()
+        val isWide = resources.configuration.screenWidthDp >= 720
+
+        if (isWide) {
+            drawerOverlay.visibility = View.GONE
+            sidebarScrim.visibility = View.GONE
+            mainContentRow.addView(
+                fileExplorerSidebar,
+                0,
+                LinearLayout.LayoutParams(sidebarWidthPx, LinearLayout.LayoutParams.MATCH_PARENT)
+            )
+        } else {
+            drawerOverlay.visibility = View.VISIBLE
+            sidebarScrim.visibility = View.VISIBLE
+            drawerOverlay.addView(
+                sidebarScrim,
+                FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            )
+            drawerOverlay.addView(
+                fileExplorerSidebar,
+                FrameLayout.LayoutParams(sidebarWidthPx, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START)
+            )
+        }
+        fileExplorerSidebar.refresh()
     }
 }

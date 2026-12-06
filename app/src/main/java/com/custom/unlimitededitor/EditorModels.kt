@@ -107,6 +107,8 @@ class TabSession(
     val lines: ArrayList<String> = arrayListOf(""),
     var encoding: Charset = Charsets.UTF_8,
     var hasBom: Boolean = false,
+    var lineEnding: String = "LF",
+    var syntaxLangOverride: SyntaxHighlighter.Lang? = null,
     var cursorLine: Int = 0,
     var cursorCol: Int = 0,
     var scrollYOffset: Float = 0f,

@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.4.0
+# TextEdit (T.E. / UnlimitedEditor) v1.5.0
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -24,6 +24,10 @@
 - **삼성 DeX 멀티윈도우 & 반창 반응형 레이아웃:** 자유 창 크기 조절 및 분할 화면(반창) 환경에서도 툴바, 메뉴, 에디터가 잘리거나 겹치지 않는 반응형 UI
 - **7개 언어 지원 (i18n):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (시스템 기본값 자동 추적 및 설정 내 수동 전환)
 - **도구 메뉴 & 사용자 가이드:** 4개 카테고리로 정리된 단축키 도움말(`F1`), 사용자 가이드 탭 열기, About & Support 다이얼로그 제공
+- **통합 커맨드 팔레트 (`Ctrl+K`):** 한/영 키워드 및 단축키 실시간 검색, 방향키(`↑/↓`) 및 `Enter`로 즉시 실행
+- **인터랙티브 하단 상태바:** `[줄/열 | 인코딩 | LF/CRLF | 구문 언어 | 테마]` 표시 및 각 영역 클릭 시 즉시 설정 팝업 연결 (반창 자동 축약 지원)
+- **빈 화면(Empty State) 퀵 런처:** 열린 탭이 없을 때 새 파일, SAF 파일 열기, WebDAV 열기, 최근 파일 목록을 테마 색상으로 표시
+- **접이식 파일 탐색기 사이드바 (`Ctrl+B`):** 로컬 SAF 폴더 및 WebDAV 원격 트리 탐색, DeX 전체화면(나란히)/반창(오버레이 드로어) 반응형 지원
 
 ### 3. 검색 및 Diff
 - **정규식 검색/치환 (`Ctrl+F` / `Ctrl+H`):** `$1`/`$2` 캡처 그룹 치환 지원

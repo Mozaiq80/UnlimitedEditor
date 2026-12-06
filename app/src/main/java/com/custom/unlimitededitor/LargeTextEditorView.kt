@@ -189,9 +189,22 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     fun refreshLanguageDetection() {
+        val override = activeTab?.syntaxLangOverride
+        if (override != null) {
+            detectedLang = override
+            return
+        }
         val title = activeTab?.title ?: ""
         val firstLine = lines.firstOrNull { it.isNotBlank() } ?: ""
         detectedLang = SyntaxHighlighter.detectLanguage(title, firstLine)
+    }
+
+    fun getSyntaxLanguage(): SyntaxHighlighter.Lang = detectedLang
+
+    fun setSyntaxLanguage(lang: SyntaxHighlighter.Lang?) {
+        activeTab?.syntaxLangOverride = lang
+        refreshLanguageDetection()
+        invalidate()
     }
 
     fun bindTabSession(session: TabSession) {

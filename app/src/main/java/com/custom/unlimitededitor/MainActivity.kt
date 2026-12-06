@@ -2529,11 +2529,26 @@ class MainActivity : AppCompatActivity() {
             settings.javaScriptEnabled = false
             loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
         }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.md_preview_title))
             .setView(webView)
             .setPositiveButton(getString(R.string.btn_close), null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
+        }
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+            ) {
+                dialog.dismiss()
+                editorView.requestFocus()
+                true
+            } else {
+                false
+            }
+        }
+        dialog.show()
     }
 
     private fun showShortcutHelpDialog() {

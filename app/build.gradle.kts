@@ -31,8 +31,8 @@ signingConfigs {
         applicationId = "com.custom.unlimitededitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 15
-        versionName = "1.6.0"
+        versionCode = 16
+        versionName = "1.6.1"
     }
 
     buildFeatures {

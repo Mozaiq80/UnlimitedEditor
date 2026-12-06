@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.6.0
+# TextEdit (T.E. / UnlimitedEditor) v1.6.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.6.0)
+## Version History (v1.0.0 ~ v1.6.1)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.6.1** | • Fixed Korean IME bug where preceding Hangul disappeared when typing symbols like `*` right after composition, and added regression tests<br>• Improved `Ctrl + Shift + P` Markdown preview dialog to close immediately on `Enter` and return focus to the editor |
 | **v1.6.0** | • Removed in-editor Markdown inline syntax highlighting and auto-pair interference to guarantee 100% Korean/symbol input integrity and stability<br>• Preserved Markdown preview (`Ctrl+Shift+P`) and priority shortcut handling |
 | **v1.5.4** | • Verified Markdown inline syntax highlighting & `Ctrl+Shift+P` preview shortcut and updated release build |
 | **v1.5.3** | • Added `HighlightToken`-based Markdown inline tokenization (`**bold**`, `*italic*`, `~~strikethrough~~`, `` `code` ``) with `0..len` coverage guard and unit tests |
@@ -89,5 +90,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.6.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.6.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.6.1-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.6.1-release.apk`

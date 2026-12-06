@@ -961,6 +961,17 @@ class LargeTextEditorView @JvmOverloads constructor(
             }
         } else rawText
 
+        if (composingStart >= 0 && composingEnd > composingStart && composingEnd <= current.length && rawText.isNotEmpty()) {
+            val isHangul: (Char) -> Boolean = { ch ->
+                ch in '\uAC00'..'\uD7A3' || ch in '\u1100'..'\u11FF' || ch in '\u3130'..'\u318F'
+            }
+            val composingText = current.substring(composingStart, composingEnd)
+            if (composingText.any(isHangul) && rawText.none(isHangul)) {
+                cursorCol = composingEnd
+                clearComposing()
+            }
+        }
+
         val replaceStart = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= current.length) composingStart else cursorCol
         val replaceEnd = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= current.length) composingEnd else cursorCol
 

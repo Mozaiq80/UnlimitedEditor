@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.6.0
+# TextEdit (T.E. / UnlimitedEditor) v1.6.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.6.0)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.6.1)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.6.1** | • 한글 IME 조합 직후 `*` 등 특수기호 입력 시 앞 한글이 사라지던 버그 수정 및 회귀 테스트 추가<br>• `Ctrl + Shift + P` 마크다운 미리보기 다이얼로그에서 `Enter`만으로 즉시 닫히고 에디터로 포커스 복귀하도록 개선 |
 | **v1.6.0** | • 편집기 내 마크다운 인라인 구문 강조 및 자동 쌍 기호 간섭을 제거하여 한글·특수기호 입력 무결성 및 안정성 100% 확보<br>• 마크다운 미리보기(`Ctrl+Shift+P`) 기능 및 단축키 우선 처리 유지 |
 | **v1.5.4** | • 마크다운 인라인 구문 강조 및 단축키(`Ctrl+Shift+P` 미리보기) 검증·릴리즈 빌드 갱신 |
 | **v1.5.3** | • 마크다운 인라인 구문 강조(`**굵게**`, `*기울임*`, `~~취소선~~`, `` `코드` ``) 토큰화 분리 및 `0..len` 무결성 방어 루프·단위 테스트 추가 |
@@ -89,5 +90,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.6.0-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.6.0-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.6.1-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.6.1-release.apk`

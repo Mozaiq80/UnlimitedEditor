@@ -1444,10 +1444,6 @@ class LargeTextEditorView @JvmOverloads constructor(
                     if (shift) { toggleMarkdownCheckbox(); true }
                     else super.onKeyDown(keyCode, event)
                 }
-                KeyEvent.KEYCODE_T -> {
-                    if (!shift) { toggleMarkdownCheckbox(); true }
-                    else super.onKeyDown(keyCode, event)
-                }
                 KeyEvent.KEYCODE_1 -> { toggleMarkdownHeading(1); true }
                 KeyEvent.KEYCODE_2 -> { toggleMarkdownHeading(2); true }
                 KeyEvent.KEYCODE_3 -> { toggleMarkdownHeading(3); true }
@@ -1651,6 +1647,42 @@ class LargeTextEditorView @JvmOverloads constructor(
         if (lines.isEmpty()) return
         val prevLine = cursorLine
         val prevCol = cursorCol
+        val sel = getNormalizedSelection()
+        if (sel != null) {
+            val (startPos, endPos) = sel
+            val sL = startPos.first
+            val eL = endPos.first
+            val eC = endPos.second
+            val fromLine = sL.coerceIn(0, lines.lastIndex)
+            val toLine = (if (eL > fromLine && eC == 0) eL - 1 else eL).coerceIn(fromLine, lines.lastIndex)
+            val oldLines = (fromLine..toLine).map { lines[it] }
+            val newLines = oldLines.map { line ->
+                val indentLen = line.takeWhile { it == ' ' || it == '\t' }.length
+                val indent = line.substring(0, indentLen)
+                val rest = line.substring(indentLen)
+                val newRest = when {
+                    rest.startsWith("- [ ] ") -> "- [x] " + rest.substring(6)
+                    rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> rest.substring(6)
+                    rest.startsWith("- ") -> "- [ ] " + rest.substring(2)
+                    else -> "- [ ] $rest"
+                }
+                indent + newRest
+            }
+            for (i in fromLine..toLine) {
+                lines[i] = newLines[i - fromLine]
+                updateSingleLineWrap(i)
+            }
+            cursorLine = toLine
+            cursorCol = lines[toLine].length
+            clearSelection()
+            pushUndo(EditRecord(fromLine, oldLines, newLines, prevLine, prevCol, cursorLine, cursorCol))
+            markModified()
+            ensureCursorVisible()
+            notifyStatus()
+            invalidate()
+            return
+        }
+
         val current = lines[cursorLine]
         val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
         val indent = current.substring(0, indentLen)

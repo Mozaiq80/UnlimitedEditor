@@ -1103,6 +1103,15 @@ class MainActivity : AppCompatActivity() {
         }
         container.addView(btnOpenPublishCfg)
 
+        val versionView = TextView(this).apply {
+            text = "TextEdit v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+            textSize = 12f
+            setTextColor(Color.GRAY)
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 8)
+        }
+        container.addView(versionView)
+
         scroll.addView(container)
 
         AlertDialog.Builder(this)
@@ -2639,7 +2648,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAboutDialog() {
-        val message = getString(R.string.about_message, BuildConfig.VERSION_NAME)
+        val versionHeader = "TextEdit v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        val message = "$versionHeader\n\n${getString(R.string.about_message, BuildConfig.VERSION_NAME)}"
         AlertDialog.Builder(this)
             .setTitle(getString(R.string.about_title))
             .setMessage(message)
@@ -2734,7 +2744,11 @@ class MainActivity : AppCompatActivity() {
                     KeyEvent.KEYCODE_Y -> { editorView.redo(); return true }
                     KeyEvent.KEYCODE_M -> { editorView.toggleSelectionMode(); return true }
                     KeyEvent.KEYCODE_A -> { editorView.selectAll(); return true }
-                    KeyEvent.KEYCODE_C -> { editorView.copySelection(); return true }
+                    KeyEvent.KEYCODE_C -> {
+                        if (shift) editorView.toggleMarkdownCheckbox()
+                        else editorView.copySelection()
+                        return true
+                    }
                     KeyEvent.KEYCODE_X -> { editorView.cutSelection(); return true }
                     KeyEvent.KEYCODE_V -> { editorView.pasteClipboard(); return true }
                     KeyEvent.KEYCODE_F -> {
@@ -2744,7 +2758,11 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_H -> { showFindReplaceDialog(); return true }
                     KeyEvent.KEYCODE_G -> { showJumpDialog(); return true }
-                    KeyEvent.KEYCODE_K -> { showCommandPalette(); return true }
+                    KeyEvent.KEYCODE_K -> {
+                        if (shift) editorView.wrapSelectionWithCodeBlock()
+                        else showCommandPalette()
+                        return true
+                    }
                     KeyEvent.KEYCODE_B -> {
                         if (event.isShiftPressed) showBookmarkListDialog()
                         else toggleSidebar()

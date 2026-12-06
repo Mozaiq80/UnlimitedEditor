@@ -10,6 +10,15 @@ object SyntaxHighlighter {
         PLAIN, KOTLIN_JAVA, PYTHON, JS_TS, C_CPP, HTML_XML, JSON, SQL, SHELL_PS, LUA, MARKDOWN
     }
 
+    data class HighlightToken(
+        val start: Int,
+        val end: Int,
+        val color: Int,
+        val isBold: Boolean = false,
+        val isItalic: Boolean = false,
+        val isStrikethrough: Boolean = false
+    )
+
     private val COMMON_KEYWORDS = hashSetOf(
         "if", "else", "for", "while", "do", "when", "switch", "case", "default", "break", "continue",
         "return", "try", "catch", "finally", "throw", "throws", "new", "in", "is", "as",
@@ -81,6 +90,97 @@ object SyntaxHighlighter {
         }
     }
 
+    fun tokenizeMarkdownLine(
+        fullLine: String,
+        segStart: Int,
+        segEnd: Int,
+        defaultColor: Int,
+        palette: IntArray
+    ): List<HighlightToken> {
+        val len = (segEnd - segStart).coerceAtLeast(0)
+        if (len == 0) return emptyList()
+        val segment = fullLine.substring(segStart, segEnd)
+        val tokens = ArrayList<HighlightToken>()
+
+        val trimmed = fullLine.trimStart()
+        when {
+            trimmed.startsWith("#") -> {
+                tokens.add(HighlightToken(0, len, palette[5], isBold = true))
+                return tokens
+            }
+            trimmed.startsWith(">") -> {
+                tokens.add(HighlightToken(0, len, palette[2], isItalic = true))
+                return tokens
+            }
+            trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t") -> {
+                tokens.add(HighlightToken(0, len, palette[1]))
+                return tokens
+            }
+        }
+
+        var i = 0
+        while (i < len) {
+            val ch = segment[i]
+            if (ch == '`') {
+                val closeIdx = segment.indexOf('`', i + 1)
+                if (closeIdx != -1) {
+                    tokens.add(HighlightToken(i, closeIdx + 1, palette[1]))
+                    i = closeIdx + 1
+                } else {
+                    tokens.add(HighlightToken(i, i + 1, defaultColor))
+                    i++
+                }
+                continue
+            }
+            if (ch == '~' && i + 1 < len && segment[i + 1] == '~') {
+                val closeIdx = segment.indexOf("~~", i + 2)
+                if (closeIdx != -1) {
+                    tokens.add(HighlightToken(i, i + 2, palette[2], isStrikethrough = true))
+                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isStrikethrough = true))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[2], isStrikethrough = true))
+                    i = closeIdx + 2
+                } else {
+                    tokens.add(HighlightToken(i, i + 2, defaultColor))
+                    i += 2
+                }
+                continue
+            }
+            if (ch == '*' && i + 1 < len && segment[i + 1] == '*') {
+                val closeIdx = segment.indexOf("**", i + 2)
+                if (closeIdx != -1) {
+                    tokens.add(HighlightToken(i, i + 2, palette[4], isBold = true))
+                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = true))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[4], isBold = true))
+                    i = closeIdx + 2
+                } else {
+                    tokens.add(HighlightToken(i, i + 2, defaultColor))
+                    i += 2
+                }
+                continue
+            }
+            if (ch == '*') {
+                val closeIdx = segment.indexOf('*', i + 1)
+                if (closeIdx != -1) {
+                    tokens.add(HighlightToken(i, i + 1, palette[4], isItalic = true))
+                    tokens.add(HighlightToken(i + 1, closeIdx, defaultColor, isItalic = true))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 1, palette[4], isItalic = true))
+                    i = closeIdx + 1
+                } else {
+                    tokens.add(HighlightToken(i, i + 1, defaultColor))
+                    i++
+                }
+                continue
+            }
+            var j = i + 1
+            while (j < len && segment[j] != '*' && segment[j] != '`' && segment[j] != '~') {
+                j++
+            }
+            tokens.add(HighlightToken(i, j, defaultColor))
+            i = j
+        }
+        return tokens
+    }
+
     /**
      * 보이는 한 줄(segment)만 즉석 스캔하여 Canvas에 바로 그림 (추가 객체 할당 최소화)
      */
@@ -109,84 +209,42 @@ object SyntaxHighlighter {
         var i = 0
         val len = segment.length
 
-        fun emit(start: Int, end: Int, color: Int, bold: Boolean = false, italic: Boolean = false) {
+        val defaultStrike = paint.isStrikeThruText
+
+        fun emit(start: Int, end: Int, color: Int, bold: Boolean = false, italic: Boolean = false, strike: Boolean = false) {
             if (end <= start) return
             val safeStart = start.coerceIn(0, len)
             val safeEnd = end.coerceIn(safeStart, len)
             if (safeEnd <= safeStart) return
             val part = segment.substring(safeStart, safeEnd)
-            paint.color = color
+            paint.color = if (Color.alpha(color) == 0) defaultColor else color
             paint.isFakeBoldText = bold || defaultBold
             paint.textSkewX = if (italic) -0.2f else defaultItalic
+            paint.isStrikeThruText = strike || defaultStrike
             canvas.drawText(part, curX, baselineY, paint)
             curX += paint.measureText(part)
             paint.color = defaultColor
             paint.isFakeBoldText = defaultBold
             paint.textSkewX = defaultItalic
+            paint.isStrikeThruText = defaultStrike
         }
 
         if (lang == Lang.MARKDOWN) {
-            val trimmed = fullLine.trimStart()
-            when {
-                trimmed.startsWith("#") -> {
-                    emit(0, len, palette[5], bold = true)
-                    return
+            val tokens = tokenizeMarkdownLine(fullLine, segStart, segEnd, defaultColor, palette)
+            var cursor = 0
+            for (token in tokens) {
+                val s = token.start.coerceIn(cursor, len)
+                val e = token.end.coerceIn(s, len)
+                if (s > cursor) {
+                    emit(cursor, s, defaultColor)
                 }
-                trimmed.startsWith(">") -> {
-                    emit(0, len, palette[2], italic = true)
-                    return
-                }
-                trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t") -> {
-                    emit(0, len, palette[1])
-                    return
+                if (e > s) {
+                    emit(s, e, token.color, token.isBold, token.isItalic, token.isStrikethrough)
+                    cursor = e
                 }
             }
-
-            while (i < len) {
-                val ch = segment[i]
-                if (ch == '`') {
-                    val closeIdx = segment.indexOf('`', i + 1)
-                    if (closeIdx != -1) {
-                        emit(i, closeIdx + 1, palette[1])
-                        i = closeIdx + 1
-                    } else {
-                        emit(i, i + 1, defaultColor)
-                        i++
-                    }
-                    continue
-                }
-                if (ch == '*' && i + 1 < len && segment[i + 1] == '*') {
-                    val closeIdx = segment.indexOf("**", i + 2)
-                    if (closeIdx != -1) {
-                        emit(i, i + 2, palette[4], bold = true)
-                        emit(i + 2, closeIdx, defaultColor, bold = true)
-                        emit(closeIdx, closeIdx + 2, palette[4], bold = true)
-                        i = closeIdx + 2
-                    } else {
-                        emit(i, i + 2, defaultColor)
-                        i += 2
-                    }
-                    continue
-                }
-                if (ch == '*') {
-                    val closeIdx = segment.indexOf('*', i + 1)
-                    if (closeIdx != -1) {
-                        emit(i, i + 1, palette[4], italic = true)
-                        emit(i + 1, closeIdx, defaultColor, italic = true)
-                        emit(closeIdx, closeIdx + 1, palette[4], italic = true)
-                        i = closeIdx + 1
-                    } else {
-                        emit(i, i + 1, defaultColor)
-                        i++
-                    }
-                    continue
-                }
-                var j = i + 1
-                while (j < len && segment[j] != '*' && segment[j] != '`') {
-                    j++
-                }
-                emit(i, j, defaultColor)
-                i = j
+            if (cursor < len) {
+                emit(cursor, len, defaultColor)
             }
             return
         }

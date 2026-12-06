@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.5.2
+# TextEdit (T.E. / UnlimitedEditor) v1.5.3
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.5.2)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.5.3)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.5.3** | • 마크다운 인라인 구문 강조(`**굵게**`, `*기울임*`, `~~취소선~~`, `` `코드` ``) 토큰화 분리 및 `0..len` 무결성 방어 루프·단위 테스트 추가 |
 | **v1.5.2** | • 마크다운(`md`/`markdown`) 인라인 구문 강조(`**굵게**`, `*기울임*`, `` `코드` ``) 개선 및 비정형 문법 입력 시 인덱스 범위 방어 로직 추가 |
 | **v1.5.1** | • 다른 이름으로 저장(Save As) 시 `.md`, `.c`, `.py` 등 지정한 확장자가 `.txt` 중복 없이 그대로 저장되도록 수정<br>• Samsung DeX 모드에서 앱 잠금 생체인증(`BiometricPrompt`) 시 휴대전화 본체 화면 안내 오버레이 표시 |
 | **v1.5.0** | • 통합 커맨드 팔레트(`Ctrl+K`) 및 도구 메뉴 연동 추가<br>• 인터랙티브 하단 상태바(`[줄/열 \| 인코딩 \| LF/CRLF \| 구문 언어 \| 테마]`) 및 반창 자동 축약 지원<br>• 빈 화면(Empty State) 퀵 런처 추가<br>• 접이식 파일 탐색기 사이드바(`Ctrl+B`, 로컬 SAF 폴더 & WebDAV 트리) 반응형 구현 |
@@ -86,5 +87,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.5.2-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.5.2-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.5.3-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.5.3-release.apk`

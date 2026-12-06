@@ -1283,7 +1283,14 @@ class LargeTextEditorView @JvmOverloads constructor(
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    if (event.keyCode == KeyEvent.KEYCODE_DEL) { deleteBackward(); return true }
+                    if (event.keyCode == KeyEvent.KEYCODE_DEL) {
+                        if (event.isCtrlPressed) deleteWordBackward() else deleteBackward()
+                        return true
+                    }
+                    if (event.keyCode == KeyEvent.KEYCODE_FORWARD_DEL) {
+                        if (event.isCtrlPressed) deleteWordForward() else deleteForward()
+                        return true
+                    }
                     if (event.keyCode == KeyEvent.KEYCODE_ENTER) { insertOrReplaceText("\n", isComposing = false); return true }
                 }
                 return super.sendKeyEvent(event)

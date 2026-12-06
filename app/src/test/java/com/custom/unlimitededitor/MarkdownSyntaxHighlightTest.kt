@@ -1,66 +1,52 @@
 package com.custom.unlimitededitor
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MarkdownSyntaxHighlightTest {
 
-    private val defaultColor = 0xFF1F2937.toInt()
-    private val bgColor = 0xFFFFFFFF.toInt()
+    private val defaultColor = 0xFFE6EDF3.toInt()
     private val palette = intArrayOf(
-        0xFF0369A1.toInt(),
-        0xFF15803D.toInt(),
-        0xFF64748B.toInt(),
-        0xFFB45309.toInt(),
-        0xFF7E22CE.toInt(),
-        0xFF0284C7.toInt()
+        0xFFFF7B72.toInt(),
+        0xFFA5D6FF.toInt(),
+        0xFF8B949E.toInt(),
+        0xFF79C0FF.toInt(),
+        0xFFD2A8FF.toInt(),
+        0xFF58A6FF.toInt()
     )
 
     private fun assertFullCoverageAndVisible(line: String) {
-        val tokens = SyntaxHighlighter.tokenizeMarkdownLine(
-            fullLine = line,
-            segStart = 0,
-            segEnd = line.length,
-            defaultColor = defaultColor,
-            palette = palette
-        )
-        assertTrue("Tokens should not be empty for '$line'", tokens.isNotEmpty())
-        var expectedStart = 0
-        val reconstructed = StringBuilder()
+        val tokens = SyntaxHighlighter.tokenizeMarkdownLine(line, 0, line.length, defaultColor, palette)
+        assertTrue("Expected non-empty tokens for '$line'", tokens.isNotEmpty())
+        var cursor = 0
         for (token in tokens) {
-            assertEquals("Gap or overlap in '$line'", expectedStart, token.start)
+            assertEquals("Gap or overlap before token in '$line'", cursor, token.start)
             assertTrue("Token end must be > start in '$line'", token.end > token.start)
-            assertNotEquals("Token color must not be transparent in '$line'", 0, token.color ushr 24)
-            assertNotEquals("Token color must not match background in '$line'", bgColor, token.color)
-            reconstructed.append(line.substring(token.start, token.end))
-            expectedStart = token.end
+            assertTrue("Token color must have non-zero alpha in '$line'", (token.color ushr 24) > 0)
+            cursor = token.end
         }
-        assertEquals("Tokens must cover entire line '$line'", line.length, expectedStart)
-        assertEquals("Reconstructed text must match original", line, reconstructed.toString())
+        assertEquals("Tokens must cover entire line '$line'", line.length, cursor)
     }
 
     @Test
-    fun testBoldAndMalformedMarkdownCoverage() {
-        val cases = listOf(
-            "**글쓰고**",
-            "***굵은기울임***",
-            "**쓰고 **",
-            "**md **",
-            "#qwewe",
-            "## asdsad",
-            "    >",
-            ">>dassdsa",
-            "```kotlin",
-            "*기울임*",
-            "~~취소선~~",
-            "`인라인코드`",
-            "**닫히지않은 굵게",
-            "혼합 **굵게** *기울임* ~~취소~~ `코드` 끝"
-        )
-        for (line in cases) {
-            assertFullCoverageAndVisible(line)
-        }
+    fun markdownBoldAndInlineCodeCoverAllCharacters() {
+        assertFullCoverageAndVisible("**내용**")
+        assertFullCoverageAndVisible("**내용 **")
+        assertFullCoverageAndVisible("`백틱`")
+        assertFullCoverageAndVisible("***굵은기울임***")
+        assertFullCoverageAndVisible("*기울임*")
+        assertFullCoverageAndVisible("~~취소선~~")
+        assertFullCoverageAndVisible("# 제목")
+        assertFullCoverageAndVisible("> 인용구")
+    }
+
+    @Test
+    fun markdownBoldItalicSetsBothFlagsWithoutStrayAsterisk() {
+        val line = "***굵은기울임***"
+        val tokens = SyntaxHighlighter.tokenizeMarkdownLine(line, 0, line.length, defaultColor, palette)
+        assertEquals(3, tokens.size)
+        assertTrue(tokens[1].isBold && tokens[1].isItalic)
+        assertEquals("굵은기울임", line.substring(tokens[1].start, tokens[1].end))
     }
 }

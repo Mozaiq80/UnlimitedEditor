@@ -145,6 +145,19 @@ object SyntaxHighlighter {
                 }
                 continue
             }
+            if (ch == '*' && i + 2 < len && segment[i + 1] == '*' && segment[i + 2] == '*') {
+                val closeIdx = segment.indexOf("***", i + 3)
+                if (closeIdx != -1) {
+                    tokens.add(HighlightToken(i, i + 3, palette[4], isBold = true, isItalic = true))
+                    tokens.add(HighlightToken(i + 3, closeIdx, defaultColor, isBold = true, isItalic = true))
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 3, palette[4], isBold = true, isItalic = true))
+                    i = closeIdx + 3
+                } else {
+                    tokens.add(HighlightToken(i, i + 3, defaultColor))
+                    i += 3
+                }
+                continue
+            }
             if (ch == '*' && i + 1 < len && segment[i + 1] == '*') {
                 val closeIdx = segment.indexOf("**", i + 2)
                 if (closeIdx != -1) {

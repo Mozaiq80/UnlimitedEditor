@@ -704,6 +704,36 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+        maybeShowDexImeTip()
+    }
+
+    private fun maybeShowDexImeTip() {
+        if (EditorSettings.dexImeTipShown) return
+        val locale = resources.configuration.locales[0]
+        if (locale.language != "ko") return
+
+        val displayId = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            display?.displayId ?: android.view.Display.DEFAULT_DISPLAY
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay.displayId
+        }
+        val isExternalDisplay = displayId != android.view.Display.DEFAULT_DISPLAY
+        val isDexMode = try {
+            val config = resources.configuration
+            val field = config.javaClass.getField("semDesktopModeEnabled")
+            field.getInt(config) == 1
+        } catch (_: Exception) {
+            false
+        }
+        if (!isExternalDisplay && !isDexMode) return
+
+        EditorSettings.dexImeTipShown = true
+        EditorSettings.save(this)
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.dex_ime_tip_banner))
+            .setPositiveButton(getString(R.string.btn_ok), null)
+            .show()
     }
 
     private fun canUseAppLock(): Boolean {
@@ -854,6 +884,20 @@ class MainActivity : AppCompatActivity() {
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
+
+        container.addView(TextView(this).apply {
+            text = getString(R.string.sc_dex_ime_tip)
+            textSize = 12f
+            setTextColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(Color.parseColor("#E0F2FE"))
+            setPadding(20, 14, 20, 14)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (8 * resources.displayMetrics.density).toInt()
+            }
+        })
 
         fun addSectionHeader(title: String) {
             container.addView(TextView(this).apply {
@@ -2568,6 +2612,20 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
         }
 
+        container.addView(TextView(this).apply {
+            text = getString(R.string.sc_dex_ime_tip)
+            textSize = 12f
+            setTextColor(Color.parseColor("#0F172A"))
+            setBackgroundColor(Color.parseColor("#E0F2FE"))
+            setPadding(20, 14, 20, 14)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (8 * resources.displayMetrics.density).toInt()
+            }
+        })
+
         fun addCategory(title: String, items: List<Pair<String, String>>) {
             container.addView(TextView(this).apply {
                 text = title
@@ -2624,7 +2682,6 @@ class MainActivity : AppCompatActivity() {
         ))
         addCategory(getString(R.string.sc_cat_markdown), listOf(
             "Ctrl + Shift + C" to getString(R.string.sc_desc_md_checkbox),
-            "Ctrl + T" to getString(R.string.sc_desc_md_checkbox_alt),
             "Ctrl + 1 / 2 / 3" to getString(R.string.sc_desc_md_heading),
             "Ctrl + Shift + K" to getString(R.string.sc_desc_md_codeblock),
             "Ctrl + Shift + P" to getString(R.string.sc_desc_md_preview),
@@ -2634,6 +2691,7 @@ class MainActivity : AppCompatActivity() {
             "Ctrl + D" to getString(R.string.sc_desc_diff),
             "Ctrl + Shift + O" to getString(R.string.sc_desc_webdav),
             "Ctrl + P" to getString(R.string.sc_desc_publish),
+            "Ctrl + T" to getString(R.string.sc_desc_theme_cycle),
             "F2 / Shift + F2" to getString(R.string.sc_desc_bookmark),
             "F6 / Esc / F10" to getString(R.string.sc_desc_dex_focus),
             "F1" to getString(R.string.sc_desc_help)
@@ -2673,9 +2731,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val ctrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_ON) != 0
-            val shift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_ON) != 0
-            if (ctrl && shift && event.keyCode == KeyEvent.KEYCODE_P) {
+            val isCtrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0
+            val isShift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0
+            val isAlt = event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0
+            if (isCtrl && isShift && !isAlt && event.keyCode == KeyEvent.KEYCODE_P) {
                 editorView.clearComposing()
                 showMarkdownPreviewDialog()
                 return true
@@ -2683,7 +2742,7 @@ class MainActivity : AppCompatActivity() {
 
             when (event.keyCode) {
                 KeyEvent.KEYCODE_F1 -> { showShortcutHelpDialog(); return true }
-                KeyEvent.KEYCODE_F2 -> { jumpToNextBookmark(forward = !event.isShiftPressed); return true }
+                KeyEvent.KEYCODE_F2 -> { jumpToNextBookmark(forward = !isShift); return true }
                 KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_F10 -> {
                     if (editorView.hasFocus()) btnFileMenu.requestFocus()
                     else editorView.requestFocus()
@@ -2740,31 +2799,31 @@ class MainActivity : AppCompatActivity() {
                         }
                         return true
                     }
-                    KeyEvent.KEYCODE_Z -> { if (event.isShiftPressed) editorView.redo() else editorView.undo(); return true }
+                    KeyEvent.KEYCODE_Z -> { if (isShift) editorView.redo() else editorView.undo(); return true }
                     KeyEvent.KEYCODE_Y -> { editorView.redo(); return true }
                     KeyEvent.KEYCODE_M -> { editorView.toggleSelectionMode(); return true }
                     KeyEvent.KEYCODE_A -> { editorView.selectAll(); return true }
                     KeyEvent.KEYCODE_C -> {
-                        if (shift) editorView.toggleMarkdownCheckbox()
+                        if (isShift) editorView.toggleMarkdownCheckbox()
                         else editorView.copySelection()
                         return true
                     }
                     KeyEvent.KEYCODE_X -> { editorView.cutSelection(); return true }
                     KeyEvent.KEYCODE_V -> { editorView.pasteClipboard(); return true }
                     KeyEvent.KEYCODE_F -> {
-                        if (event.isShiftPressed) showLineFilterDialog()
+                        if (isShift) showLineFilterDialog()
                         else showFindReplaceDialog()
                         return true
                     }
                     KeyEvent.KEYCODE_H -> { showFindReplaceDialog(); return true }
                     KeyEvent.KEYCODE_G -> { showJumpDialog(); return true }
                     KeyEvent.KEYCODE_K -> {
-                        if (shift) editorView.wrapSelectionWithCodeBlock()
+                        if (isShift) editorView.wrapSelectionWithCodeBlock()
                         else showCommandPalette()
                         return true
                     }
                     KeyEvent.KEYCODE_B -> {
-                        if (event.isShiftPressed) showBookmarkListDialog()
+                        if (isShift) showBookmarkListDialog()
                         else toggleSidebar()
                         return true
                     }

@@ -227,7 +227,9 @@
     <string name="sc_desc_word_del">単語単位で前後を削除</string>
     <string name="sc_desc_doc_edge">文書の先頭 / 末尾へ移動</string>
     <string name="sc_desc_md_checkbox">チェックボックス切替 (- [ ] / - [x])</string>
-    <string name="sc_desc_md_checkbox_alt">チェックボックス切替（代替）</string>
+    <string name="sc_desc_theme_cycle">エディタテーマを切替</string>
+    <string name="sc_dex_ime_tip">ヒント：Samsung DeXで韓国語/CJK入力が有効な状態でCtrl+ShiftショートカットがIMEに横取りされる場合は、Shift+Spaceで英語(ABC)入力に切り替えてください。</string>
+    <string name="dex_ime_tip_banner">Samsung DeX ヒント：ハングル入力中にCtrl+Shiftショートカットが動作しない場合は、Shift+Spaceで英語入力に切り替えてご使用ください。</string>
     <string name="sc_desc_md_heading">見出しレベル切替 (# / ## / ###)</string>
     <string name="sc_desc_md_codeblock">選択範囲をコードブロックで囲む / 挿入</string>
     <string name="sc_desc_md_preview">Markdown WebView プレビュー</string>

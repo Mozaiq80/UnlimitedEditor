@@ -227,7 +227,9 @@
     <string name="sc_desc_word_del">Excluir palavra atrás / à frente</string>
     <string name="sc_desc_doc_edge">Ir para o início / fim do documento</string>
     <string name="sc_desc_md_checkbox">Alternar caixa (- [ ] / - [x])</string>
-    <string name="sc_desc_md_checkbox_alt">Alternar caixa (alt)</string>
+    <string name="sc_desc_theme_cycle">Alternar tema do editor</string>
+    <string name="sc_dex_ime_tip">Dica: No Samsung DeX com entrada coreana/CJK ativa, se os atalhos Ctrl+Shift forem interceptados pelo IME, pressione Shift+Space para mudar para inglês (ABC).</string>
+    <string name="dex_ime_tip_banner">Dica do Samsung DeX: Se os atalhos Ctrl+Shift não funcionarem ao digitar em coreano, pressione Shift+Space para mudar para inglês.</string>
     <string name="sc_desc_md_heading">Alternar título (# / ## / ###)</string>
     <string name="sc_desc_md_codeblock">Envolver seleção ou inserir bloco de código</string>
     <string name="sc_desc_md_preview">Visualização de Markdown no WebView</string>

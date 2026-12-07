@@ -1410,11 +1410,14 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (event?.isAltPressed == true) {
+        val isCtrl = event != null && (event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0)
+        val isShift = event != null && (event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0)
+        val isAlt = event != null && (event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0)
+        if (isAlt) {
             return super.onKeyDown(keyCode, event)
         }
-        val shift = event?.isShiftPressed == true
-        if (event?.isCtrlPressed == true) {
+        val shift = isShift
+        if (isCtrl) {
             return when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { moveCursorByWord(forward = false, extendSelection = shift); true }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> { moveCursorByWord(forward = true, extendSelection = shift); true }

@@ -30,6 +30,7 @@ object EditorSettings {
     var restoreTabsOnStart: Boolean = true
     var appLanguage: String = "system"
     var appLockEnabled: Boolean = false
+    var dexImeTipShown: Boolean = false
 
     var webDavBaseUrl: String = ""
     var webDavUsername: String = ""
@@ -74,6 +75,7 @@ object EditorSettings {
         restoreTabsOnStart = p.getBoolean("restoreTabsOnStart", true)
         appLanguage = p.getString("appLanguage", "system") ?: "system"
         appLockEnabled = p.getBoolean("appLockEnabled", false)
+        dexImeTipShown = p.getBoolean("dexImeTipShown", false)
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
@@ -116,6 +118,7 @@ object EditorSettings {
             .putBoolean("restoreTabsOnStart", restoreTabsOnStart)
             .putString("appLanguage", appLanguage)
             .putBoolean("appLockEnabled", appLockEnabled)
+            .putBoolean("dexImeTipShown", dexImeTipShown)
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
             .putString("webDavPassword", webDavPassword)

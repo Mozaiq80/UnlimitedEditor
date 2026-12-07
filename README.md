@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.6.2
+# TextEdit (T.E. / UnlimitedEditor) v1.6.3
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)

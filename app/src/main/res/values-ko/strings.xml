@@ -227,7 +227,9 @@
     <string name="sc_desc_word_del">단어 단위 앞/뒤 삭제</string>
     <string name="sc_desc_doc_edge">문서 맨 처음 / 맨 끝으로 이동</string>
     <string name="sc_desc_md_checkbox">체크박스 토글 (- [ ] / - [x])</string>
-    <string name="sc_desc_md_checkbox_alt">체크박스 토글 (보조 단축키)</string>
+    <string name="sc_desc_theme_cycle">에디터 테마 순환</string>
+    <string name="sc_dex_ime_tip">팁: 삼성 DeX 한국어 등 조합형(CJK) 입력 상태에서 Ctrl+Shift 단축키가 키보드 IME에 가로채일 경우 Shift+Space로 영문(ABC) 자판 전환 후 사용해 주세요.</string>
+    <string name="dex_ime_tip_banner">Samsung DeX 팁: 한글 입력 상태에서 Ctrl+Shift 단축키가 동작하지 않으면 Shift+Space로 영문 전환 후 사용해 주세요.</string>
     <string name="sc_desc_md_heading">제목 레벨 토글 (# / ## / ###)</string>
     <string name="sc_desc_md_codeblock">선택 영역 코드 블록 감싸기 / 삽입</string>
     <string name="sc_desc_md_preview">마크다운 WebView 미리보기</string>

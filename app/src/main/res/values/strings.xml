@@ -227,7 +227,9 @@
     <string name="sc_desc_word_del">Delete word backward / forward</string>
     <string name="sc_desc_doc_edge">Jump to document start / end</string>
     <string name="sc_desc_md_checkbox">Toggle checkbox (- [ ] / - [x])</string>
-    <string name="sc_desc_md_checkbox_alt">Toggle checkbox (alt)</string>
+    <string name="sc_desc_theme_cycle">Cycle editor theme</string>
+    <string name="sc_dex_ime_tip">Tip: On Samsung DeX with Korean/CJK input active, if Ctrl+Shift shortcuts are intercepted by the IME, press Shift+Space to switch to English (ABC) first.</string>
+    <string name="dex_ime_tip_banner">Samsung DeX Tip: If Ctrl+Shift shortcuts do not work while typing in Korean, press Shift+Space to switch to English input.</string>
     <string name="sc_desc_md_heading">Toggle heading (# / ## / ###)</string>
     <string name="sc_desc_md_codeblock">Wrap selection or insert code block</string>
     <string name="sc_desc_md_preview">Markdown WebView preview</string>

@@ -227,7 +227,9 @@
     <string name="sc_desc_word_del">向前 / 向後刪除字詞</string>
     <string name="sc_desc_doc_edge">跳至文件開頭 / 結尾</string>
     <string name="sc_desc_md_checkbox">切換核取方塊 (- [ ] / - [x])</string>
-    <string name="sc_desc_md_checkbox_alt">切換核取方塊（備用）</string>
+    <string name="sc_desc_theme_cycle">切換編輯器主題</string>
+    <string name="sc_dex_ime_tip">提示：在三星 DeX 下使用韓文/CJK 輸入法時，如果 Ctrl+Shift 快速鍵被輸入法攔截，請先按 Shift+Space 切換至英文 (ABC) 鍵盤。</string>
+    <string name="dex_ime_tip_banner">Samsung DeX 提示：如果在韓文輸入狀態下 Ctrl+Shift 快速鍵無法使用，請按 Shift+Space 切換為英文輸入後再試。</string>
     <string name="sc_desc_md_heading">切換標題層級 (# / ## / ###)</string>
     <string name="sc_desc_md_codeblock">包覆選取內容或插入程式碼區塊</string>
     <string name="sc_desc_md_preview">Markdown WebView 預覽</string>

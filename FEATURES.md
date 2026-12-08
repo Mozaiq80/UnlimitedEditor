@@ -120,3 +120,7 @@
 - **화면 분할 스크랩 모드**: 외부 앱/텍스트 드래그 앤 드롭 수신 및 타임스탬프 추가 옵션
 - **생체인증 앱 잠금**: `BiometricPrompt` / 기기 PIN 인증을 통한 탭/노트 보호
 - **다국어 지원 (7개 언어)**: English(`values`), 한국어(`values-ko`), Español(`values-es`), Português(`values-pt`), 简体中文(`values-zh-rCN`), 繁體中文(`values-zh-rTW`), 日本語(`values-ja`)
+- **6가지 컬러 테마**: `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink`, `Console Chrome (Y2K)` (고대비 구문 강조 팔레트 포함)
+- **내장 HTML 사용 설명서 (`WebView`) & `시작하기.txt` 재오픈**: 도구 메뉴, `Ctrl+K` 명령 팔레트, `F1` 단축키 도움말에서 언제든 호출 (7개 언어 현지화, 다크/라이트 테마 대응, `javaScriptEnabled = false`)
+- **투명한 프라이버시 보호 피드백**: 앱 정보 다이얼로그 내 데이터 무수집 GitHub Issues 연결 및 선택형 앱 버전 복사
+- **외부 발행 (`Ctrl+P`)**: WordPress, GitHub, Notion 직접 발행 (플랫폼별 동적 연결 테스트 및 입력 힌트/가이드 제공)

@@ -75,7 +75,7 @@
 | **v1.2.0 ~ v1.2.3** | • 7개 언어 다국어(i18n) 지원 및 `CharsetDetector` 인코딩 자동 감지 추가<br>• 외부 Intent(`ACTION_VIEW`/`EDIT`/`SEND`) 처리 및 About/Support 다이얼로그 추가<br>• 릴리스 서명 구성 및 미번역 UI 문자열 현지화 |
 | **v1.0.0 ~ v1.1.0** | • 순수 Kotlin + 커스텀 `Canvas` 대용량 에디터 초기 릴리스<br>• 5가지 컬러 테마, Notepad++ 스타일 세션 복원, 정규식 검색/치환, `DiffEngine`, WebDAV 동기화 및 외부 발행 구현 |
 
-버전별 세부 기능 명세는 `features/` 폴더를 참고하세요.
+전체 기능 명세 및 단축키 기준선은 [FEATURES.md](FEATURES.md)를 참고하세요.
 
 ---
 

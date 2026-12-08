@@ -75,7 +75,7 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 | **v1.2.0 ~ v1.2.3** | • Added 7-language i18n support & `CharsetDetector` automatic encoding detection<br>• Added external Intent handling (`ACTION_VIEW`/`EDIT`/`SEND`) & About/Support dialog<br>• Configured release signing & localized remaining UI strings |
 | **v1.0.0 ~ v1.1.0** | • Initial release: pure Kotlin + custom `Canvas` large-file editor<br>• 5 color themes, Notepad++-style session restoration, regex search/replace, `DiffEngine`, WebDAV sync, and external publishing |
 
-See the `features/` directory for versioned feature specifications.
+See [FEATURES.md](FEATURES.md) for the complete feature and keyboard shortcut baseline.
 
 ---
 

@@ -43,6 +43,13 @@ object MarkdownConverter {
 
     private fun formatInline(raw: String): String {
         var s = escapeHtml(raw)
+        val codePlaceholders = mutableListOf<String>()
+        // 인라인 코드 `code`를 먼저 추출·보호하여 내부의 *, ** 등이 강조 태그로 중첩되지 않게 방지
+        s = Regex("""`([^`]+)`""").replace(s) { m ->
+            val idx = codePlaceholders.size
+            codePlaceholders.add("<code>${m.groupValues[1]}</code>")
+            "\u0000CODE_${idx}\u0000"
+        }
         // 이미지 ![alt](url)
         s = Regex("""!\[([^\]]*)\]\(([^)]+)\)""").replace(s) { m ->
             val alt = m.groupValues[1]
@@ -55,10 +62,6 @@ object MarkdownConverter {
             val url = m.groupValues[2]
             """<a href="$url" target="_blank" rel="noopener">$label</a>"""
         }
-        // 인라인 코드 `code`
-        s = Regex("""`([^`]+)`""").replace(s) { m ->
-            "<code>${m.groupValues[1]}</code>"
-        }
         // 굵게 **text**
         s = Regex("""\*\*([^*]+)\*\*""").replace(s) { m ->
             "<strong>${m.groupValues[1]}</strong>"
@@ -66,6 +69,9 @@ object MarkdownConverter {
         // 기울임 *text*
         s = Regex("""\*([^*]+)\*""").replace(s) { m ->
             "<em>${m.groupValues[1]}</em>"
+        }
+        for (i in codePlaceholders.indices) {
+            s = s.replace("\u0000CODE_${i}\u0000", codePlaceholders[i])
         }
         return s
     }
@@ -171,13 +177,29 @@ object MarkdownConverter {
     }
 
     fun toPreviewHtml(markdown: String, isDarkTheme: Boolean): String {
+        return wrapPreviewHtml(toHtml(markdown), isDarkTheme)
+    }
+
+    fun toPlainPreviewHtml(text: String, isDarkTheme: Boolean): String {
+        val escaped = escapeHtml(text)
+        return wrapPreviewHtml(
+            "<pre style=\"white-space:pre-wrap;word-wrap:break-word;background:transparent;border:none;padding:0;margin:0;font-family:monospace;\">$escaped</pre>",
+            isDarkTheme
+        )
+    }
+
+    fun toCodePreviewHtml(text: String, isDarkTheme: Boolean): String {
+        val escaped = escapeHtml(text)
+        return wrapPreviewHtml("<pre><code>$escaped</code></pre>", isDarkTheme)
+    }
+
+    private fun wrapPreviewHtml(body: String, isDarkTheme: Boolean): String {
         val bg = if (isDarkTheme) "#0F172A" else "#FFFFFF"
         val fg = if (isDarkTheme) "#E2E8F0" else "#1E293B"
         val muted = if (isDarkTheme) "#94A3B8" else "#64748B"
         val codeBg = if (isDarkTheme) "#1E293B" else "#F1F5F9"
         val border = if (isDarkTheme) "#334155" else "#CBD5E1"
         val link = if (isDarkTheme) "#38BDF8" else "#0284C7"
-        val body = toHtml(markdown)
         return """
             <!DOCTYPE html>
             <html>

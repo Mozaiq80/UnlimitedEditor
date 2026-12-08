@@ -138,10 +138,13 @@
     <string name="tab_new_btn"> + 新規タブ </string>
     <string name="tab_welcome_title">ようこそ.txt</string>
     <string name="tab_shared_title">共有.txt</string>
-    <string name="welcome_line_1">TextEdit v1.3.2 へようこそ！上部の [設定 (Ctrl+,)] からすべてのオプションを設定できます。</string>
-    <string name="welcome_line_2">· v1.3.0 新機能: 生体認証/PIN アプリロック、Markdown スマートリスト＆ショートカット (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView プレビュー</string>
-    <string name="welcome_line_3">· 主な機能: O(1) 大容量 Canvas 描画、正規表現検索/置換 (Ctrl+F)、行フィルタ (Ctrl+Shift+F)、Diff 比較 (Ctrl+D)</string>
-    <string name="welcome_line_4">· 同期と公開: WebDAV ブラウザ (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、7言語対応</string>
+    <string name="welcome_line_1">TextEdit v%s へようこそ！[ツール &gt; HTML マニュアル] または F1 でいつでも詳細ガイドを開けます。</string>
+    <string name="welcome_line_2">1. DeX＆ショートカット: F1（一覧）、Ctrl+K（コマンドパレット）、Ctrl+B（サイドバー）、Ctrl++/-/0（拡大縮小）</string>
+    <string name="welcome_line_3">2. SAF クラウド直接保存: Google Drive・OneDrive・NAS のファイルを直接開き Ctrl+S で上書き保存</string>
+    <string name="welcome_line_4">3. NAS WebDAV エクスプローラー: リモートファイルを開く (Ctrl+Shift+O) ＆アップロード (Ctrl+Shift+U)</string>
+    <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
+    <string name="welcome_line_6">5. 左右 Diff 比較＆文字コード: 差分比較・マージ (Ctrl+D) ＆ UTF-8/EUC-KR 切替 (Ctrl+E)</string>
+    <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、公開 (Ctrl+P)、ツール &gt; アプリ情報から報告</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">フレッシュライト</string>
@@ -253,7 +256,7 @@
     <string name="menu_tools_toggle_checkbox">チェックボックス切替 (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Markdown プレビュー (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Markdown プレビュー</string>
-    <string name="menu_tools_user_guide">ユーザーガイド</string>
+    <string name="menu_tools_user_guide">HTML マニュアル</string>
     <string name="settings_auto_pair">括弧と引用符の自動補完 (Auto-Pair)</string>
     <string name="settings_auto_pair_desc">[], (), {}, “”, ’, `` 入力時に閉じ記号を自動挿入</string>
     <string name="quick_scrap">📌 スクラップ</string>
@@ -304,4 +307,37 @@
     <string name="explorer_pick_folder_hint">タップしてフォルダを選択</string>
     <string name="explorer_no_webdav">WebDAV 未設定</string>
     <string name="explorer_config_webdav_hint">タップして WebDAV を設定</string>
+    <string name="btn_open_user_guide">HTML マニュアルを見る</string>
+    <string name="cmd_user_guide">HTML マニュアルを開く</string>
+    <string name="about_btn_feedback">バグ報告 / 機能提案</string>
+    <string name="feedback_title">バグ報告 / 機能提案</string>
+    <string name="feedback_privacy_notice">このアプリは端末情報を自動的に収集または送信することはありません。\n\nGitHub Issues ページを直接開くか、必要に応じて最小限のアプリバージョン情報のみをクリップボードにコピーできます。</string>
+    <string name="feedback_btn_open_issues">GitHub Issues を開く</string>
+    <string name="feedback_btn_copy_version">アプリバージョンをコピー</string>
+    <string name="toast_version_copied">アプリバージョン情報をクリップボードにコピーしました。</string>
+    <string name="hint_wp_url">https://example.com</string>
+    <string name="hint_wp_user">WordPress ユーザー名</string>
+    <string name="hint_wp_app_pass">アプリケーションパスワード（通常パスワード不可）</string>
+    <string name="hint_gh_repo">ユーザー名/リポジトリ名（例: username/my-notes）</string>
+    <string name="hint_gh_branch">main</string>
+    <string name="hint_gh_token">Personal Access Token (ghp_...)</string>
+    <string name="caption_gh_token_guide">パス: GitHub Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic) で repo 権限のみ選択（端末内に安全保存）。タップして開く</string>
+    <string name="hint_gh_posts_dir">記事保存フォルダ（既定: _posts）</string>
+    <string name="caption_gh_posts_dir">_posts: Jekyll/GitHub Pages ブログ用（一般メモは notes に変更または空欄）</string>
+    <string name="hint_gh_images_dir">画像保存フォルダ（既定: assets/images）</string>
+    <string name="caption_gh_images_dir">Markdown 内のローカル画像を自動アップロードするフォルダ</string>
+    <string name="hint_notion_token">Integration Token (ntn_... または secret_...)</string>
+    <string name="hint_notion_page_id">親ページ URL 末尾の 32 桁 ID</string>
+    <string name="caption_notion_guide">notion.so/my-integrations でインテグレーションを作成後、対象ページ右上 ••• &gt; Connections から必ず接続してください。</string>
+    <string name="publish_btn_account_wp">アカウント設定</string>
+    <string name="publish_btn_account_token">アカウント/トークン設定</string>
+    <string name="publish_btn_test_wp">WP 接続テスト</string>
+    <string name="publish_btn_test_github">GitHub 接続テスト</string>
+    <string name="publish_btn_test_notion">Notion 接続テスト</string>
+    <string name="publish_testing_wp">WordPress 接続を確認中...</string>
+    <string name="publish_testing_github">GitHub トークンとリポジトリを確認中...</string>
+    <string name="publish_testing_notion">Notion トークンとページ権限を確認中...</string>
+    <string name="btn_open_guide_text_tab">テキストタブで開く</string>
+    <string name="cmd_md_preview">Markdown プレビュー</string>
+    <string name="theme_console_chrome">コンソールクローム (Y2K)</string>
 </resources>

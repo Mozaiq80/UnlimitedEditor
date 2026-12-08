@@ -515,7 +515,7 @@ class MainActivity : AppCompatActivity() {
                         title = getString(R.string.tab_welcome_title),
                         encoding = defaultCs,
                         lines = arrayListOf(
-                            getString(R.string.welcome_line_1),
+                            getString(R.string.welcome_line_1, BuildConfig.VERSION_NAME),
                             "",
                             getString(R.string.welcome_line_2),
                             getString(R.string.welcome_line_3),
@@ -1198,18 +1198,31 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
+        fun addCaption(caption: String, linkUrl: String? = null) {
+            container.addView(TextView(this).apply {
+                text = caption
+                textSize = 11.5f
+                setTextColor(if (linkUrl != null) Color.parseColor("#0284C7") else Color.GRAY)
+                setPadding(4, 2, 4, 8)
+                if (linkUrl != null) {
+                    paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                    setOnClickListener { openExternalUrl(linkUrl) }
+                }
+            })
+        }
+
         addHeader("1. 워드프레스 (WordPress REST API)")
         val wpUrl = EditText(this).apply {
-            hint = "사이트 주소 (예: https://myblog.com)"
+            hint = getString(R.string.hint_wp_url)
             setText(EditorSettings.wpSiteUrl)
             inputType = InputType.TYPE_TEXT_VARIATION_URI
         }
         val wpUser = EditText(this).apply {
-            hint = "워드프레스 사용자 아이디"
+            hint = getString(R.string.hint_wp_user)
             setText(EditorSettings.wpUsername)
         }
         val wpPass = EditText(this).apply {
-            hint = "애플리케이션 비밀번호 (xxxx xxxx xxxx ...)"
+            hint = getString(R.string.hint_wp_app_pass)
             setText(EditorSettings.wpAppPassword)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
@@ -1219,44 +1232,48 @@ class MainActivity : AppCompatActivity() {
 
         addHeader("2. GitHub 블로그 (Jekyll / Hugo / Astro)")
         val ghRepo = EditText(this).apply {
-            hint = "저장소 (예: username/username.github.io)"
+            hint = getString(R.string.hint_gh_repo)
             setText(EditorSettings.ghOwnerRepo)
         }
         val ghBranch = EditText(this).apply {
-            hint = "브랜치 (기본: main)"
+            hint = getString(R.string.hint_gh_branch)
             setText(EditorSettings.ghBranch)
         }
         val ghToken = EditText(this).apply {
-            hint = "Personal Access Token (ghp_...)"
+            hint = getString(R.string.hint_gh_token)
             setText(EditorSettings.ghToken)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val ghPostsDir = EditText(this).apply {
-            hint = "포스트 저장 폴더 (예: _posts)"
+            hint = getString(R.string.hint_gh_posts_dir)
             setText(EditorSettings.ghPostsDir)
         }
         val ghImagesDir = EditText(this).apply {
-            hint = "이미지 업로드 폴더 (예: assets/images)"
+            hint = getString(R.string.hint_gh_images_dir)
             setText(EditorSettings.ghImagesDir)
         }
         container.addView(ghRepo)
         container.addView(ghBranch)
         container.addView(ghToken)
+        addCaption(getString(R.string.caption_gh_token_guide), "https://github.com/settings/tokens/new")
         container.addView(ghPostsDir)
+        addCaption(getString(R.string.caption_gh_posts_dir))
         container.addView(ghImagesDir)
+        addCaption(getString(R.string.caption_gh_images_dir))
 
         addHeader("3. Notion (노션 API)")
         val notionToken = EditText(this).apply {
-            hint = "Integration Token (ntn_... 또는 secret_...)"
+            hint = getString(R.string.hint_notion_token)
             setText(EditorSettings.notionToken)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val notionPageId = EditText(this).apply {
-            hint = "상위 Page ID (32자리 ID)"
+            hint = getString(R.string.hint_notion_page_id)
             setText(EditorSettings.notionParentPageId)
         }
         container.addView(notionToken)
         container.addView(notionPageId)
+        addCaption(getString(R.string.caption_notion_guide))
 
         scroll.addView(container)
 
@@ -1378,12 +1395,46 @@ class MainActivity : AppCompatActivity() {
             showPublishAccountsDialog()
         }
 
+        fun updateActionButtonsForTarget(pos: Int) {
+            val targetType = PublishTargetType.values().getOrNull(pos) ?: PublishTargetType.WORDPRESS
+            when (targetType) {
+                PublishTargetType.WORDPRESS -> {
+                    btnAccountCfg.text = getString(R.string.publish_btn_account_wp)
+                    btnTestConn.text = getString(R.string.publish_btn_test_wp)
+                }
+                PublishTargetType.GITHUB -> {
+                    btnAccountCfg.text = getString(R.string.publish_btn_account_token)
+                    btnTestConn.text = getString(R.string.publish_btn_test_github)
+                }
+                PublishTargetType.NOTION -> {
+                    btnAccountCfg.text = getString(R.string.publish_btn_account_token)
+                    btnTestConn.text = getString(R.string.publish_btn_test_notion)
+                }
+            }
+        }
+        updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
+        targetSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
+                updateActionButtonsForTarget(position)
+            }
+            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
+        }
+
         btnTestConn.setOnClickListener {
+            val targetType = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition) ?: PublishTargetType.WORDPRESS
             btnTestConn.isEnabled = false
             progressTv.setTextColor(Color.parseColor("#0284C7"))
-            progressTv.text = "워드프레스 서버 연결 및 인증 확인 중..."
+            progressTv.text = when (targetType) {
+                PublishTargetType.WORDPRESS -> getString(R.string.publish_testing_wp)
+                PublishTargetType.GITHUB -> getString(R.string.publish_testing_github)
+                PublishTargetType.NOTION -> getString(R.string.publish_testing_notion)
+            }
             lifecycleScope.launch(Dispatchers.IO) {
-                val res = PublishManager.testWordPressConnection()
+                val res = when (targetType) {
+                    PublishTargetType.WORDPRESS -> PublishManager.testWordPressConnection()
+                    PublishTargetType.GITHUB -> PublishManager.testGitHubConnection()
+                    PublishTargetType.NOTION -> PublishManager.testNotionConnection()
+                }
                 withContext(Dispatchers.Main) {
                     btnTestConn.isEnabled = true
                     progressTv.setTextColor(if (res.success) Color.parseColor("#15803D") else Color.parseColor("#B91C1C"))
@@ -2088,25 +2139,93 @@ class MainActivity : AppCompatActivity() {
                 12 -> showAboutDialog()
                 13 -> editorView.toggleMarkdownCheckbox()
                 14 -> showMarkdownPreviewDialog()
-                15 -> openUserGuideTab()
+                15 -> showHtmlUserGuideDialog()
             }
             true
         }
         popup.show()
     }
 
+    private fun showHtmlUserGuideDialog() {
+        val locale = resources.configuration.locales.get(0) ?: java.util.Locale.getDefault()
+        val lang = locale.language.lowercase()
+        val country = locale.country.uppercase()
+        val assetName = when {
+            lang == "ko" -> "guide_ko.html"
+            lang == "es" -> "guide_es.html"
+            lang == "pt" -> "guide_pt.html"
+            lang == "ja" -> "guide_ja.html"
+            lang == "zh" && (country == "TW" || country == "HK") -> "guide_zh_tw.html"
+            lang == "zh" -> "guide_zh_cn.html"
+            else -> "guide_en.html"
+        }
+        val rawHtml = try {
+            assets.open(assetName).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } catch (_: Exception) {
+            assets.open("guide_en.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        }.replace("{{VERSION}}", BuildConfig.VERSION_NAME)
+
+        val theme = editorView.currentTheme
+        val isDarkBg = (Color.red(theme.bg) * 299 + Color.green(theme.bg) * 587 + Color.blue(theme.bg) * 114) / 1000 < 128
+        val bgHex = String.format("#%06X", 0xFFFFFF and theme.bg)
+        val fgHex = String.format("#%06X", 0xFFFFFF and theme.text)
+        val borderHex = if (isDarkBg) "#334155" else "#94A3B8"
+        val codeBgHex = when {
+            isDarkBg -> "#1E293B"
+            theme == EditorTheme.CONSOLE_CHROME -> "#CBD5E1"
+            else -> "#E2E8F0"
+        }
+        val linkHex = if (isDarkBg) "#38BDF8" else "#0369A1"
+        val styledCss = """
+            <style>
+            body { background-color: $bgHex; color: $fgHex; font-family: sans-serif; line-height: 1.6; padding: 14px; font-size: 14px; }
+            h1 { font-size: 18px; border-bottom: 2px solid $borderHex; padding-bottom: 6px; }
+            h2 { font-size: 15.5px; margin-top: 18px; color: $linkHex; border-bottom: 1px solid $borderHex; padding-bottom: 4px; }
+            h3 { font-size: 14px; margin-top: 14px; }
+            hr { border: 0; border-top: 1px solid $borderHex; margin: 16px 0; }
+            table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+            th, td { border: 1px solid $borderHex; padding: 6px 8px; text-align: left; }
+            th { background-color: $codeBgHex; }
+            code { background-color: $codeBgHex; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 12.5px; }
+            kbd { display: inline-block; padding: 1px 6px; border: 1px solid $borderHex; border-radius: 4px; background-color: $codeBgHex; font-family: monospace; font-size: 12px; font-weight: bold; }
+            a { color: $linkHex; }
+            </style>
+        """.trimIndent()
+        val finalHtml = rawHtml.replace("</head>", "$styledCss\n</head>")
+
+        val webView = android.webkit.WebView(this).apply {
+            settings.javaScriptEnabled = false
+            loadDataWithBaseURL(null, finalHtml, "text/html", "UTF-8", null)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.menu_tools_user_guide))
+            .setView(webView)
+            .setPositiveButton(getString(R.string.btn_close), null)
+            .setNeutralButton(getString(R.string.btn_open_guide_text_tab)) { _, _ -> openUserGuideTab() }
+            .show()
+    }
+
     private fun openUserGuideTab() {
+        val guideTitle = getString(R.string.tab_welcome_title)
+        val existingIdx = tabs.indexOfFirst { it.title == guideTitle && it.uri == null }
+        if (existingIdx >= 0) {
+            switchToTab(existingIdx)
+            return
+        }
         val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
         tabs.add(
             TabSession(
                 title = getString(R.string.tab_welcome_title),
                 encoding = defaultCs,
                 lines = arrayListOf(
-                    getString(R.string.welcome_line_1),
+                    getString(R.string.welcome_line_1, BuildConfig.VERSION_NAME),
                     "",
                     getString(R.string.welcome_line_2),
                     getString(R.string.welcome_line_3),
-                    getString(R.string.welcome_line_4)
+                    getString(R.string.welcome_line_4),
+                    getString(R.string.welcome_line_5),
+                    getString(R.string.welcome_line_6),
+                    getString(R.string.welcome_line_7)
                 )
             )
         )
@@ -2577,14 +2696,31 @@ class MainActivity : AppCompatActivity() {
         val text = tabs.getOrNull(currentTabIndex)?.lines?.joinToString("\n") ?: ""
         val bg = editorView.currentTheme.bg
         val isDark = bg != Color.WHITE && Color.luminance(bg) < 0.5f
-        val html = MarkdownConverter.toPreviewHtml(text, isDark)
+        val html = when (editorView.getSyntaxLanguage()) {
+            SyntaxHighlighter.Lang.MARKDOWN -> MarkdownConverter.toPreviewHtml(text, isDark)
+            SyntaxHighlighter.Lang.PLAIN -> MarkdownConverter.toPlainPreviewHtml(text, isDark)
+            else -> MarkdownConverter.toCodePreviewHtml(text, isDark)
+        }
+        val previewHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt().coerceAtLeast(300)
         val webView = android.webkit.WebView(this).apply {
             settings.javaScriptEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                previewHeight
+            )
             loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+        }
+        val container = FrameLayout(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                previewHeight
+            )
+            addView(webView)
         }
         val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.md_preview_title))
-            .setView(webView)
+            .setView(container)
             .setPositiveButton(getString(R.string.btn_close), null)
             .create()
         dialog.setOnShowListener {
@@ -2702,15 +2838,27 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.shortcut_help_title))
             .setView(scroll)
             .setPositiveButton(getString(R.string.btn_ok), null)
+            .setNeutralButton(getString(R.string.btn_open_user_guide)) { _, _ -> showHtmlUserGuideDialog() }
             .show()
     }
 
     private fun showAboutDialog() {
         val versionHeader = "TextEdit v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
         val message = "$versionHeader\n\n${getString(R.string.about_message, BuildConfig.VERSION_NAME)}"
-        AlertDialog.Builder(this)
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val msgView = TextView(this).apply {
+            text = message
+            textSize = 14f
+        }
+        container.addView(msgView)
+
+        val dialog = AlertDialog.Builder(this)
             .setTitle(getString(R.string.about_title))
-            .setMessage(message)
+            .setView(container)
             .setPositiveButton(getString(R.string.btn_close), null)
             .setNeutralButton(getString(R.string.about_btn_github)) { _, _ ->
                 openExternalUrl(getString(R.string.url_github_repo))
@@ -2718,6 +2866,39 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton(getString(R.string.about_btn_support)) { _, _ ->
                 openExternalUrl(getString(R.string.url_sponsor))
             }
+            .create()
+
+        val feedbackBtn = Button(this).apply {
+            text = getString(R.string.about_btn_feedback)
+            setOnClickListener {
+                dialog.dismiss()
+                showFeedbackDialog()
+            }
+        }
+        val btnParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = (12 * resources.displayMetrics.density).toInt()
+        }
+        container.addView(feedbackBtn, btnParams)
+        dialog.show()
+    }
+
+    private fun showFeedbackDialog() {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.feedback_title))
+            .setMessage(getString(R.string.feedback_privacy_notice))
+            .setPositiveButton(getString(R.string.feedback_btn_open_issues)) { _, _ ->
+                openExternalUrl("https://github.com/Mozaiq80/UnlimitedEditor/issues/new")
+            }
+            .setNeutralButton(getString(R.string.feedback_btn_copy_version)) { _, _ ->
+                val info = "TextEdit v${BuildConfig.VERSION_NAME} (Android ${Build.VERSION.RELEASE})"
+                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("App Version", info))
+                Toast.makeText(this, getString(R.string.toast_version_copied), Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
             .show()
     }
 
@@ -2885,9 +3066,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncChromeColors() {
         val theme = editorView.currentTheme
-        menuBar.setBackgroundColor(theme.chromeBg)
+        val isConsole = (theme == EditorTheme.CONSOLE_CHROME)
+        val topBarColor = if (isConsole) Color.parseColor("#21242E") else theme.chromeBg
+        val subBarColor = if (isConsole) Color.parseColor("#9FBEE7") else theme.chromeBg
+        menuBar.setBackgroundColor(topBarColor)
         tabBar.setBackgroundColor(theme.chromeBg)
-        quickBar.setBackgroundColor(theme.chromeBg)
+        quickBar.setBackgroundColor(subBarColor)
         bottomBar.setBackgroundColor(theme.chromeBg)
         menuDivider.setBackgroundColor(theme.chromeBorder)
         tabDivider.setBackgroundColor(theme.chromeBorder)
@@ -2904,7 +3088,7 @@ class MainActivity : AppCompatActivity() {
         fileExplorerSidebar.applyTheme(editorView.currentTheme)
         updateInteractiveStatusBar()
 
-        window.statusBarColor = theme.chromeBg
+        window.statusBarColor = topBarColor
         window.navigationBarColor = theme.chromeBg
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
@@ -3233,10 +3417,12 @@ class MainActivity : AppCompatActivity() {
             CommandItem("encoding", getString(R.string.cmd_change_encoding), "encoding charset 인코딩", "Ctrl+E") { toggleEncoding() },
             CommandItem("line_ending", getString(R.string.cmd_line_ending), "line ending lf crlf 줄바꿈", "") { showLineEndingDialog() },
             CommandItem("syntax", getString(R.string.cmd_syntax_lang), "syntax language highlight 구문 언어", "") { showSyntaxLanguageDialog() },
-            CommandItem("publish", getString(R.string.cmd_publish), "publish markdown preview 발행 미리보기", "Ctrl+P") { showPublishDialog() },
+            CommandItem("md_preview", getString(R.string.cmd_md_preview), "markdown preview html 마크다운 미리보기", "Ctrl+Shift+P") { showMarkdownPreviewDialog() },
+            CommandItem("publish", getString(R.string.cmd_publish), "publish wordpress github notion 외부 발행 게시", "Ctrl+P") { showPublishDialog() },
             CommandItem("lock", getString(R.string.cmd_app_lock), "lock biometric security 잠금 생체", "") { if (canUseAppLock()) lockApp(triggerPrompt = true) },
             CommandItem("settings", getString(R.string.cmd_settings), "settings preferences 설정", "Ctrl+,") { showSettingsDialog() },
             CommandItem("shortcuts", getString(R.string.cmd_shortcuts), "shortcuts help 단축키 도움말", "F1") { showShortcutHelpDialog() },
+            CommandItem("user_guide", getString(R.string.cmd_user_guide), "user guide welcome html 시작하기 사용 설명서 가이드", "") { showHtmlUserGuideDialog() },
             CommandItem("close_tab", getString(R.string.cmd_close_tab), "close tab 탭 닫기", "Ctrl+W") { requestCloseTab(currentTabIndex) },
             CommandItem("zoom_in", getString(R.string.cmd_zoom_in), "zoom in font larger 글자 크게", "Ctrl++") { editorView.changeFontSize(4f) },
             CommandItem("zoom_out", getString(R.string.cmd_zoom_out), "zoom out font smaller 글자 작게", "Ctrl+-") { editorView.changeFontSize(-4f) }

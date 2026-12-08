@@ -39,4 +39,39 @@ class MarkdownSyntaxHighlightTest {
             assertTrue(tokens.all { !it.isBold && !it.isItalic })
         }
     }
+
+    @Test
+    fun txtAndUntitledNeverAutoDetectAsMarkdownOrJson() {
+        val titles = listOf("notes.txt", "README.TXT", "Untitled", "새 문서")
+        val firstLines = listOf("# 제목", "## 소제목", "[배열]", "{\"key\": 1}", "<!DOCTYPE html>", "#!/bin/bash")
+        for (title in titles) {
+            for (line in firstLines) {
+                assertEquals(
+                    "Expected Lang.PLAIN for '$title' with first line '$line'",
+                    SyntaxHighlighter.Lang.PLAIN,
+                    SyntaxHighlighter.detectLanguage(title, line)
+                )
+            }
+        }
+    }
+
+    @Test
+    fun markdownConverterProtectsInlineCodeAndCodeBlocksFromBoldOverlap() {
+        val md = """
+            **굵게** 그리고 `a * b` 와 `**not bold**` 테스트
+
+            ```kotlin
+            val s = "**inside code**"
+            ```
+        """.trimIndent()
+
+        val html = MarkdownConverter.toHtml(md)
+        assertTrue(html.contains("<strong>굵게</strong>"))
+        assertTrue(html.contains("<code>a * b</code>"))
+        assertTrue(html.contains("<code>**not bold**</code>"))
+        assertTrue(html.contains("<pre><code class=\"language-kotlin\">"))
+        assertTrue(html.contains("</code></pre>"))
+        assertTrue(!html.contains("<code>a <em>"))
+        assertTrue(!html.contains("<code><strong>"))
+    }
 }

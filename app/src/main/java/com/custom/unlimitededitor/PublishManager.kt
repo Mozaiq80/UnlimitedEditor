@@ -29,8 +29,7 @@ import kotlin.math.roundToInt
 enum class PublishTargetType(val label: String) {
     WORDPRESS("워드프레스 (WordPress - 이미지 자동 업로드)"),
     GITHUB("GitHub 블로그 (.md + 이미지 저장소 커밋)"),
-    NOTION("Notion (노션 상위 페이지에 하위 문서 생성)"),
-    HTML_CLIPBOARD("HTML 서식 클립보드 복사 (네이버티스토리 붙여넣기)")
+    NOTION("Notion (노션 상위 페이지에 하위 문서 생성)")
 }
 
 data class ResolvedImageData(
@@ -94,7 +93,6 @@ object PublishManager {
                 PublishTargetType.WORDPRESS -> publishToWordPress(context, req, onProgress)
                 PublishTargetType.GITHUB -> publishToGitHub(context, req, onProgress)
                 PublishTargetType.NOTION -> publishToNotion(req, onProgress)
-                PublishTargetType.HTML_CLIPBOARD -> copyAsRichHtml(context, req, onProgress)
             }
         } catch (e: Exception) {
             PublishOutcome(false, formatExceptionDetail(e))
@@ -149,13 +147,80 @@ object PublishManager {
         }
     }
 
+    fun testGitHubConnection(): PublishOutcome {
+        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
+        val token = EditorSettings.ghToken.trim()
+        if (repo.isEmpty() || token.isEmpty()) {
+            return PublishOutcome(false, "GitHub 저장소(owner/repo)와 Personal Access Token을 먼저 입력하세요.")
+        }
+        return try {
+            val (code, body, _) = executeRequest(
+                "GET",
+                "https://api.github.com/repos/$repo",
+                "Bearer $token",
+                null,
+                "application/json",
+                null
+            )
+            if (code in 200..299) {
+                val fullName = try { JSONObject(body).optString("full_name", repo) } catch (_: Exception) { repo }
+                PublishOutcome(true, "GitHub 연결 성공! 저장소: $fullName")
+            } else {
+                PublishOutcome(false, "GitHub 연결 실패 (HTTP $code)\n응답: ${body.take(180)}")
+            }
+        } catch (e: Exception) {
+            PublishOutcome(false, "GitHub 접속 실패 [$repo]\n${formatExceptionDetail(e)}")
+        }
+    }
+
+    fun testNotionConnection(): PublishOutcome {
+        val token = EditorSettings.notionToken.trim()
+        val parentId = EditorSettings.notionParentPageId.trim()
+        if (token.isEmpty() || parentId.isEmpty()) {
+            return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 입력하세요.")
+        }
+        val notionHeaders = mapOf("Notion-Version" to "2022-06-28")
+        return try {
+            val (meCode, meBody, _) = executeRequest(
+                "GET",
+                "https://api.notion.com/v1/users/me",
+                "Bearer $token",
+                null,
+                "application/json",
+                null,
+                notionHeaders
+            )
+            if (meCode !in 200..299) {
+                return PublishOutcome(false, "Notion 토큰 인증 실패 (HTTP $meCode)\n응답: ${meBody.take(180)}")
+            }
+            val botName = try { JSONObject(meBody).optString("name", "Integration") } catch (_: Exception) { "Integration" }
+            val (pageCode, pageBody, _) = executeRequest(
+                "GET",
+                "https://api.notion.com/v1/pages/$parentId",
+                "Bearer $token",
+                null,
+                "application/json",
+                null,
+                notionHeaders
+            )
+            if (pageCode in 200..299) {
+                PublishOutcome(true, "Notion 연결 성공!\n통합: $botName\n대상 페이지 접근 권한 확인됨")
+            } else {
+                PublishOutcome(false, "Notion 페이지 접근 실패 (HTTP $pageCode)\n대상 페이지 우측 상단 ••• > Connections에서 통합을 연결했는지 확인하세요.\n응답: ${pageBody.take(140)}")
+            }
+        } catch (e: Exception) {
+            PublishOutcome(false, "Notion 접속 실패\n${formatExceptionDetail(e)}")
+        }
+    }
+
     private fun executeRequest(
         method: String,
         urlString: String,
         authHeader: String?,
         bodyBytes: ByteArray?,
         contentType: String?,
-        contentDisposition: String?
+        contentDisposition: String?,
+        extraHeaders: Map<String, String> = emptyMap()
     ): Triple<Int, String, String> {
         var currentUrl = urlString
         var redirects = 0
@@ -175,6 +240,7 @@ object PublishManager {
                 if (authHeader != null) setRequestProperty("Authorization", authHeader)
                 if (contentType != null) setRequestProperty("Content-Type", contentType)
                 if (contentDisposition != null) setRequestProperty("Content-Disposition", contentDisposition)
+                for ((k, v) in extraHeaders) setRequestProperty(k, v)
                 if (bodyBytes != null) {
                     doOutput = true
                     setFixedLengthStreamingMode(bodyBytes.size)
@@ -507,7 +573,8 @@ object PublishManager {
             "Bearer $token",
             payload,
             "application/json; charset=utf-8",
-            null
+            null,
+            mapOf("Notion-Version" to "2022-06-28")
         )
         if (code !in 200..299) {
             throw IllegalStateException("Notion API 오류 (HTTP $code): ${body.take(160)}")

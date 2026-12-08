@@ -138,10 +138,13 @@
     <string name="tab_new_btn"> + New Tab </string>
     <string name="tab_welcome_title">Welcome.txt</string>
     <string name="tab_shared_title">Shared.txt</string>
-    <string name="welcome_line_1">Welcome to TextEdit v1.3.2! Configure all options in [Settings (Ctrl+,)] at the top.</string>
-    <string name="welcome_line_2">· What\'s New (v1.3.0): Biometric/PIN App Lock, Smart Markdown Lists &amp; Shortcuts (Ctrl+Shift+C/K/P, Ctrl+1/2/3), WebView Preview</string>
-    <string name="welcome_line_3">· Core Features: O(1) large-file Canvas rendering, Regex Find &amp; Replace (Ctrl+F), Line Filter (Ctrl+Shift+F), Side-by-Side Diff (Ctrl+D)</string>
-    <string name="welcome_line_4">· Sync &amp; Publish: WebDAV Browser (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), 7-language UI</string>
+    <string name="welcome_line_1">Welcome to TextEdit v%s! Open [Tools &gt; HTML User Guide] or press F1 anytime for the full manual.</string>
+    <string name="welcome_line_2">1. DeX &amp; Shortcuts: F1 (Shortcuts), Ctrl+K (Command Palette), Ctrl+B (Sidebar), Ctrl++/-/0 (Zoom)</string>
+    <string name="welcome_line_3">2. SAF Cloud Direct Save: Open files from Google Drive, OneDrive, or NAS via SAF and overwrite with Ctrl+S</string>
+    <string name="welcome_line_4">3. NAS WebDAV Explorer: Browse remote WebDAV files (Ctrl+Shift+O) and upload directly (Ctrl+Shift+U)</string>
+    <string name="welcome_line_5">4. Regex Replace &amp; Line Filter: Regex find/replace (Ctrl+F/H) and extract matching lines (Ctrl+Shift+F)</string>
+    <string name="welcome_line_6">5. Side-by-Side Diff &amp; Encoding: Compare/merge two tabs (Ctrl+D) and switch UTF-8/EUC-KR (Ctrl+E)</string>
+    <string name="welcome_line_7">6. Markdown, Publish &amp; Feedback: Preview (Ctrl+Shift+P), Publish to WP/GitHub/Notion (Ctrl+P), Feedback in Tools &gt; About</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Fresh Light</string>
@@ -253,7 +256,7 @@
     <string name="menu_tools_toggle_checkbox">Toggle Checkbox (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Markdown Preview (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Markdown Preview</string>
-    <string name="menu_tools_user_guide">User Guide</string>
+    <string name="menu_tools_user_guide">HTML User Guide</string>
     <string name="settings_auto_pair">Auto-Pair Brackets &amp; Quotes</string>
     <string name="settings_auto_pair_desc">Automatically close [], (), {}, “”, ’, and ``</string>
     <string name="quick_scrap">📌 Scrap</string>
@@ -304,4 +307,37 @@
     <string name="explorer_pick_folder_hint">Tap to select a local folder</string>
     <string name="explorer_no_webdav">WebDAV not configured</string>
     <string name="explorer_config_webdav_hint">Tap to configure WebDAV server</string>
+    <string name="btn_open_user_guide">View HTML Guide</string>
+    <string name="cmd_user_guide">Open HTML User Guide</string>
+    <string name="about_btn_feedback">Report Bug / Suggest Feature</string>
+    <string name="feedback_title">Report Bug / Suggest Feature</string>
+    <string name="feedback_privacy_notice">This app does not automatically collect or transmit any device information.\n\nYou can open the GitHub Issues page directly or optionally copy minimal app version info to your clipboard.</string>
+    <string name="feedback_btn_open_issues">Open GitHub Issues</string>
+    <string name="feedback_btn_copy_version">Copy App Version</string>
+    <string name="toast_version_copied">App version info copied to clipboard.</string>
+    <string name="hint_wp_url">https://example.com</string>
+    <string name="hint_wp_user">WordPress Username</string>
+    <string name="hint_wp_app_pass">Application Password (not regular login password)</string>
+    <string name="hint_gh_repo">username/repo-name (e.g. username/my-notes)</string>
+    <string name="hint_gh_branch">main</string>
+    <string name="hint_gh_token">Personal Access Token (ghp_...)</string>
+    <string name="caption_gh_token_guide">Path: GitHub Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic), check only repo scope (stored locally on device). Tap to open token page.</string>
+    <string name="hint_gh_posts_dir">Posts folder (default: _posts)</string>
+    <string name="caption_gh_posts_dir">_posts: For Jekyll/GitHub Pages blogs (use notes or leave blank for general notes)</string>
+    <string name="hint_gh_images_dir">Images folder (default: assets/images)</string>
+    <string name="caption_gh_images_dir">Folder for auto-uploading local images in Markdown</string>
+    <string name="hint_notion_token">Integration Token (ntn_... or secret_...)</string>
+    <string name="hint_notion_page_id">32-character Page ID at the end of parent page URL</string>
+    <string name="caption_notion_guide">Create an integration at notion.so/my-integrations, then connect it via ••• &gt; Connections at the top right of your target page.</string>
+    <string name="publish_btn_account_wp">Account Settings</string>
+    <string name="publish_btn_account_token">Account / Token Settings</string>
+    <string name="publish_btn_test_wp">Test WP Connection</string>
+    <string name="publish_btn_test_github">Test GitHub Connection</string>
+    <string name="publish_btn_test_notion">Test Notion Connection</string>
+    <string name="publish_testing_wp">Testing WordPress connection...</string>
+    <string name="publish_testing_github">Testing GitHub token and repository...</string>
+    <string name="publish_testing_notion">Testing Notion token and page access...</string>
+    <string name="btn_open_guide_text_tab">Open as Text Tab</string>
+    <string name="cmd_md_preview">Markdown Preview</string>
+    <string name="theme_console_chrome">Console Chrome (Y2K)</string>
 </resources>

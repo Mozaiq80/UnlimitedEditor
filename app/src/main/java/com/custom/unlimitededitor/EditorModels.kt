@@ -87,6 +87,20 @@ enum class EditorTheme(
         Color.parseColor("#CCCCCC"),
         Color.parseColor("#000000"),
         true
+    ),
+    CONSOLE_CHROME(
+        "콘솔 크롬",
+        R.string.theme_console_chrome,
+        Color.parseColor("#DEDEDE"),
+        Color.parseColor("#21242E"),
+        Color.parseColor("#7A8ABA"),
+        Color.parseColor("#3D4F97"),
+        Color.parseColor("#9FBEE7"),
+        Color.parseColor("#21242E"),
+        Color.parseColor("#C0D5E6"),
+        Color.parseColor("#ACACE7"),
+        Color.parseColor("#F68D1F"),
+        false
     )
 }
 

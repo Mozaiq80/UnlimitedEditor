@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.6.3
+# TextEdit (T.E. / UnlimitedEditor) v1.6.4
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.6.2)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.6.4)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.6.4** | • 확장자별 `Ctrl+Shift+P` 미리보기 분기 개선 (`.md` 마크다운 렌더링 / `.txt` 일반 텍스트 원문 / `.json` 및 코드 파일 고정폭 코드 블록)<br>• 내장 사용 가이드(`시작하기.txt` 및 HTML 사용 설명서 뷰) 개편과 도구 메뉴 · `Ctrl+K` 명령 팔레트 · `F1` 도움말 재오픈 지원<br>• Y2K 테마 구문 강조 및 사용 가이드 텍스트 가시성(전경/배경 대비) 개선<br>• 앱 정보 다이얼로그 내 데이터 무수집 투명형 GitHub Issues 버그 제보/기능 제안 연결 및 선택형 앱 버전 복사 기능 추가 |
 | **v1.6.2** | • 앱 정보 및 설정 다이얼로그 내 현재 버전 번호(`BuildConfig.VERSION_NAME` / `VERSION_CODE`) 표시 추가<br>• `Ctrl+T` 테마 순환 고정 및 `Ctrl+Shift+C` 블록 선택 시 복사 충돌 해결·다중 줄 체크박스 일괄 토글 지원<br>• `Ctrl+Shift+K` 코드 블록 단축키 우선순위 정비 및 전체 핵심 기능 JUnit 통합 검증 스위트 추가 |
 | **v1.6.1** | • 한글 IME 조합 직후 `*` 등 특수기호 입력 시 앞 한글이 사라지던 버그 수정 및 회귀 테스트 추가<br>• `Ctrl + Shift + P` 마크다운 미리보기 다이얼로그에서 `Enter`만으로 즉시 닫히고 에디터로 포커스 복귀하도록 개선 |
 | **v1.6.0** | • 편집기 내 마크다운 인라인 구문 강조 및 자동 쌍 기호 간섭을 제거하여 한글·특수기호 입력 무결성 및 안정성 100% 확보<br>• 마크다운 미리보기(`Ctrl+Shift+P`) 기능 및 단축키 우선 처리 유지 |
@@ -91,5 +92,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.6.2-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.6.2-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.6.4-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.6.4-release.apk`

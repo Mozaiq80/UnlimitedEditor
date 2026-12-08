@@ -47,6 +47,7 @@ object SyntaxHighlighter {
             "sh", "bash", "zsh", "ps1", "psm1", "bat", "cmd" -> Lang.SHELL_PS
             "lua" -> Lang.LUA
             "md", "markdown" -> Lang.MARKDOWN
+            "txt", "" -> Lang.PLAIN
             else -> {
                 val trimmed = firstNonEmptyLine.trim()
                 when {
@@ -78,6 +79,14 @@ object SyntaxHighlighter {
                 Color.parseColor("#222222"),
                 Color.parseColor("#111111"),
                 Color.parseColor("#000000")
+            )
+            EditorTheme.CONSOLE_CHROME -> intArrayOf(
+                Color.parseColor("#003399"), // keyword (deep cobalt blue)
+                Color.parseColor("#0F5A2A"), // string (deep forest green)
+                Color.parseColor("#475569"), // comment (dark slate)
+                Color.parseColor("#9A3412"), // number (deep rust orange)
+                Color.parseColor("#6B21A8"), // type/tag (deep purple)
+                Color.parseColor("#B91C1C")  // markdown header (console deep red)
             )
             else -> intArrayOf(
                 Color.parseColor("#0369A1"), // keyword (deep blue)

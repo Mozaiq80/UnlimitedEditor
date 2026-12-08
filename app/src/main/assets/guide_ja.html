@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextEdit ユーザーガイド</title>
+</head>
+<body>
+<h1>TextEdit v{{VERSION}} ユーザーガイド</h1>
+<p>大容量テキストや Markdown を高速に編集し、クラウド・NAS・各プラットフォームへ直接公開できる純粋な Android エディタです。</p>
+
+<h2>1. 実践ガイド (6つの主要機能)</h2>
+<ol>
+  <li><strong>DeX＆ショートカット:</strong> <kbd>F1</kbd>（一覧）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（コマンドパレット）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（サイドバー）、<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd>（拡大縮小）を活用できます。</li>
+  <li><strong>SAF クラウド直接保存:</strong> Google Drive、OneDrive、NAS のファイルを直接開き、<kbd>Ctrl</kbd>+<kbd>S</kbd> で上書き保存できます。</li>
+  <li><strong>NAS WebDAV エクスプローラー:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> でリモートファイルを開き、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> でアップロードします。</li>
+  <li><strong>正規表現置換・行フィルタ:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> で検索・置換、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> で一致行を新規タブに抽出します。</li>
+  <li><strong>左右 Diff 比較＆文字コード切替:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd> で差分比較・マージ、<kbd>Ctrl</kbd>+<kbd>E</kbd> で UTF-8/EUC-KR 等を切り替えます。</li>
+  <li><strong>Markdown・外部公開・バグ報告:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> でプレビュー、<kbd>Ctrl</kbd>+<kbd>P</kbd> で公開。バグ報告は<strong>ツール &gt; アプリ情報</strong>から行えます。</li>
+</ol>
+
+<hr>
+
+<h2>2. キーボードショートカット</h2>
+<table>
+  <thead><tr><th>ショートカット</th><th>動作</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>コマンドパレットを開く</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新規タブ / ファイルを開く / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>検索 / 置換</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行フィルタ</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>サイドバー切替</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / コードプレビュー</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部公開 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>ショートカット一覧</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>3. 外部公開 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 設定ガイド</h2>
+<h3>1. WordPress</h3>
+<ol>
+  <li>WordPress 管理画面の <strong>ユーザー &gt; プロフィール</strong> を開きます。</li>
+  <li>下部の <strong>アプリケーションパスワード</strong> で新しいパスワードを作成し、設定に入力します。</li>
+</ol>
+<h3>2. GitHub</h3>
+<ol>
+  <li>リポジトリを <code>ユーザー名/リポジトリ名</code> 形式で入力します。</li>
+  <li><strong>Personal access tokens (classic)</strong> で <code>repo</code> 権限のみを選択してトークンを発行します。</li>
+  <li>ブログ用は <code>_posts</code>、一般メモは <code>notes</code> または空欄にします。</li>
+</ol>
+<h3>3. Notion</h3>
+<ol>
+  <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> でインテグレーションを作成し、トークンをコピーします。</li>
+  <li>対象親ページの右上 <code>••• &gt; Connections</code> からインテグレーションを接続します。</li>
+  <li>URL 末尾の <strong>32桁の Page ID</strong> をコピーして入力します。</li>
+</ol>
+</body>
+</html>

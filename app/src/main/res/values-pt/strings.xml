@@ -138,10 +138,13 @@
     <string name="tab_new_btn"> + Nova aba </string>
     <string name="tab_welcome_title">Boas-vindas.txt</string>
     <string name="tab_shared_title">Compartilhado.txt</string>
-    <string name="welcome_line_1">Bem-vindo ao TextEdit v1.3.2! Configure todas as opções em [Configurações (Ctrl+,)] no topo.</string>
-    <string name="welcome_line_2">· Novidades (v1.3.0): Bloqueio biométrico/PIN, listas inteligentes e atalhos Markdown (Ctrl+Shift+C/K/P, Ctrl+1/2/3), visualização WebView</string>
-    <string name="welcome_line_3">· Recursos principais: Renderização Canvas O(1), localizar/substituir Regex (Ctrl+F), filtro de linhas (Ctrl+Shift+F), Diff (Ctrl+D)</string>
-    <string name="welcome_line_4">· Sincronização/Publicação: WebDAV (Ctrl+Shift+O), WordPress/GitHub/Notion/HTML (Ctrl+P), suporte a 7 idiomas</string>
+    <string name="welcome_line_1">Bem-vindo ao TextEdit v%s! Abra [Ferramentas &gt; Manual HTML] ou pressione F1 a qualquer momento.</string>
+    <string name="welcome_line_2">1. Atalhos e DeX: F1 (Atalhos), Ctrl+K (Paleta), Ctrl+B (Barra lateral), Ctrl++/-/0 (Zoom)</string>
+    <string name="welcome_line_3">2. Salvamento direto SAF: Abra arquivos do Google Drive, OneDrive ou NAS e sobrescreva com Ctrl+S</string>
+    <string name="welcome_line_4">3. Explorador WebDAV NAS: Abra arquivos remotos (Ctrl+Shift+O) e envie alterações (Ctrl+Shift+U)</string>
+    <string name="welcome_line_5">4. Regex e filtro de linhas: Localizar/substituir Regex (Ctrl+F/H) e extrair linhas (Ctrl+Shift+F)</string>
+    <string name="welcome_line_6">5. Diff e codificação: Comparar/mesclar abas (Ctrl+D) e alternar UTF-8/EUC-KR (Ctrl+E)</string>
+    <string name="welcome_line_7">6. Markdown, publicação e feedback: Pré-visualizar (Ctrl+Shift+P), publicar (Ctrl+P), relatar em Sobre</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Claro suave</string>
@@ -253,7 +256,7 @@
     <string name="menu_tools_toggle_checkbox">Alternar caixa de seleção (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Visualização de Markdown (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Visualização de Markdown</string>
-    <string name="menu_tools_user_guide">Guia do usuário</string>
+    <string name="menu_tools_user_guide">Manual HTML</string>
     <string name="settings_auto_pair">Fechamento automático de colchetes e aspas</string>
     <string name="settings_auto_pair_desc">Fechar automaticamente [], (), {}, “”, ’ e ``</string>
     <string name="quick_scrap">📌 Recorte</string>
@@ -304,4 +307,37 @@
     <string name="explorer_pick_folder_hint">Toque para selecionar pasta</string>
     <string name="explorer_no_webdav">WebDAV não configurado</string>
     <string name="explorer_config_webdav_hint">Toque para configurar WebDAV</string>
+    <string name="btn_open_user_guide">Ver manual HTML</string>
+    <string name="cmd_user_guide">Abrir manual do usuário HTML</string>
+    <string name="about_btn_feedback">Relatar erro / Sugerir recurso</string>
+    <string name="feedback_title">Relatar erro / Sugerir recurso</string>
+    <string name="feedback_privacy_notice">Este aplicativo não coleta nem transmite automaticamente nenhuma informação do dispositivo.\n\nVocê pode abrir diretamente a página do GitHub Issues ou copiar opcionalmente as informações mínimas da versão para a área de transferência.</string>
+    <string name="feedback_btn_open_issues">Abrir GitHub Issues</string>
+    <string name="feedback_btn_copy_version">Copiar versão do app</string>
+    <string name="toast_version_copied">Informações da versão copiadas para a área de transferência.</string>
+    <string name="hint_wp_url">https://example.com</string>
+    <string name="hint_wp_user">Usuário do WordPress</string>
+    <string name="hint_wp_app_pass">Senha de aplicativo (não a senha normal)</string>
+    <string name="hint_gh_repo">usuario/repositorio (ex: username/my-notes)</string>
+    <string name="hint_gh_branch">main</string>
+    <string name="hint_gh_token">Personal Access Token (ghp_...)</string>
+    <string name="caption_gh_token_guide">Caminho: GitHub Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic), marque apenas repo (salvo localmente). Toque para abrir.</string>
+    <string name="hint_gh_posts_dir">Pasta de posts (padrão: _posts)</string>
+    <string name="caption_gh_posts_dir">_posts: Para blogs Jekyll/GitHub Pages (use notes ou deixe vazio para notas comuns)</string>
+    <string name="hint_gh_images_dir">Pasta de imagens (padrão: assets/images)</string>
+    <string name="caption_gh_images_dir">Pasta para upload automático de imagens locais no Markdown</string>
+    <string name="hint_notion_token">Integration Token (ntn_... ou secret_...)</string>
+    <string name="hint_notion_page_id">ID de página de 32 caracteres no final da URL</string>
+    <string name="caption_notion_guide">Crie uma integração em notion.so/my-integrations e conecte-a em ••• &gt; Connections no topo direito da página.</string>
+    <string name="publish_btn_account_wp">Configurações da conta</string>
+    <string name="publish_btn_account_token">Configurações de conta/token</string>
+    <string name="publish_btn_test_wp">Testar conexão WP</string>
+    <string name="publish_btn_test_github">Testar conexão GitHub</string>
+    <string name="publish_btn_test_notion">Testar conexão Notion</string>
+    <string name="publish_testing_wp">Testando conexão do WordPress...</string>
+    <string name="publish_testing_github">Testando token e repositório do GitHub...</string>
+    <string name="publish_testing_notion">Testando token e página do Notion...</string>
+    <string name="btn_open_guide_text_tab">Abrir como aba de texto</string>
+    <string name="cmd_md_preview">Pré-visualização de Markdown</string>
+    <string name="theme_console_chrome">Cromo Console (Y2K)</string>
 </resources>

@@ -138,10 +138,13 @@
     <string name="tab_new_btn"> + 新建标签 </string>
     <string name="tab_welcome_title">欢迎.txt</string>
     <string name="tab_shared_title">已分享.txt</string>
-    <string name="welcome_line_1">欢迎使用 TextEdit v1.3.2！请在顶部的 [设置 (Ctrl+,)] 中配置所有选项。</string>
-    <string name="welcome_line_2">· v1.3.0 新功能：生物识别/PIN 应用锁、Markdown 智能列表与快捷键 (Ctrl+Shift+C/K/P, Ctrl+1/2/3)、WebView 预览</string>
-    <string name="welcome_line_3">· 核心功能：O(1) 大文件 Canvas 渲染、正则查找替换 (Ctrl+F)、行过滤 (Ctrl+Shift+F)、并排 Diff 对比 (Ctrl+D)</string>
-    <string name="welcome_line_4">· 同步与发布：WebDAV 浏览器 (Ctrl+Shift+O)、WordPress/GitHub/Notion/HTML (Ctrl+P)、支持 7 种语言</string>
+    <string name="welcome_line_1">欢迎使用 TextEdit v%s！随时可通过 [工具 &gt; HTML 使用手册] 或按 F1 查看完整指南。</string>
+    <string name="welcome_line_2">1. DeX 与快捷键：F1（快捷键）、Ctrl+K（命令面板）、Ctrl+B（侧边栏）、Ctrl++/-/0（字体缩放）</string>
+    <string name="welcome_line_3">2. SAF 云端直连保存：通过 SAF 打开 Google Drive、OneDrive 或 NAS 文件并用 Ctrl+S 直接覆盖保存</string>
+    <string name="welcome_line_4">3. NAS WebDAV 浏览器：打开远程文件 (Ctrl+Shift+O) 并直接上传 (Ctrl+Shift+U)</string>
+    <string name="welcome_line_5">4. 正则替换与行过滤：正则查找替换 (Ctrl+F/H) 及提取匹配行到新标签页 (Ctrl+Shift+F)</string>
+    <string name="welcome_line_6">5. 左右 Diff 对比与编码：并排对比合并 (Ctrl+D) 及切换 UTF-8/EUC-KR (Ctrl+E)</string>
+    <string name="welcome_line_7">6. Markdown、发布与反馈：预览 (Ctrl+Shift+P)、发布到 WP/GitHub/Notion (Ctrl+P)、工具 &gt; 关于反馈</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新浅色</string>
@@ -253,7 +256,7 @@
     <string name="menu_tools_toggle_checkbox">切换复选框 (Ctrl+Shift+C)</string>
     <string name="menu_tools_md_preview">Markdown 预览 (Ctrl+Shift+P)</string>
     <string name="md_preview_title">Markdown 预览</string>
-    <string name="menu_tools_user_guide">使用指南</string>
+    <string name="menu_tools_user_guide">HTML 使用手册</string>
     <string name="settings_auto_pair">自动补全括号与引号</string>
     <string name="settings_auto_pair_desc">输入 [], (), {}, “”, ’, `` 时自动补全右侧符号</string>
     <string name="quick_scrap">📌 剪藏</string>
@@ -304,4 +307,37 @@
     <string name="explorer_pick_folder_hint">点击选择本地文件夹</string>
     <string name="explorer_no_webdav">未配置 WebDAV</string>
     <string name="explorer_config_webdav_hint">点击配置 WebDAV 服务器</string>
+    <string name="btn_open_user_guide">查看 HTML 手册</string>
+    <string name="cmd_user_guide">打开 HTML 使用手册</string>
+    <string name="about_btn_feedback">报告错误 / 功能建议</string>
+    <string name="feedback_title">报告错误 / 功能建议</string>
+    <string name="feedback_privacy_notice">本应用不会自动收集或传输任何设备信息。\n\n您可以直接打开 GitHub Issues 页面，或根据需要仅将最基本的应用版本信息复制到剪贴板。</string>
+    <string name="feedback_btn_open_issues">打开 GitHub Issues</string>
+    <string name="feedback_btn_copy_version">复制应用版本</string>
+    <string name="toast_version_copied">应用版本信息已复制到剪贴板。</string>
+    <string name="hint_wp_url">https://example.com</string>
+    <string name="hint_wp_user">WordPress 登录用户名</string>
+    <string name="hint_wp_app_pass">应用程序密码（非普通登录密码）</string>
+    <string name="hint_gh_repo">用户名/仓库名（例如 username/my-notes）</string>
+    <string name="hint_gh_branch">main</string>
+    <string name="hint_gh_token">Personal Access Token (ghp_...)</string>
+    <string name="caption_gh_token_guide">路径：GitHub Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic)，仅勾选 repo 权限（仅保存在本地）。点击打开</string>
+    <string name="hint_gh_posts_dir">文章保存目录（默认：_posts）</string>
+    <string name="caption_gh_posts_dir">_posts：用于 Jekyll/GitHub Pages 博客（普通笔记可改为 notes 或留空）</string>
+    <string name="hint_gh_images_dir">图片保存目录（默认：assets/images）</string>
+    <string name="caption_gh_images_dir">自动上传 Markdown 中本地附件图片的目录</string>
+    <string name="hint_notion_token">Integration Token (ntn_... 或 secret_...)</string>
+    <string name="hint_notion_page_id">父页面 URL 末尾的 32 位 ID</string>
+    <string name="caption_notion_guide">在 notion.so/my-integrations 创建集成后，请务必在目标页面右上角 ••• &gt; Connections 中关联该集成。</string>
+    <string name="publish_btn_account_wp">账号设置</string>
+    <string name="publish_btn_account_token">账号/令牌设置</string>
+    <string name="publish_btn_test_wp">测试 WP 连接</string>
+    <string name="publish_btn_test_github">测试 GitHub 连接</string>
+    <string name="publish_btn_test_notion">测试 Notion 连接</string>
+    <string name="publish_testing_wp">正在测试 WordPress 连接...</string>
+    <string name="publish_testing_github">正在测试 GitHub 令牌和仓库...</string>
+    <string name="publish_testing_notion">正在测试 Notion 令牌和页面权限...</string>
+    <string name="btn_open_guide_text_tab">作为文本标签页打开</string>
+    <string name="cmd_md_preview">Markdown 预览</string>
+    <string name="theme_console_chrome">主机镀铬 (Y2K)</string>
 </resources>

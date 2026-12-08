@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextEdit User Guide</title>
+</head>
+<body>
+<h1>TextEdit v{{VERSION}} User Guide</h1>
+<p>A pure Android editor built for fast editing of massive text and Markdown files, with direct cloud, NAS, and publishing support.</p>
+
+<h2>1. Practical Guide (6 Core Workflows)</h2>
+<ol>
+  <li><strong>DeX &amp; Keyboard Shortcuts:</strong> Work at desktop speed with <kbd>F1</kbd> (Shortcuts), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Command Palette), <kbd>Ctrl</kbd>+<kbd>B</kbd> (Sidebar), and <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> (Zoom).</li>
+  <li><strong>Direct SAF Cloud Save:</strong> Open files directly from Google Drive, OneDrive, or NAS via SAF and overwrite the original with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
+  <li><strong>NAS WebDAV Explorer:</strong> Browse and open remote WebDAV files with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> and upload changes with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
+  <li><strong>Regex Replace &amp; Line Filter:</strong> Run regex find/replace (<kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>) and extract matching lines to a new tab (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</li>
+  <li><strong>Side-by-Side Diff &amp; Encoding:</strong> Compare and merge two tabs (<kbd>Ctrl</kbd>+<kbd>D</kbd>) and switch encodings like UTF-8/EUC-KR (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
+  <li><strong>Markdown, Publishing &amp; Feedback:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publish to WordPress/GitHub/Notion with <kbd>Ctrl</kbd>+<kbd>P</kbd>, and send feedback via <strong>Tools &gt; About</strong>.</li>
+</ol>
+
+<hr>
+
+<h2>2. Keyboard Shortcuts</h2>
+<table>
+  <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Open Command Palette</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>New Tab / Open File / Save</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace (Regex supported)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Line Filter (Extract to new tab)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Switch Character Encoding</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>Toggle File Explorer Sidebar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code Preview</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom In / Zoom Out / Reset Font Size</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Shortcut Help</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>3. External Publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>) Setup Guide</h2>
+
+<h3>1. WordPress</h3>
+<ol>
+  <li>Go to your WordPress Admin (<code>/wp-admin</code>) &gt; <strong>Users &gt; Profile</strong>.</li>
+  <li>Scroll down to <strong>Application Passwords</strong>, enter a name (e.g., <code>TextEdit</code>), and click <strong>Add New Application Password</strong>.</li>
+  <li>Copy the generated password and enter it in TextEdit's <strong>Account Settings &gt; Password</strong> field (do not use your regular login password).</li>
+</ol>
+
+<h3>2. GitHub (Jekyll / Hugo / Notes)</h3>
+<ol>
+  <li>Create a repository on GitHub and enter it as <code>username/repo-name</code>.</li>
+  <li>Go to <strong>GitHub Settings &gt; Developer settings &gt; Personal access tokens &gt; Tokens (classic)</strong>, check only the <code>repo</code> scope, and generate a token (<code>ghp_...</code>).</li>
+  <li><strong>Posts Directory:</strong> Keep <code>_posts</code> for Jekyll/GitHub Pages blogs, or change to <code>notes</code> / leave blank for general Markdown notes.</li>
+  <li><strong>Images Directory:</strong> Keep <code>assets/images</code> to automatically upload local images referenced in your Markdown.</li>
+</ol>
+
+<h3>3. Notion</h3>
+<ol>
+  <li>Create an integration at <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the token (<code>ntn_...</code> or <code>secret_...</code>).</li>
+  <li>Open your target parent page in Notion, click <code>••• &gt; Connections</code> at the top right, and connect your integration.</li>
+  <li>Copy the <strong>32-character Page ID</strong> from the end of the page URL and paste it into TextEdit.</li>
+</ol>
+</body>
+</html>

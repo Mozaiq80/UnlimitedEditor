@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Guía de TextEdit</title>
+</head>
+<body>
+<h1>Guía de TextEdit v{{VERSION}}</h1>
+<p>Un editor Android puro para editar rápidamente archivos de texto masivos y Markdown, con soporte en la nube, NAS y publicación directa.</p>
+
+<h2>1. Guía práctica (6 funciones clave)</h2>
+<ol>
+  <li><strong>Atajos y DeX:</strong> Usa <kbd>F1</kbd> (Atajos), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Paleta), <kbd>Ctrl</kbd>+<kbd>B</kbd> (Barra lateral) y <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> (Zoom).</li>
+  <li><strong>Guardado directo SAF:</strong> Abre archivos de Google Drive, OneDrive o NAS y sobrescribe con <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
+  <li><strong>Explorador WebDAV NAS:</strong> Abre archivos remotos con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> y súbelos con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
+  <li><strong>Regex y filtro de líneas:</strong> Busca/reemplaza con <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> y extrae líneas con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.</li>
+  <li><strong>Diff e incodificación:</strong> Compara/fusiona con <kbd>Ctrl</kbd>+<kbd>D</kbd> y cambia codificación con <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
+  <li><strong>Markdown, publicación y comentarios:</strong> Vista previa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publica con <kbd>Ctrl</kbd>+<kbd>P</kbd> y reporta errores en <strong>Herramientas &gt; Acerca de</strong>.</li>
+</ol>
+
+<hr>
+
+<h2>2. Atajos de teclado</h2>
+<table>
+  <thead><tr><th>Atajo</th><th>Acción</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Abrir paleta de comandos</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>Nueva pestaña / Abrir / Guardar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Buscar / Reemplazar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Filtro de líneas</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff y fusionar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>Alternar barra lateral</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Vista previa Markdown/Código</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>Ayuda de atajos</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>3. Guía de publicación externa (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<h3>1. WordPress</h3>
+<ol>
+  <li>Ve a <strong>Usuarios &gt; Perfil</strong> en tu panel de WordPress.</li>
+  <li>En <strong>Contraseñas de aplicación</strong>, crea una nueva para <code>TextEdit</code> y cópiala en la configuración de cuenta.</li>
+</ol>
+<h3>2. GitHub</h3>
+<ol>
+  <li>Ingresa el repositorio como <code>usuario/repositorio</code>.</li>
+  <li>Genera un <strong>Personal access token (classic)</strong> con el permiso <code>repo</code>.</li>
+  <li>Usa <code>_posts</code> para blogs Jekyll/GitHub Pages o <code>notes</code> / vacío para notas generales.</li>
+</ol>
+<h3>3. Notion</h3>
+<ol>
+  <li>Crea una integración en <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> y copia el token.</li>
+  <li>En la página superior de Notion, abre <code>••• &gt; Connections</code> y conecta tu integración.</li>
+  <li>Copia el <strong>Page ID de 32 caracteres</strong> al final de la URL.</li>
+</ol>
+</body>
+</html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextEdit 使用指南</title>
+</head>
+<body>
+<h1>TextEdit v{{VERSION}} 使用指南</h1>
+<p>專為超大型文字與 Markdown 快速編輯打造的純正 Android 編輯器，支援雲端、NAS 及多平台直接發佈。</p>
+
+<h2>1. 實用功能指南 (6 大核心)</h2>
+<ol>
+  <li><strong>DeX 與快捷鍵：</strong>使用 <kbd>F1</kbd>（快捷鍵）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（側邊欄）與 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd>（縮放）。</li>
+  <li><strong>SAF 雲端直連儲存：</strong>直接開啟 Google Drive、OneDrive 或 NAS 檔案，並用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 覆蓋儲存原檔。</li>
+  <li><strong>NAS WebDAV 檔案總管：</strong>透過 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 開啟遠端檔案，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 上傳。</li>
+  <li><strong>正則取代與行過濾：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正則尋找取代，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 擷取符合行至新分頁。</li>
+  <li><strong>左右 Diff 比較與編碼切換：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 並排比較合併，<kbd>Ctrl</kbd>+<kbd>E</kbd> 切換 UTF-8/EUC-KR 等編碼。</li>
+  <li><strong>Markdown、發佈與回饋：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 預覽，<kbd>Ctrl</kbd>+<kbd>P</kbd> 發佈，可於<strong>工具 &gt; 關於</strong>回報錯誤。</li>
+</ol>
+
+<hr>
+
+<h2>2. 快捷鍵速查表</h2>
+<table>
+  <thead><tr><th>快捷鍵</th><th>功能</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>開啟命令面板</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新增 / 開啟 / 儲存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>尋找 / 取代</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行過濾</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較與合併</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>切換側邊欄</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 程式碼預覽</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部發佈 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>快捷鍵說明</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>3. 外部發佈 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 設定指南</h2>
+<h3>1. WordPress</h3>
+<ol>
+  <li>前往 WordPress 後台 <strong>使用者 &gt; 個人資料</strong>。</li>
+  <li>在頁面底部的<strong>應用程式密碼</strong>中建立新密碼並填入設定（請勿使用登入密碼）。</li>
+</ol>
+<h3>2. GitHub</h3>
+<ol>
+  <li>依 <code>使用者名稱/儲存庫名稱</code> 格式填寫。</li>
+  <li>於 <strong>Personal access tokens (classic)</strong> 僅勾選 <code>repo</code> 權限產生權杖。</li>
+  <li>部落格文章維持 <code>_posts</code>，一般筆記可改為 <code>notes</code> 或留空。</li>
+</ol>
+<h3>3. Notion</h3>
+<ol>
+  <li>於 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> 建立整合並複製權杖。</li>
+  <li>在目標父頁面右上角 <code>••• &gt; Connections</code> 中連結該整合。</li>
+  <li>複製頁面 URL 末尾的 <strong>32 位 Page ID</strong> 並填入。</li>
+</ol>
+</body>
+</html>

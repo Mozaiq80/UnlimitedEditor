@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TextEdit 使用指南</title>
+</head>
+<body>
+<h1>TextEdit v{{VERSION}} 使用指南</h1>
+<p>专为超大型文本和 Markdown 快速编辑打造的纯正 Android 编辑器，支持云端、NAS 及多平台直接发布。</p>
+
+<h2>1. 实用功能指南 (6 大核心)</h2>
+<ol>
+  <li><strong>DeX 与快捷键：</strong>使用 <kbd>F1</kbd>（快捷键）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（侧边栏）和 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd>（缩放）。</li>
+  <li><strong>SAF 云端直连保存：</strong>直接打开 Google Drive、OneDrive 或 NAS 文件，并用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 覆盖保存原文件。</li>
+  <li><strong>NAS WebDAV 资源管理器：</strong>通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 打开远程文件，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 上传。</li>
+  <li><strong>正则替换与行过滤：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正则查找替换，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 提取匹配行到新标签页。</li>
+  <li><strong>左右 Diff 对比与编码切换：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 并排对比合并，<kbd>Ctrl</kbd>+<kbd>E</kbd> 切换 UTF-8/EUC-KR 等编码。</li>
+  <li><strong>Markdown、发布与反馈：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 发布，可在<strong>工具 &gt; 关于</strong>提交错误报告。</li>
+</ol>
+
+<hr>
+
+<h2>2. 快捷键速查表</h2>
+<table>
+  <thead><tr><th>快捷键</th><th>功能</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>打开命令面板</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新建 / 打开 / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>查找 / 替换</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行过滤</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 对比与合并</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>切换侧边栏</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 代码预览</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部发布 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>F1</kbd></td><td>快捷键帮助</td></tr>
+  </tbody>
+</table>
+
+<hr>
+
+<h2>3. 外部发布 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 配置指南</h2>
+<h3>1. WordPress</h3>
+<ol>
+  <li>进入 WordPress 后台 <strong>用户 &gt; 个人资料</strong>。</li>
+  <li>在页面底部的<strong>应用程序密码</strong>中创建新密码并填入应用设置（请勿使用登录密码）。</li>
+</ol>
+<h3>2. GitHub</h3>
+<ol>
+  <li>按 <code>用户名/仓库名</code> 格式填写仓库。</li>
+  <li>在 <strong>Personal access tokens (classic)</strong> 中仅勾选 <code>repo</code> 权限生成令牌。</li>
+  <li>博客文章保持 <code>_posts</code>，普通笔记可改为 <code>notes</code> 或留空。</li>
+</ol>
+<h3>3. Notion</h3>
+<ol>
+  <li>在 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> 创建集成并复制令牌。</li>
+  <li>在目标父页面右上角 <code>••• &gt; Connections</code> 中关联该集成。</li>
+  <li>复制页面 URL 末尾的 <strong>32 位 Page ID</strong> 并填入。</li>
+</ol>
+</body>
+</html>

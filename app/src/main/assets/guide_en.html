@@ -27,6 +27,8 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Open Command Palette</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>New Tab / Open File / Save</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Reload from Disk</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Recent Files</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace (Regex supported)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Line Filter (Extract to new tab)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge</td></tr>
@@ -63,6 +65,24 @@
   <li>Create an integration at <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the token (<code>ntn_...</code> or <code>secret_...</code>).</li>
   <li>Open your target parent page in Notion, click <code>••• &gt; Connections</code> at the top right, and connect your integration.</li>
   <li>Copy the <strong>32-character Page ID</strong> from the end of the page URL, then enter both your copied <strong>Integration Token (<code>ntn_...</code> or <code>secret_...</code>)</strong> and the <strong>32-character Page ID</strong> in TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+</ol>
+
+<hr>
+
+<h2>4. Frequently Asked Questions (FAQ)</h2>
+<ol>
+  <li><strong>Q. How do I open Google Drive / OneDrive files and save directly with <code>Ctrl+S</code>?</strong><br>
+  A. Press <kbd>Ctrl</kbd>+<kbd>O</kbd>, tap the top-left <code>≡</code> menu in the file picker, and choose Google Drive or OneDrive. Because the file opens with SAF write permission, <kbd>Ctrl</kbd>+<kbd>S</kbd> overwrites the cloud original directly.</li>
+  <li><strong>Q. Why do <code>Ctrl+Shift</code> shortcuts fail while typing Korean on Samsung DeX?</strong><br>
+  A. During Hangul IME composition, the IME can intercept <kbd>Ctrl</kbd>+<kbd>Shift</kbd> combinations. Press <kbd>Shift</kbd>+<kbd>Space</kbd> to switch to English mode briefly, then trigger the shortcut.</li>
+  <li><strong>Q. Will I lose unsaved edits if I close the app without saving?</strong><br>
+  A. No. Open tabs, unsaved drafts (up to 512KB), and cursor positions are automatically saved on exit/background and restored on next launch. Larger files preserve URI and cursor metadata and reload from source.</li>
+  <li><strong>Q. How do I fix garbled Korean/legacy Windows text (<code>EUC-KR</code> / <code>MS949</code>)?</strong><br>
+  A. Press <kbd>Ctrl</kbd>+<kbd>E</kbd> (or tap the encoding label on the bottom status bar), choose <code>EUC-KR</code> or <code>MS949</code>, and select <strong>Reopen with this encoding</strong>.</li>
+  <li><strong>Q. Why does <code>Ctrl+Shift+P</code> preview render differently for <code>.txt</code>, <code>.md</code>, and <code>.json</code>?</strong><br>
+  A. Preview adapts to the file extension: <code>.md</code> renders full Markdown headings, tables, and code blocks, while <code>.json</code> and <code>.txt</code> render clean, readable preformatted/code previews.</li>
+  <li><strong>Q. Is any of my text or data sent to external servers?</strong><br>
+  A. No. TextEdit is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
 </ol>
 </body>
 </html>

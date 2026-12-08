@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.6.4
+# TextEdit (T.E. / UnlimitedEditor) v1.7.0
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.6.4)
+## Version History (v1.0.0 ~ v1.7.0)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.7.0** | • **Remote Document Import / Pull:** Browse and download files from configured GitHub repositories and Notion pages into new tabs (`File → Import from GitHub / Notion...`)<br>• **Remote GitHub Path Tracking & Overwrite Prevention:** Append `-HHmmss` suffix to prevent filename collisions on new posts, update original remote paths when re-publishing imported GitHub documents, and refine per-platform publish status radio buttons<br>• **Auto-Pair Settings Sync & Restoration:** Sync the Auto-Pair toggle in Settings (`Ctrl+,`) with `LargeTextEditorView`, restore bracket/quote auto-closing for Markdown and code languages, and protect Hangul IME composition<br>• **Editor, Navigation & Shortcut Polish:** Auto-create a new tab with matching extension when selecting a language (`PLAIN` button) with 0 open tabs, relax minimum font size floor (`14px`), sync sidebar bookmark shortcuts (`F2`/`Ctrl+F2`), add `Ctrl+B` to `F1` shortcut help, and verify line filtering & line cleanup tools |
 | **v1.6.4** | • Extension-aware `Ctrl+Shift+P` preview (Markdown rendering for `.md`, plain text for `.txt`, monospace code block for `.json` and code files)<br>• Revamped built-in user guide (`시작하기.txt` & HTML User Guide WebView) with reopen support from Tools menu, `Ctrl+K` Command Palette, and `F1` Shortcut Help<br>• Improved Y2K theme syntax highlighting and user guide text contrast/readability<br>• Added privacy-safe GitHub Issues bug report / feature request dialog in About, with optional app version copy |
 | **v1.6.2** | • Added current version display (`BuildConfig.VERSION_NAME` / `VERSION_CODE`) in About and Settings dialogs<br>• Fixed `Ctrl+T` for theme cycling, resolved `Ctrl+Shift+C` copy conflict, and added multi-line checkbox batch toggle<br>• Refined `Ctrl+Shift+K` code block shortcut priority and added full core-feature JUnit integration verification suite |
 | **v1.6.1** | • Fixed Korean IME bug where preceding Hangul disappeared when typing symbols like `*` right after composition, and added regression tests<br>• Improved `Ctrl + Shift + P` Markdown preview dialog to close immediately on `Enter` and return focus to the editor |
@@ -92,5 +93,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.6.4-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.6.4-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.7.0-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.7.0-release.apk`

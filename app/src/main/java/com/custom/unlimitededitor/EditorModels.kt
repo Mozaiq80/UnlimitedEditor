@@ -118,6 +118,7 @@ class TabSession(
     var title: String,
     var uri: Uri? = null,
     var webDavUrl: String? = null,
+    var remoteGitHubPath: String? = null,
     val lines: ArrayList<String> = arrayListOf(""),
     var encoding: Charset = Charsets.UTF_8,
     var hasBom: Boolean = false,

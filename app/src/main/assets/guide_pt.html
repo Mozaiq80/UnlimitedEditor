@@ -27,6 +27,8 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Abrir paleta de comandos</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>Nova aba / Abrir / Salvar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recarregar do disco</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Arquivos recentes</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Localizar / Substituir</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Filtro de linhas</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff e mesclar</td></tr>
@@ -56,6 +58,24 @@
   <li>Crie uma integração em <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> e copie o token.</li>
   <li>Na página pai do Notion, abra <code>••• &gt; Connections</code> e conecte sua integração.</li>
   <li>Copie o <strong>Page ID de 32 caracteres</strong> do final da URL e insira o <strong>Integration Token (<code>ntn_...</code> ou <code>secret_...</code>)</strong> copiado e o <strong>Page ID de 32 caracteres</strong> nas configurações de publicação do TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+</ol>
+
+<hr>
+
+<h2>4. Perguntas frequentes (FAQ)</h2>
+<ol>
+  <li><strong>P. Como abrir arquivos do Google Drive / OneDrive e salvar direto com <code>Ctrl+S</code>?</strong><br>
+  R. Pressione <kbd>Ctrl</kbd>+<kbd>O</kbd>, toque no menu <code>≡</code> no canto superior esquerdo e escolha Google Drive ou OneDrive. Com permissão SAF, <kbd>Ctrl</kbd>+<kbd>S</kbd> sobrescreve o original na nuvem.</li>
+  <li><strong>P. Por que atalhos <code>Ctrl+Shift</code> falham ao digitar coreano no Samsung DeX?</strong><br>
+  R. O IME coreano pode interceptar combinações <kbd>Ctrl</kbd>+<kbd>Shift</kbd>. Pressione <kbd>Shift</kbd>+<kbd>Space</kbd> para alternar para inglês e use o atalho.</li>
+  <li><strong>P. Perco minhas edições se fechar o app sem salvar?</strong><br>
+  R. Não. Abas abertas, rascunhos (até 512 KB) e posição do cursor são salvos e restaurados automaticamente na próxima abertura.</li>
+  <li><strong>P. Como corrigir caracteres corrompidos do Windows antigo (<code>EUC-KR</code> / <code>MS949</code>)?</strong><br>
+  R. Pressione <kbd>Ctrl</kbd>+<kbd>E</kbd> (ou toque na codificação na barra inferior), escolha <code>EUC-KR</code> ou <code>MS949</code> e reabra o arquivo.</li>
+  <li><strong>P. Por que a pré-visualização <code>Ctrl+Shift+P</code> muda entre <code>.txt</code>, <code>.md</code> e <code>.json</code>?</strong><br>
+  R. A renderização segue a extensão: <code>.md</code> exibe Markdown completo, enquanto <code>.json</code> e <code>.txt</code> exibem visualização limpa de código/texto.</li>
+  <li><strong>P. Meus textos são enviados para servidores externos?</strong><br>
+  R. Não. O TextEdit é 100% local-first, sem coleta nem servidores próprios; só há rede quando você usa WebDAV ou Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
 </ol>
 </body>
 </html>

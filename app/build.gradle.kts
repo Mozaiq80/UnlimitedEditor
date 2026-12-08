@@ -31,8 +31,8 @@ signingConfigs {
         applicationId = "com.custom.unlimitededitor"
         minSdk = 24
         targetSdk = 34
-        versionCode = 19
-        versionName = "1.6.4"
+        versionCode = 20
+        versionName = "1.7.0"
     }
 
     buildFeatures {
@@ -65,6 +65,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
 }
 
 base {

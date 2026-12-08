@@ -15,7 +15,7 @@
 - `DiffEngine.kt`: WinMerge 스타일 라인 단위 Diff 및 양방향 병합(Merge)
 - `WebDavClient.kt`: WebDAV 서버 파일 탐색, 열기, 저장/업로드
 - `MarkdownConverter.kt`: 마크다운 HTML 변환 및 WebView 미리보기
-- `PublishManager.kt`: 외부 플랫폼 발행 (WordPress, GitHub Pages/Repo, Notion, HTML 내보내기)
+- `PublishManager.kt`: 외부 플랫폼 발행 (WordPress, GitHub Pages/Repo, Notion, HTML 내보내기) 및 GitHub / Notion 원격 불러오기(Import/Pull)
 - `FileExplorerSidebar.kt`: 사이드바 파일 탐색기 (`Ctrl+B`)
 - `CommandPalette.kt`: 명령 팔레트 (`Ctrl+K`)
 
@@ -50,7 +50,8 @@
 | `Ctrl + N` | 새 빈 탭 |
 | `Ctrl + O` | 파일 열기 |
 | `Ctrl + Shift + O` | WebDAV 브라우저 열기 (불러오기) |
-| `Ctrl + R` | 최근 파일 목록 |
+| `Ctrl + R` / `F5` | 디스크에서 다시 불러오기 (Reload) |
+| `Ctrl + Shift + R` | 최근 파일 목록 |
 | `Ctrl + S` | 저장 |
 | `Ctrl + Shift + S` | 다른 이름으로 저장 |
 | `Ctrl + Shift + U` | WebDAV 업로드 (저장) |

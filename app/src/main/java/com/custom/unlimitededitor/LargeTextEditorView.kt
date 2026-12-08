@@ -25,6 +25,7 @@ import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 import java.io.InputStreamReader
+import java.io.SequenceInputStream
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -37,11 +38,13 @@ class LargeTextEditorView @JvmOverloads constructor(
 ) : View(context, attrs) {
 
     private var lines = ArrayList<String>(100_000)
-    private val lineWrapCache = ArrayList<IntArray>(100_000)
+    private val lineWrapCache = ArrayList<IntArray?>(100_000)
     private var prefixCounts = IntArray(0)
     private var prefixValidCount = 0
     private var totalVisualLines = 0
     private var maxLinePixelWidth = 1000f
+    private var lazyWrapMode = false
+    private var cachedAvailWidth = 600f
 
     private var undoStack = ArrayDeque<EditRecord>()
     private var redoStack = ArrayDeque<EditRecord>()
@@ -67,7 +70,8 @@ class LargeTextEditorView @JvmOverloads constructor(
     private var composingStart = -1
     private var composingEnd = -1
 
-    private var textSizePx = 44f
+    private var fontSizeSp = EditorSettings.DEFAULT_FONT_SIZE_SP
+    private var textSizePx = fontSizeSp * resources.displayMetrics.scaledDensity
     private var lineSpacingMultiplier = 1.48f
     private val leftPadding = 24f
     private val rightPadding = 28f
@@ -78,6 +82,8 @@ class LargeTextEditorView @JvmOverloads constructor(
     var showWhitespace = false
         private set
     var syntaxHighlight = true
+        private set
+    var autoPairEnabled = EditorSettings.autoPairEnabled
         private set
 
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.DEFAULT }
@@ -172,12 +178,14 @@ class LargeTextEditorView @JvmOverloads constructor(
     fun applyAllSettings() {
         val themes = EditorTheme.values()
         val targetTheme = themes[EditorSettings.themeIndex.coerceIn(0, themes.lastIndex)]
-        textSizePx = EditorSettings.textSizePx
+        fontSizeSp = EditorSettings.fontSizeSp.coerceIn(EditorSettings.MIN_FONT_SIZE_SP, EditorSettings.MAX_FONT_SIZE_SP)
+        textSizePx = spToPx(fontSizeSp)
         lineSpacingMultiplier = EditorSettings.lineSpacing
         wordWrap = EditorSettings.wordWrap
         showLineNumbers = EditorSettings.showLineNumbers
         showWhitespace = EditorSettings.showWhitespace
         syntaxHighlight = EditorSettings.syntaxHighlight
+        autoPairEnabled = EditorSettings.autoPairEnabled
         textPaint.typeface = EditorSettings.getTypeface()
         if (wordWrap) scrollXOffset = 0f
 
@@ -255,7 +263,10 @@ class LargeTextEditorView @JvmOverloads constructor(
         return gutterPaint.measureText("0".repeat(digits)) + 56f
     }
 
+    private fun spToPx(sp: Float): Float = sp * resources.displayMetrics.scaledDensity
+
     private fun updateFontMetrics() {
+        textSizePx = spToPx(fontSizeSp)
         textPaint.textSize = textSizePx
         whitespacePaint.textSize = textSizePx * 0.72f
         gutterPaint.textSize = textSizePx * 0.78f
@@ -284,9 +295,9 @@ class LargeTextEditorView @JvmOverloads constructor(
         return next
     }
 
-    fun changeFontSize(delta: Float) {
-        textSizePx = min(96f, max(24f, textSizePx + delta))
-        EditorSettings.textSizePx = textSizePx
+    fun changeFontSize(deltaSp: Float) {
+        fontSizeSp = (fontSizeSp + deltaSp).coerceIn(EditorSettings.MIN_FONT_SIZE_SP, EditorSettings.MAX_FONT_SIZE_SP)
+        EditorSettings.fontSizeSp = fontSizeSp
         EditorSettings.save(context)
         updateFontMetrics()
         rebuildAllWraps()
@@ -295,8 +306,8 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     fun resetFontSize() {
-        textSizePx = EditorSettings.DEFAULT_TEXT_SIZE_PX
-        EditorSettings.textSizePx = textSizePx
+        fontSizeSp = EditorSettings.DEFAULT_FONT_SIZE_SP
+        EditorSettings.fontSizeSp = fontSizeSp
         EditorSettings.save(context)
         updateFontMetrics()
         rebuildAllWraps()
@@ -386,23 +397,93 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     private fun rebuildAllWraps() {
         val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+        cachedAvailWidth = availWidth
         lineWrapCache.clear()
         maxLinePixelWidth = 600f
-        for (i in lines.indices) {
-            val l = lines[i]
-            lineWrapCache.add(computeWrapForLine(l, availWidth))
-            if (!wordWrap && l.isNotEmpty()) {
-                val w = textPaint.measureText(l)
-                if (w > maxLinePixelWidth) maxLinePixelWidth = w
+        if (lines.size > LAZY_WRAP_THRESHOLD) {
+            lazyWrapMode = true
+            val n = lines.size
+            if (prefixCounts.size < n + 1) {
+                prefixCounts = IntArray(n + 1)
+            }
+            prefixCounts[0] = 0
+            for (i in 0 until n) {
+                lineWrapCache.add(null)
+                prefixCounts[i + 1] = i + 1
+            }
+            prefixValidCount = n
+            totalVisualLines = n
+            val lh = getLineHeight()
+            val firstVis = max(0, (scrollYOffset / lh).toInt())
+            val visCount = max(32, (height / lh).toInt() + 16)
+            ensureViewportWrapsComputed(firstVis - 8, firstVis + visCount)
+            if (cursorLine in lines.indices) {
+                ensureViewportWrapsComputed(cursorLine - 8, cursorLine + 8)
+            }
+        } else {
+            lazyWrapMode = false
+            for (i in lines.indices) {
+                val l = lines[i]
+                lineWrapCache.add(computeWrapForLine(l, availWidth))
+                if (!wordWrap && l.isNotEmpty()) {
+                    val w = textPaint.measureText(l)
+                    if (w > maxLinePixelWidth) maxLinePixelWidth = w
+                }
+            }
+            prefixValidCount = 0
+            ensurePrefixUpTo(lines.size)
+        }
+        notifyStatus()
+    }
+
+    private fun ensureLineWrapComputed(lineIdx: Int): IntArray {
+        val existing = lineWrapCache[lineIdx]
+        if (existing != null) return existing
+        val l = lines[lineIdx]
+        val computed = computeWrapForLine(l, cachedAvailWidth)
+        lineWrapCache[lineIdx] = computed
+        if (!wordWrap && l.isNotEmpty()) {
+            val w = textPaint.measureText(l)
+            if (w > maxLinePixelWidth) maxLinePixelWidth = w
+        }
+        val subLines = max(1, computed.size / 2)
+        val oldSubLines = prefixCounts[lineIdx + 1] - prefixCounts[lineIdx]
+        if (subLines != oldSubLines) {
+            val delta = subLines - oldSubLines
+            for (k in (lineIdx + 1)..lines.size) {
+                prefixCounts[k] += delta
+            }
+            totalVisualLines = prefixCounts[lines.size]
+        }
+        return computed
+    }
+
+    private fun ensureViewportWrapsComputed(startLine: Int, endLine: Int) {
+        if (!lazyWrapMode || lines.isEmpty()) return
+        val from = max(0, startLine)
+        val to = min(lines.lastIndex, endLine)
+        if (from > to) return
+        var firstChanged = -1
+        for (i in from..to) {
+            if (lineWrapCache[i] == null) {
+                val l = lines[i]
+                lineWrapCache[i] = computeWrapForLine(l, cachedAvailWidth)
+                if (!wordWrap && l.isNotEmpty()) {
+                    val w = textPaint.measureText(l)
+                    if (w > maxLinePixelWidth) maxLinePixelWidth = w
+                }
+                if (firstChanged < 0) firstChanged = i
             }
         }
-        prefixValidCount = 0
-        ensurePrefixUpTo(lines.size)
-        notifyStatus()
+        if (firstChanged >= 0) {
+            prefixValidCount = firstChanged
+            ensurePrefixUpTo(lines.size)
+        }
     }
 
     private fun updateSingleLineWrap(lineIdx: Int) {
         val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+        cachedAvailWidth = availWidth
         val l = lines[lineIdx]
         lineWrapCache[lineIdx] = computeWrapForLine(l, availWidth)
         if (!wordWrap) {
@@ -426,7 +507,8 @@ class LargeTextEditorView @JvmOverloads constructor(
         if (prefixValidCount == 0) prefixCounts[0] = 0
         val limit = min(n, targetExclusive)
         for (i in prefixValidCount until limit) {
-            val subLines = max(1, lineWrapCache[i].size / 2)
+            val cached = lineWrapCache[i]
+            val subLines = if (cached != null) max(1, cached.size / 2) else 1
             prefixCounts[i + 1] = prefixCounts[i] + subLines
         }
         if (limit > prefixValidCount) prefixValidCount = limit
@@ -446,13 +528,14 @@ class LargeTextEditorView @JvmOverloads constructor(
             else return mid to (vIdx - startV)
         }
         val last = lines.size - 1
-        return last to max(0, (lineWrapCache[last].size / 2) - 1)
+        val lastWrap = ensureLineWrapComputed(last)
+        return last to max(0, (lastWrap.size / 2) - 1)
     }
 
     private fun logicalToVisual(lIdx: Int, col: Int): Int {
         if (lines.isEmpty()) return 0
         val safeLine = min(lines.size - 1, max(0, lIdx))
-        val wraps = lineWrapCache[safeLine]
+        val wraps = ensureLineWrapComputed(safeLine)
         val subCount = max(1, wraps.size / 2)
         for (s in 0 until subCount) {
             val sEnd = wraps[s * 2 + 1]
@@ -466,12 +549,20 @@ class LargeTextEditorView @JvmOverloads constructor(
         inputStream: InputStream,
         forcedCharset: Charset? = null
     ) {
-        val bytes = inputStream.readBytes()
+        val probeCap = 65536
+        val probeBuf = ByteArray(probeCap)
+        var probeLen = 0
+        while (probeLen < probeCap) {
+            val read = inputStream.read(probeBuf, probeLen, probeCap - probeLen)
+            if (read <= 0) break
+            probeLen += read
+        }
+        val probeBytes = if (probeLen == probeCap) probeBuf else probeBuf.copyOf(probeLen)
         val detected = if (forcedCharset != null) {
-            val bomLen = CharsetDetector.matchingBomLength(bytes, forcedCharset)
+            val bomLen = CharsetDetector.matchingBomLength(probeBytes, forcedCharset)
             DetectedEncoding(forcedCharset, bomLen > 0, bomLen)
         } else {
-            CharsetDetector.detect(bytes, EditorSettings.defaultEncoding)
+            CharsetDetector.detect(probeBytes, EditorSettings.defaultEncoding)
         }
         session.encoding = detected.charset
         session.hasBom = detected.hasBom
@@ -480,9 +571,12 @@ class LargeTextEditorView @JvmOverloads constructor(
         session.redoStack.clear()
         session.bookmarks.clear()
 
-        val offset = detected.bomLength
-        val length = bytes.size - offset
-        BufferedReader(InputStreamReader(ByteArrayInputStream(bytes, offset, length), detected.charset), 65536).useLines { seq ->
+        val offset = detected.bomLength.coerceIn(0, probeLen)
+        val combinedStream = SequenceInputStream(
+            ByteArrayInputStream(probeBytes, offset, probeLen - offset),
+            inputStream
+        )
+        BufferedReader(InputStreamReader(combinedStream, detected.charset), 65536).useLines { seq ->
             seq.forEach { session.lines.add(it) }
         }
         if (session.lines.isEmpty()) session.lines.add("")
@@ -495,18 +589,22 @@ class LargeTextEditorView @JvmOverloads constructor(
     fun getAllTextSequence(): Sequence<String> = lines.asSequence()
     fun getTotalLines(): Int = lines.size
 
+    fun getDocumentStatsData(): DocumentStats {
+        return computeDocumentStats(
+            lines = lines,
+            selectedText = getSelectedText(),
+            visualLineCount = totalVisualLines,
+            bookmarkCount = bookmarks.size
+        )
+    }
+
     fun getDocumentStats(): String {
-        var totalChars = 0L
-        var noSpaceChars = 0L
-        for (line in lines) {
-            totalChars += line.length
-            for (ch in line) {
-                if (!ch.isWhitespace()) noSpaceChars++
-            }
-        }
-        return "논리 줄 수: %,d줄\n표시 줄 수: %,d줄\n전체 글자 수(공백 포함): %,d자\n글자 수(공백 제외): %,d자\n북마크 수: %d개\n인코딩 / 개행: %s / %s\n구문 강조 모드: %s"
+        val stats = getDocumentStatsData()
+        return "논리 줄 수: %,d줄\n표시 줄 수: %,d줄\n단어 수: %,d단어\n전체 글자 수(공백 포함): %,d자\n글자 수(공백 제외): %,d자\n선택 글자 수: %,d자\n북마크 수: %d개\n인코딩 / 개행: %s / %s\n구문 강조 모드: %s"
             .format(
-                lines.size, totalVisualLines, totalChars, noSpaceChars, bookmarks.size,
+                stats.lineCount, stats.visualLineCount, stats.wordCount,
+                stats.totalCharsWithSpaces, stats.totalCharsWithoutSpaces, stats.selectedChars,
+                stats.bookmarkCount,
                 "${detectedEncoding.name()}${if (detectedHasBom) " (BOM)" else ""}",
                 if (EditorSettings.useCrLf) "CRLF (\\r\\n)" else "LF (\\n)",
                 if (syntaxHighlight) detectedLang.name else "OFF"
@@ -594,6 +692,53 @@ class LargeTextEditorView @JvmOverloads constructor(
                     notifyStatus()
                     invalidate()
                     return true
+                }
+            }
+        }
+        return false
+    }
+
+    fun findPrevious(query: String, useRegex: Boolean = false, ignoreCase: Boolean = true): Boolean {
+        if (query.isEmpty() || lines.isEmpty()) return false
+        val regex = if (useRegex) (buildCompiledRegex(query, ignoreCase) ?: return false) else null
+        val normSel = getNormalizedSelection()
+        val anchorLine = normSel?.first?.first ?: cursorLine
+        val anchorCol = normSel?.first?.second ?: cursorCol
+
+        for (offset in 0..lines.size) {
+            val idx = ((anchorLine - offset) % lines.size + lines.size) % lines.size
+            val lineText = lines[idx]
+            val endLimit = if (offset == 0) min(lineText.length, anchorCol) else lineText.length
+
+            if (regex != null) {
+                val matches = regex.findAll(lineText.substring(0, endLimit)).toList()
+                val lastMatch = matches.lastOrNull()
+                if (lastMatch != null) {
+                    selAnchorLine = idx
+                    selAnchorCol = lastMatch.range.first
+                    cursorLine = idx
+                    cursorCol = lastMatch.range.last + 1
+                    clearComposing()
+                    ensureCursorVisible()
+                    notifyStatus()
+                    invalidate()
+                    return true
+                }
+            } else {
+                val searchFrom = endLimit - query.length
+                if (searchFrom >= 0) {
+                    val found = lineText.lastIndexOf(query, searchFrom, ignoreCase = ignoreCase)
+                    if (found >= 0) {
+                        selAnchorLine = idx
+                        selAnchorCol = found
+                        cursorLine = idx
+                        cursorCol = found + query.length
+                        clearComposing()
+                        ensureCursorVisible()
+                        notifyStatus()
+                        invalidate()
+                        return true
+                    }
                 }
             }
         }
@@ -866,7 +1011,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         val (lIdx, subIdx) = visualToLogical(vIdx)
         cursorLine = lIdx
 
-        val wraps = lineWrapCache[lIdx]
+        val wraps = ensureLineWrapComputed(lIdx)
         val sStart = wraps[subIdx * 2]
         val sEnd = wraps[subIdx * 2 + 1]
         val textX = max(0f, x - getGutterWidth() + scrollXOffset)
@@ -978,7 +1123,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         val before = current.substring(0, replaceStart)
         val after = current.substring(replaceEnd)
 
-        if (!isComposing && rawText.length == 1 && composingStart < 0) {
+        if (!isComposing && rawText.length == 1 && composingStart < 0 && rawText[0].code < 128) {
             val pairs = getAutoPairMap()
             if (pairs != null) {
                 val ch = rawText[0]
@@ -1505,6 +1650,8 @@ class LargeTextEditorView @JvmOverloads constructor(
         val lastVisible = min(totalVisualLines - 1, firstVisible + visibleCount)
 
         val normSel = getNormalizedSelection()
+        val (initialLine, _) = visualToLogical(firstVisible)
+        ensureViewportWrapsComputed(initialLine - 2, initialLine + visibleCount + 4)
         var (lIdx, subIdx) = visualToLogical(firstVisible)
 
         canvas.save()
@@ -1514,7 +1661,7 @@ class LargeTextEditorView @JvmOverloads constructor(
 
         for (vIdx in firstVisible..lastVisible) {
             if (lIdx >= lines.size) break
-            val wraps = lineWrapCache[lIdx]
+            val wraps = ensureLineWrapComputed(lIdx)
             val sStart = wraps[subIdx * 2]
             val sEnd = wraps[subIdx * 2 + 1]
             val topY = vIdx * lh - scrollYOffset
@@ -1615,11 +1762,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     private fun getAutoPairMap(): Map<Char, Char>? {
-        if (!EditorSettings.autoPair) return null
-        return when (detectedLang) {
-            SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.Lang.MARKDOWN -> null
-            else -> mapOf('[' to ']', '(' to ')', '{' to '}', '"' to '"', '\'' to '\'', '`' to '`')
-        }
+        return resolveAutoPairMap(detectedLang, autoPairEnabled)
     }
 
     private data class ListPrefixMatch(
@@ -1757,6 +1900,125 @@ class LargeTextEditorView @JvmOverloads constructor(
                 notifyStatus()
                 invalidate()
             }
+        }
+    }
+
+    fun applyLineTransform(transform: (List<String>) -> List<String>): Boolean {
+        if (lines.isEmpty()) return false
+        val normSel = getNormalizedSelection()
+        val startLine = normSel?.first?.first ?: 0
+        val endLine = normSel?.second?.first ?: lines.lastIndex
+        val safeStart = startLine.coerceIn(0, lines.lastIndex)
+        val safeEnd = endLine.coerceIn(safeStart, lines.lastIndex)
+
+        val oldSlice = lines.subList(safeStart, safeEnd + 1).toList()
+        val transformed = transform(oldSlice).ifEmpty { listOf("") }
+        if (transformed == oldSlice) return false
+
+        val prevLine = cursorLine
+        val prevCol = cursorCol
+        for (i in safeEnd downTo safeStart) {
+            lines.removeAt(i)
+        }
+        lines.addAll(safeStart, transformed)
+        if (lines.isEmpty()) lines.add("")
+
+        val targetLine = safeStart.coerceIn(0, lines.lastIndex)
+        val targetCol = 0
+        pushUndo(EditRecord(safeStart, oldSlice, transformed, prevLine, prevCol, targetLine, targetCol))
+        clearSelection()
+        clearComposing()
+        cursorLine = targetLine
+        cursorCol = targetCol
+        rebuildAllWraps()
+        markModified()
+        ensureCursorVisible()
+        notifyStatus()
+        invalidate()
+        return true
+    }
+
+    data class DocumentStats(
+        val totalCharsWithSpaces: Long,
+        val totalCharsWithoutSpaces: Long,
+        val wordCount: Long,
+        val lineCount: Int,
+        val visualLineCount: Int,
+        val selectedChars: Int,
+        val bookmarkCount: Int
+    )
+
+    companion object {
+        const val LAZY_WRAP_THRESHOLD = 10_000
+        val MARKDOWN_AUTO_PAIR_MAP: Map<Char, Char> = mapOf(
+            '[' to ']',
+            '(' to ')',
+            '{' to '}',
+            '"' to '"',
+            '`' to '`'
+        )
+        val CODE_AUTO_PAIR_MAP: Map<Char, Char> = mapOf(
+            '[' to ']',
+            '(' to ')',
+            '{' to '}',
+            '"' to '"',
+            '\'' to '\'',
+            '`' to '`'
+        )
+
+        fun resolveAutoPairMap(lang: SyntaxHighlighter.Lang, autoPairEnabled: Boolean): Map<Char, Char>? {
+            if (!autoPairEnabled) return null
+            return when (lang) {
+                SyntaxHighlighter.Lang.PLAIN -> null
+                SyntaxHighlighter.Lang.MARKDOWN -> MARKDOWN_AUTO_PAIR_MAP
+                else -> CODE_AUTO_PAIR_MAP
+            }
+        }
+
+        fun computeDocumentStats(
+            lines: List<String>,
+            selectedText: String,
+            visualLineCount: Int = lines.size,
+            bookmarkCount: Int = 0
+        ): DocumentStats {
+            var totalChars = 0L
+            var noSpaceChars = 0L
+            var words = 0L
+            for (line in lines) {
+                totalChars += line.length
+                var inWord = false
+                for (ch in line) {
+                    if (!ch.isWhitespace()) {
+                        noSpaceChars++
+                        if (!inWord) {
+                            words++
+                            inWord = true
+                        }
+                    } else {
+                        inWord = false
+                    }
+                }
+            }
+            return DocumentStats(
+                totalCharsWithSpaces = totalChars,
+                totalCharsWithoutSpaces = noSpaceChars,
+                wordCount = words,
+                lineCount = lines.size,
+                visualLineCount = visualLineCount,
+                selectedChars = selectedText.length,
+                bookmarkCount = bookmarkCount
+            )
+        }
+
+        fun sortLinesAscending(target: List<String>): List<String> = target.sorted()
+
+        fun sortLinesDescending(target: List<String>): List<String> = target.sortedDescending()
+
+        fun removeDuplicateLines(target: List<String>): List<String> = target.distinct()
+
+        fun trimTrailingAndRemoveBlankLines(target: List<String>): List<String> {
+            val cleaned = target.map { it.trimEnd() }.filter { it.isNotEmpty() }
+            return cleaned.ifEmpty { listOf("") }
         }
     }
 }

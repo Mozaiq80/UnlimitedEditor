@@ -27,6 +27,8 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>打开命令面板</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新建 / 打开 / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>从磁盘重新加载</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近文件</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>查找 / 替换</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行过滤</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 对比与合并</td></tr>
@@ -56,6 +58,24 @@
   <li>在 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> 创建集成并复制令牌。</li>
   <li>在目标父页面右上角 <code>••• &gt; Connections</code> 中关联该集成。</li>
   <li>复制页面 URL 末尾的 <strong>32 位 Page ID</strong>，然后在 TextEdit 的发布设置（<kbd>Ctrl</kbd>+<kbd>P</kbd>）中分别输入复制的<strong>集成令牌（<code>ntn_...</code> 或 <code>secret_...</code>）</strong>和 <strong>32 位 Page ID</strong>。</li>
+</ol>
+
+<hr>
+
+<h2>4. 常见问题 (FAQ)</h2>
+<ol>
+  <li><strong>Q. 如何直接打开 Google Drive / OneDrive 文件并用 <code>Ctrl+S</code> 保存？</strong><br>
+  A. 按 <kbd>Ctrl</kbd>+<kbd>O</kbd> 打开文件选择器后，点击左上角 <code>≡</code> 菜单选择 Google Drive 或 OneDrive。通过 SAF 权限打开后，按 <kbd>Ctrl</kbd>+<kbd>S</kbd> 即可直接覆盖云端原文件。</li>
+  <li><strong>Q. 三星 DeX 下韩文输入法中 <code>Ctrl+Shift</code> 快捷键无效怎么办？</strong><br>
+  A. 韩文 IME 组字期间可能会拦截部分组合键。按 <kbd>Shift</kbd>+<kbd>Space</kbd> 切换为英文状态后再使用快捷键即可。</li>
+  <li><strong>Q. 未保存直接退出应用会丢失正在编辑的内容吗？</strong><br>
+  A. 不会。打开的标签页、未保存草稿（512KB 以内）和光标位置会自动保存并在下次启动时恢复。</li>
+  <li><strong>Q. 旧版 Windows（<code>EUC-KR</code> / <code>MS949</code>）文件出现乱码怎么办？</strong><br>
+  A. 按 <kbd>Ctrl</kbd>+<kbd>E</kbd>（或点击底部状态栏编码）选择对应编码并重新打开即可恢复正常。</li>
+  <li><strong>Q. 为什么 <code>.txt</code> / <code>.md</code> / <code>.json</code> 的 <code>Ctrl+Shift+P</code> 预览效果不同？</strong><br>
+  A. 预览会根据扩展名适配：<code>.md</code> 渲染完整的 Markdown 排版，<code>.json</code> 和 <code>.txt</code> 则以清晰的代码/纯文本格式展示。</li>
+  <li><strong>Q. 我的文本内容会上传到外部服务器吗？</strong><br>
+  A. 不会。TextEdit 是无自建服务器、无统计 SDK 的 100% 本地优先应用，仅在您主动使用 WebDAV 或发布（<kbd>Ctrl</kbd>+<kbd>P</kbd>）时联网。</li>
 </ol>
 </body>
 </html>

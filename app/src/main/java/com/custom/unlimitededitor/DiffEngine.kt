@@ -44,6 +44,102 @@ object DiffEngine {
         val truncated: Boolean
     )
 
+    data class DiffBlock(
+        val blockId: Int,
+        val startRowIdx: Int,
+        val endRowIdx: Int,
+        val leftStart: Int,
+        val leftEnd: Int,
+        val rightStart: Int,
+        val rightEnd: Int
+    )
+
+    fun computeDiffBlocks(diff: DiffResult): List<DiffBlock> {
+        if (diff.blockStartRowIndices.isEmpty()) return emptyList()
+        val blocks = ArrayList<DiffBlock>(diff.blockStartRowIndices.size)
+        for (blockId in diff.blockStartRowIndices.indices) {
+            val startRow = diff.blockStartRowIndices[blockId]
+            var endRow = startRow
+            while (endRow + 1 < diff.rows.size && diff.rows[endRow + 1].blockId == blockId) {
+                endRow++
+            }
+            val blockRows = diff.rows.subList(startRow, endRow + 1)
+            val leftIndices = blockRows.mapNotNull { it.leftLineIdx }
+            val rightIndices = blockRows.mapNotNull { it.rightLineIdx }
+
+            val (leftStart, leftEnd) = if (leftIndices.isNotEmpty()) {
+                leftIndices.first() to (leftIndices.last() + 1)
+            } else {
+                val prevLeft = diff.rows.take(startRow).mapNotNull { it.leftLineIdx }.lastOrNull()
+                val pos = (prevLeft ?: -1) + 1
+                pos to pos
+            }
+
+            val (rightStart, rightEnd) = if (rightIndices.isNotEmpty()) {
+                rightIndices.first() to (rightIndices.last() + 1)
+            } else {
+                val prevRight = diff.rows.take(startRow).mapNotNull { it.rightLineIdx }.lastOrNull()
+                val pos = (prevRight ?: -1) + 1
+                pos to pos
+            }
+
+            blocks.add(
+                DiffBlock(
+                    blockId = blockId,
+                    startRowIdx = startRow,
+                    endRowIdx = endRow,
+                    leftStart = leftStart,
+                    leftEnd = leftEnd,
+                    rightStart = rightStart,
+                    rightEnd = rightEnd
+                )
+            )
+        }
+        return blocks
+    }
+
+    fun computeDiffBlocks(
+        leftLines: List<String>,
+        rightLines: List<String>,
+        maxCompareLines: Int = 3000
+    ): List<DiffBlock> {
+        return computeDiffBlocks(compare(leftLines, rightLines, maxCompareLines))
+    }
+
+    fun applyBlockToLeft(
+        leftLines: List<String>,
+        rightLines: List<String>,
+        block: DiffBlock
+    ): MutableList<String> {
+        val lStart = block.leftStart.coerceIn(0, leftLines.size)
+        val lEnd = block.leftEnd.coerceIn(lStart, leftLines.size)
+        val rStart = block.rightStart.coerceIn(0, rightLines.size)
+        val rEnd = block.rightEnd.coerceIn(rStart, rightLines.size)
+
+        val merged = ArrayList<String>(leftLines.size - (lEnd - lStart) + (rEnd - rStart))
+        merged.addAll(leftLines.subList(0, lStart))
+        merged.addAll(rightLines.subList(rStart, rEnd))
+        merged.addAll(leftLines.subList(lEnd, leftLines.size))
+        return merged
+    }
+
+    fun applyBlockToRight(
+        leftLines: List<String>,
+        rightLines: List<String>,
+        block: DiffBlock
+    ): MutableList<String> {
+        val rStart = block.rightStart.coerceIn(0, rightLines.size)
+        val rEnd = block.rightEnd.coerceIn(rStart, rightLines.size)
+        val lStart = block.leftStart.coerceIn(0, leftLines.size)
+        val lEnd = block.leftEnd.coerceIn(lStart, leftLines.size)
+
+        val merged = ArrayList<String>(rightLines.size - (rEnd - rStart) + (lEnd - lStart))
+        merged.addAll(rightLines.subList(0, rStart))
+        merged.addAll(leftLines.subList(lStart, lEnd))
+        merged.addAll(rightLines.subList(rEnd, rightLines.size))
+        return merged
+    }
+
     private data class MergeSnapshot(
         val leftLines: List<String>,
         val rightLines: List<String>?,
@@ -213,11 +309,11 @@ object DiffEngine {
         }
 
         val summaryTv = TextView(context).apply {
-            textSize = 12f
+            textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#1E293B"))
-            setPadding(16, 8, 16, 8)
-            setBackgroundColor(Color.parseColor("#F1F5F9"))
+            setTextColor(Color.parseColor("#F8FAFC"))
+            setPadding(18, 12, 18, 12)
+            setBackgroundColor(Color.parseColor("#1E293B"))
             isFocusable = false
         }
 
@@ -424,7 +520,11 @@ object DiffEngine {
                     currentResult.rows.take(targetRow).count { it.type != RowType.EQUAL }
                 } else targetRow
                 rowViews.getOrNull(childIdx)?.let { view ->
-                    scrollView.smoothScrollTo(0, max(0, view.top - 100))
+                    val viewportH = scrollView.height
+                    val centerOffset = if (viewportH > 0) {
+                        max(80, (viewportH - min(view.height, viewportH / 2)) / 2)
+                    } else 100
+                    scrollView.smoothScrollTo(0, max(0, view.top - centerOffset))
                 }
             }
         }
@@ -506,8 +606,8 @@ object DiffEngine {
                 return
             }
 
-            val blockRows = currentResult.rows.filter { it.blockId == activeBlockIdx }
-            if (blockRows.isEmpty()) return
+            val blocks = computeDiffBlocks(currentResult)
+            val activeBlock = blocks.getOrNull(activeBlockIdx) ?: return
 
             if (mergeUndoStack.size >= 50) mergeUndoStack.removeFirst()
             mergeUndoStack.addLast(
@@ -522,36 +622,16 @@ object DiffEngine {
             mergeRedoStack.clear()
 
             if (copyRightToLeft) {
-                val leftIndices = blockRows.mapNotNull { it.leftLineIdx }
-                val rightTexts = blockRows.filter { it.rightLineIdx != null }.map { it.rightText }
-
-                val insertPos = if (leftIndices.isNotEmpty()) {
-                    val first = leftIndices.first()
-                    for (idx in leftIndices.asReversed()) leftSourceLines.removeAt(idx)
-                    first
-                } else {
-                    val firstRowIdx = currentResult.blockStartRowIndices[activeBlockIdx]
-                    val prevLeft = currentResult.rows.take(firstRowIdx).mapNotNull { it.leftLineIdx }.lastOrNull()
-                    (prevLeft ?: -1) + 1
-                }
-                leftSourceLines.addAll(min(insertPos, leftSourceLines.size), rightTexts)
+                val mergedLeft = applyBlockToLeft(leftSourceLines, rightSourceLines ?: emptyList(), activeBlock)
+                leftSourceLines.clear()
+                leftSourceLines.addAll(mergedLeft.ifEmpty { listOf("") })
                 leftDirty = true
                 Toast.makeText(context, "선택한 차이점을 좌측 파일에 반영했습니다.", Toast.LENGTH_SHORT).show()
             } else {
                 val targetRight = rightSourceLines!!
-                val rightIndices = blockRows.mapNotNull { it.rightLineIdx }
-                val leftTexts = blockRows.filter { it.leftLineIdx != null }.map { it.leftText }
-
-                val insertPos = if (rightIndices.isNotEmpty()) {
-                    val first = rightIndices.first()
-                    for (idx in rightIndices.asReversed()) targetRight.removeAt(idx)
-                    first
-                } else {
-                    val firstRowIdx = currentResult.blockStartRowIndices[activeBlockIdx]
-                    val prevRight = currentResult.rows.take(firstRowIdx).mapNotNull { it.rightLineIdx }.lastOrNull()
-                    (prevRight ?: -1) + 1
-                }
-                targetRight.addAll(min(insertPos, targetRight.size), leftTexts)
+                val mergedRight = applyBlockToRight(leftSourceLines, targetRight, activeBlock)
+                targetRight.clear()
+                targetRight.addAll(mergedRight.ifEmpty { listOf("") })
                 rightDirty = true
                 Toast.makeText(context, "선택한 차이점을 우측 파일에 반영했습니다.", Toast.LENGTH_SHORT).show()
             }
@@ -670,6 +750,7 @@ object DiffEngine {
         }
 
         renderRows()
+        scrollToActiveBlock()
         dialog.show()
         root.requestFocus()
     }

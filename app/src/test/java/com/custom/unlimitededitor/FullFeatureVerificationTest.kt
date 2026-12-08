@@ -2,6 +2,8 @@ package com.custom.unlimitededitor
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.charset.StandardCharsets
@@ -120,5 +122,351 @@ class FullFeatureVerificationTest {
         val crlf = "a\nb".replace("\n", "\r\n")
         assertEquals("a\r\nb", crlf)
         assertEquals("a\nb", crlf.replace("\r\n", "\n"))
+    }
+
+    @Test
+    fun findDialogPreservesQueryWhenSelectionChangesOnNextFind() {
+        val session = MainActivity.FindDialogSession(initialSelectedText = "alpha", lastQuery = "old")
+        assertEquals("alpha", session.query)
+
+        session.updateQueryFromUserInput("""item-\d+""")
+        session.onEditorSelectionChangedDuringSession("item-101")
+        assertEquals("""item-\d+""", session.query)
+
+        session.onEditorSelectionChangedDuringSession("item-202")
+        assertEquals("""item-\d+""", session.query)
+
+        val fallbackSession = MainActivity.FindDialogSession(initialSelectedText = "line1\nline2", lastQuery = "savedRegex")
+        assertEquals("savedRegex", fallbackSession.query)
+    }
+
+    @Test
+    fun duplicateFileOpenPreventsNewTabAndProtectsModifiedTab() {
+        val emptyRes = MainActivity.checkDuplicateLocalUri(emptyList(), "content://doc/1")
+        assertEquals(MainActivity.DuplicateOpenAction.OPEN_NEW, emptyRes.action)
+
+        val tabs = listOf(
+            TabSession(title = "clean.txt", webDavUrl = "https://nas.local/dav/clean.txt", isModified = false),
+            TabSession(title = "dirty.txt", webDavUrl = "https://nas.local/dav/dirty.txt", isModified = true)
+        )
+
+        val cleanRes = MainActivity.checkDuplicateWebDavUrl(tabs, "https://nas.local/dav/clean.txt")
+        assertEquals(MainActivity.DuplicateOpenAction.SWITCH_EXISTING, cleanRes.action)
+        assertEquals(0, cleanRes.existingIndex)
+
+        val dirtyRes = MainActivity.checkDuplicateWebDavUrl(tabs, "https://nas.local/dav/dirty.txt")
+        assertEquals(MainActivity.DuplicateOpenAction.PROMPT_MODIFIED, dirtyRes.action)
+        assertEquals(1, dirtyRes.existingIndex)
+
+        val newRes = MainActivity.checkDuplicateWebDavUrl(tabs, "https://nas.local/dav/other.txt")
+        assertEquals(MainActivity.DuplicateOpenAction.OPEN_NEW, newRes.action)
+    }
+
+    @Test
+    fun sessionDraftSkipsSerializationAbove512KB() {
+        val smallLines = listOf("a".repeat(1000))
+        assertTrue(MainActivity.shouldSerializeDraftContent(smallLines))
+
+        val largeLine = "x".repeat(300_000) // ~600KB in UTF-16 estimate
+        assertFalse(MainActivity.shouldSerializeDraftContent(listOf(largeLine)))
+    }
+
+    @Test
+    fun lineToolsAndDocumentStatsWorkCorrectly() {
+        val raw = listOf("banana  ", "", "apple", "banana  ", "   ", "cherry\t")
+        val cleanedAndSorted = LargeTextEditorView.sortLinesAscending(
+            LargeTextEditorView.removeDuplicateLines(
+                LargeTextEditorView.trimTrailingAndRemoveBlankLines(raw)
+            )
+        )
+        assertEquals(listOf("apple", "banana", "cherry"), cleanedAndSorted)
+        assertEquals(listOf("cherry", "banana", "apple"), LargeTextEditorView.sortLinesDescending(listOf("apple", "cherry", "banana")))
+        assertEquals(listOf("a", "b"), LargeTextEditorView.removeDuplicateLines(listOf("a", "b", "a")))
+        assertEquals(listOf("a", "b"), LargeTextEditorView.trimTrailingAndRemoveBlankLines(listOf("a  ", "", "  ", "b\t")))
+
+        val stats = LargeTextEditorView.computeDocumentStats(
+            lines = listOf("hello world", "foo"),
+            selectedText = "world",
+            visualLineCount = 3,
+            bookmarkCount = 1
+        )
+        assertEquals(14L, stats.totalCharsWithSpaces)
+        assertEquals(13L, stats.totalCharsWithoutSpaces)
+        assertEquals(3L, stats.wordCount)
+        assertEquals(2, stats.lineCount)
+        assertEquals(3, stats.visualLineCount)
+        assertEquals(5, stats.selectedChars)
+        assertEquals(1, stats.bookmarkCount)
+    }
+
+    @Test
+    fun diffEngineHandlesAsymmetricAndBlankLineMergeAccurately() {
+        val completelyDifferentLeft = listOf("alpha", "beta")
+        val completelyDifferentRight = listOf("one", "two", "three")
+        val blocks1 = DiffEngine.computeDiffBlocks(completelyDifferentLeft, completelyDifferentRight)
+        assertEquals(1, blocks1.size)
+        assertEquals(
+            completelyDifferentRight,
+            DiffEngine.applyBlockToLeft(completelyDifferentLeft, completelyDifferentRight, blocks1[0])
+        )
+        assertEquals(
+            completelyDifferentLeft,
+            DiffEngine.applyBlockToRight(completelyDifferentLeft, completelyDifferentRight, blocks1[0])
+        )
+
+        val leftWithBlanks = mutableListOf("header", "", "left-only", "shared", "tail-a")
+        val rightWithBlanks = mutableListOf("header", "right-1", "right-2", "shared", "", "tail-b")
+        val blocks2 = DiffEngine.computeDiffBlocks(leftWithBlanks, rightWithBlanks)
+        assertEquals(2, blocks2.size)
+
+        var mergedLeft = leftWithBlanks.toList()
+        while (true) {
+            val currentBlocks = DiffEngine.computeDiffBlocks(mergedLeft, rightWithBlanks)
+            if (currentBlocks.isEmpty()) break
+            mergedLeft = DiffEngine.applyBlockToLeft(mergedLeft, rightWithBlanks, currentBlocks.first())
+        }
+        assertEquals(rightWithBlanks, mergedLeft)
+    }
+
+    @Test
+    fun webDavInitialUrlFallsBackSafelyWhenAllTabsClosed() {
+        val fallback = MainActivity.resolveInitialWebDavDirUrl(
+            tabs = emptyList(),
+            currentTabIndex = -1,
+            defaultBaseUrl = "https://nas.example.com/webdav"
+        )
+        assertEquals("https://nas.example.com/webdav/", fallback)
+
+        val emptyConfig = MainActivity.resolveInitialWebDavDirUrl(
+            tabs = emptyList(),
+            currentTabIndex = -1,
+            defaultBaseUrl = ""
+        )
+        assertEquals("", emptyConfig)
+
+        val activeDavTabs = listOf(
+            TabSession(title = "memo.md", webDavUrl = "https://nas.example.com/webdav/notes/memo.md")
+        )
+        val fromActiveTab = MainActivity.resolveInitialWebDavDirUrl(
+            tabs = activeDavTabs,
+            currentTabIndex = 0,
+            defaultBaseUrl = "https://nas.example.com/webdav"
+        )
+        assertEquals("https://nas.example.com/webdav/notes/", fromActiveTab)
+    }
+
+    @Test
+    fun githubContentsJsonParsingAndBase64DecodeWork() {
+        val rawJson = """
+            [
+              {"name": "readme.md", "path": "notes/readme.md", "type": "file", "size": 120, "download_url": "https://raw.githubusercontent.com/u/r/main/notes/readme.md", "sha": "abc123"},
+              {"name": "archive", "path": "notes/archive", "type": "dir", "size": 0, "download_url": null, "sha": "dir999"},
+              {"name": "alpha.txt", "path": "notes/alpha.txt", "type": "file", "size": 45, "download_url": "https://raw.githubusercontent.com/u/r/main/notes/alpha.txt", "sha": "def456"}
+            ]
+        """.trimIndent()
+
+        val items = PublishManager.parseGitHubContentsJson(rawJson)
+        assertEquals(3, items.size)
+        assertEquals("archive", items[0].name)
+        assertEquals("dir", items[0].type)
+        assertEquals(null, items[0].downloadUrl)
+        assertEquals("alpha.txt", items[1].name)
+        assertEquals("readme.md", items[2].name)
+
+        val sampleText = "# 안녕하세요\nGitHub Pull 테스트!"
+        val encoded = java.util.Base64.getEncoder().encodeToString(sampleText.toByteArray(StandardCharsets.UTF_8))
+        val chunkedWithNewlines = encoded.chunked(12).joinToString("\n")
+        assertEquals(sampleText, PublishManager.decodeBase64ToUtf8(chunkedWithNewlines))
+    }
+
+    @Test
+    fun notionSearchAndBlocksToMarkdownConversionWork() {
+        val searchJson = """
+            {
+              "object": "list",
+              "results": [
+                {
+                  "object": "page",
+                  "id": "page-111",
+                  "last_edited_time": "2026-12-01T10:20:30.000Z",
+                  "properties": {
+                    "title": {
+                      "type": "title",
+                      "title": [
+                        {"plain_text": "회의록 "}
+                      ]
+                    }
+                  }
+                },
+                {
+                  "object": "page",
+                  "id": "page-222",
+                  "last_edited_time": "2026-11-30T08:00:00.000Z",
+                  "properties": {
+                    "Name": {
+                      "type": "title",
+                      "title": [
+                        {"text": {"content": "개발 노트"}}
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val pages = PublishManager.parseNotionSearchPagesJson(searchJson)
+        assertEquals(2, pages.size)
+        assertEquals("page-111", pages[0].id)
+        assertEquals("회의록", pages[0].title)
+        assertEquals("2026-12-01T10:20:30.000Z", pages[0].lastEditedTime)
+        assertEquals("page-222", pages[1].id)
+        assertEquals("개발 노트", pages[1].title)
+
+        val blocksJson = """
+            {
+              "object": "list",
+              "results": [
+                {"type": "heading_1", "heading_1": {"rich_text": [{"plain_text": "제목 1"}]}},
+                {"type": "heading_2", "heading_2": {"rich_text": [{"plain_text": "제목 2"}]}},
+                {"type": "heading_3", "heading_3": {"rich_text": [{"plain_text": "제목 3"}]}},
+                {"type": "paragraph", "paragraph": {"rich_text": [{"plain_text": "본문 "}, {"plain_text": "강조", "annotations": {"bold": true}}]}},
+                {"type": "bulleted_list_item", "bulleted_list_item": {"rich_text": [{"plain_text": "글머리 1"}]}},
+                {"type": "numbered_list_item", "numbered_list_item": {"rich_text": [{"plain_text": "번호 1"}]}},
+                {"type": "numbered_list_item", "numbered_list_item": {"rich_text": [{"plain_text": "번호 2"}]}},
+                {"type": "to_do", "to_do": {"checked": false, "rich_text": [{"plain_text": "할 일"}]}},
+                {"type": "to_do", "to_do": {"checked": true, "rich_text": [{"plain_text": "완료"}]}},
+                {"type": "code", "code": {"language": "kotlin", "rich_text": [{"plain_text": "val x = 1"}]}},
+                {"type": "quote", "quote": {"rich_text": [{"plain_text": "인용문"}]}},
+                {"type": "divider", "divider": {}}
+              ]
+            }
+        """.trimIndent()
+
+        val expectedMarkdown = listOf(
+            "# 제목 1",
+            "## 제목 2",
+            "### 제목 3",
+            "본문 **강조**",
+            "- 글머리 1",
+            "1. 번호 1",
+            "2. 번호 2",
+            "- [ ] 할 일",
+            "- [x] 완료",
+            "```kotlin\nval x = 1\n```",
+            "> 인용문",
+            "---"
+        ).joinToString("\n")
+
+        assertEquals(expectedMarkdown, PublishManager.notionBlocksToMarkdown(blocksJson))
+    }
+
+    @Test
+    fun githubPublishPathAvoidsOverwriteWithTimestampAndPreservesRemotePath() {
+        val (freshPath, freshOverwrite) = PublishManager.buildGitHubPostPath(
+            postsDir = "_posts",
+            title = "오늘의 메모!",
+            datePrefix = "2026-12-08",
+            timeSuffix = "193500",
+            remoteGitHubPath = null,
+            pathExists = { false }
+        )
+        assertEquals("_posts/2026-12-08-오늘의-메모.md", freshPath)
+        assertFalse(freshOverwrite)
+
+        val existingPaths = setOf("_posts/2026-12-08-오늘의-메모.md")
+        val (uniquePath, uniqueOverwrite) = PublishManager.buildGitHubPostPath(
+            postsDir = "_posts",
+            title = "오늘의 메모!",
+            datePrefix = "2026-12-08",
+            timeSuffix = "193500",
+            remoteGitHubPath = null,
+            pathExists = { it in existingPaths }
+        )
+        assertEquals("_posts/2026-12-08-오늘의-메모-193500.md", uniquePath)
+        assertFalse(uniqueOverwrite)
+
+        val (remotePath, remoteOverwrite) = PublishManager.buildGitHubPostPath(
+            postsDir = "_posts",
+            title = "새 제목",
+            datePrefix = "2026-12-08",
+            timeSuffix = "193500",
+            remoteGitHubPath = "notes/existing.md",
+            pathExists = { true }
+        )
+        assertEquals("notes/existing.md", remotePath)
+        assertTrue(remoteOverwrite)
+    }
+
+    @Test
+    fun legacyFontSizeMigrationAndAutoPairMapWorkCorrectly() {
+        assertEquals(16f, EditorSettings.migrateLegacyFontSizeToSp(migrated = false, savedSp = null, legacyPx = 42f))
+        assertEquals(16f, EditorSettings.migrateLegacyFontSizeToSp(migrated = false, savedSp = null, legacyPx = 24f))
+        assertEquals(16f, EditorSettings.migrateLegacyFontSizeToSp(migrated = false, savedSp = null, legacyPx = null))
+        assertEquals(18f, EditorSettings.migrateLegacyFontSizeToSp(migrated = true, savedSp = 18f, legacyPx = 42f))
+        assertEquals(11f, EditorSettings.migrateLegacyFontSizeToSp(migrated = true, savedSp = 5f, legacyPx = null))
+        assertEquals(36f, EditorSettings.migrateLegacyFontSizeToSp(migrated = true, savedSp = 60f, legacyPx = null))
+
+        // Auto-pair toggle & language rules
+        val mdPairs = LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.MARKDOWN, autoPairEnabled = true)
+        assertNotNull(mdPairs)
+        assertEquals(']', mdPairs!!['['])
+        assertEquals(')', mdPairs['('])
+        assertEquals('}', mdPairs['{'])
+        assertEquals('"', mdPairs['"'])
+        assertEquals('`', mdPairs['`'])
+        assertNull(mdPairs['*'])
+        assertNull(mdPairs['\''])
+
+        assertNull(LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.PLAIN, autoPairEnabled = true))
+
+        val codePairs = LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.KOTLIN_JAVA, autoPairEnabled = true)
+        assertNotNull(codePairs)
+        assertEquals('\'', codePairs!!['\''])
+        assertEquals('`', codePairs['`'])
+        assertEquals(6, codePairs.size)
+
+        assertNull(LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.MARKDOWN, autoPairEnabled = false))
+        assertNull(LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.KOTLIN_JAVA, autoPairEnabled = false))
+        assertNull(LargeTextEditorView.resolveAutoPairMap(SyntaxHighlighter.Lang.PLAIN, autoPairEnabled = false))
+    }
+
+    @Test
+    fun emptyTabsLanguageSelectionCreatesNewTabAndRenameUpdatesLanguage() {
+        val emptyTabs = mutableListOf<TabSession>()
+        val createdIdx = MainActivity.createTabForSelectedLanguage(
+            tabs = emptyTabs,
+            currentTabIndex = -1,
+            chosenLang = SyntaxHighlighter.Lang.MARKDOWN
+        )
+        assertEquals(0, createdIdx)
+        assertEquals(1, emptyTabs.size)
+        assertEquals("제목없음.md", emptyTabs[0].title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, emptyTabs[0].syntaxLangOverride)
+
+        val expectedExtensions = mapOf(
+            SyntaxHighlighter.Lang.MARKDOWN to "md",
+            SyntaxHighlighter.Lang.KOTLIN_JAVA to "kt",
+            SyntaxHighlighter.Lang.PYTHON to "py",
+            SyntaxHighlighter.Lang.JS_TS to "js",
+            SyntaxHighlighter.Lang.C_CPP to "cpp",
+            SyntaxHighlighter.Lang.HTML_XML to "html",
+            SyntaxHighlighter.Lang.JSON to "json",
+            SyntaxHighlighter.Lang.SQL to "sql",
+            SyntaxHighlighter.Lang.SHELL_PS to "sh",
+            SyntaxHighlighter.Lang.LUA to "lua",
+            SyntaxHighlighter.Lang.PLAIN to "txt"
+        )
+        for ((lang, ext) in expectedExtensions) {
+            assertEquals(ext, MainActivity.defaultExtensionForLang(lang))
+        }
+
+        val txtTab = TabSession(title = "제목없음.txt", syntaxLangOverride = SyntaxHighlighter.Lang.PLAIN)
+        assertTrue(MainActivity.applyTabRename(txtTab, "notes.md"))
+        assertEquals("notes.md", txtTab.title)
+        assertNull(txtTab.syntaxLangOverride)
+        val detected = SyntaxHighlighter.detectLanguage(txtTab.title, "")
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, detected)
+        assertNotNull(LargeTextEditorView.resolveAutoPairMap(detected, autoPairEnabled = true))
     }
 }

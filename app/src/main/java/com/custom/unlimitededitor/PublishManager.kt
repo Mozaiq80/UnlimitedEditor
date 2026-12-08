@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.util.Base64
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
@@ -44,13 +45,35 @@ data class PublishRequest(
     val rawMarkdown: String,
     val originalFileName: String,
     val isDraft: Boolean,
-    val webDavFileUrl: String?
+    val webDavFileUrl: String?,
+    val remoteGitHubPath: String? = null
 )
 
 data class PublishOutcome(
     val success: Boolean,
     val message: String,
     val publishedUrl: String? = null
+)
+
+data class GitHubContentItem(
+    val name: String,
+    val path: String,
+    val type: String,
+    val size: Long = 0L,
+    val downloadUrl: String? = null,
+    val sha: String = ""
+)
+
+data class NotionPageSummary(
+    val id: String,
+    val title: String,
+    val lastEditedTime: String
+)
+
+data class RemoteFetchResult<T>(
+    val success: Boolean,
+    val data: T? = null,
+    val errorMessage: String? = null
 )
 
 object PublishManager {
@@ -491,10 +514,18 @@ object PublishManager {
         }
 
         onProgress("GitHub 마크다운 포스트 커밋 중...")
-        val datePrefix = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val slug = req.title.trim().replace(Regex("""[^\w가-힣-]+"""), "-").trim('-').ifEmpty { "post" }
-        val mdName = if (req.originalFileName.endsWith(".md", true)) req.originalFileName else "$datePrefix-$slug.md"
-        val repoPostPath = if (postsDir.isEmpty()) mdName else "$postsDir/$mdName"
+        val now = Date()
+        val datePrefix = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
+        val timeSuffix = SimpleDateFormat("HHmmss", Locale.US).format(now)
+        val (repoPostPath, allowOverwrite) = buildGitHubPostPath(
+            postsDir = postsDir,
+            title = req.title,
+            datePrefix = datePrefix,
+            timeSuffix = timeSuffix,
+            remoteGitHubPath = req.remoteGitHubPath
+        ) { candidate ->
+            fetchGitHubFileSha(repo, branch, token, candidate) != null
+        }
 
         val respJson = putGitHubFile(
             repo,
@@ -502,11 +533,55 @@ object PublishManager {
             token,
             repoPostPath,
             processedMd.toByteArray(Charsets.UTF_8),
-            "Publish post: ${req.title}"
+            "Publish post: ${req.title}",
+            allowOverwrite = allowOverwrite
         )
         val htmlUrl = JSONObject(respJson).optJSONObject("content")?.optString("html_url", "") ?: ""
         val imgNote = if (uploadedImgCount > 0) " (이미지 ${uploadedImgCount}장 포함)" else ""
         return PublishOutcome(true, "GitHub 커밋 완료: $repoPostPath$imgNote", htmlUrl.ifEmpty { null })
+    }
+
+    fun buildGitHubPostPath(
+        postsDir: String,
+        title: String,
+        datePrefix: String,
+        timeSuffix: String,
+        remoteGitHubPath: String? = null,
+        pathExists: (String) -> Boolean
+    ): Pair<String, Boolean> {
+        if (!remoteGitHubPath.isNullOrBlank()) {
+            return remoteGitHubPath.trim().trim('/') to true
+        }
+        val cleanDir = postsDir.trim().trim('/')
+        val slug = title.trim()
+            .replace(Regex("""[^\w가-힣-]+"""), "-")
+            .replace(Regex("""-{2,}"""), "-")
+            .trim('-')
+            .ifEmpty { "post" }
+        val baseName = "$datePrefix-$slug"
+        val candidate = if (cleanDir.isEmpty()) "$baseName.md" else "$cleanDir/$baseName.md"
+        if (!pathExists(candidate)) {
+            return candidate to false
+        }
+        val uniqueName = "$baseName-$timeSuffix.md"
+        val uniquePath = if (cleanDir.isEmpty()) uniqueName else "$cleanDir/$uniqueName"
+        return uniquePath to false
+    }
+
+    private fun fetchGitHubFileSha(
+        repo: String,
+        branch: String,
+        token: String,
+        repoPath: String
+    ): String? {
+        val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
+        val apiUrl = "https://api.github.com/repos/$repo/contents/$encodedPath?ref=$branch"
+        val (getCode, getBody, _) = executeRequest("GET", apiUrl, "Bearer $token", null, null, null)
+        return if (getCode == 200) {
+            JSONObject(getBody).optString("sha", "").ifEmpty { null }
+        } else {
+            null
+        }
     }
 
     private fun putGitHubFile(
@@ -515,16 +590,16 @@ object PublishManager {
         token: String,
         repoPath: String,
         contentBytes: ByteArray,
-        commitMessage: String
+        commitMessage: String,
+        allowOverwrite: Boolean = true
     ): String {
         val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
-        val apiUrl = "https://api.github.com/repos/$repo/contents/$encodedPath?ref=$branch"
         val auth = "Bearer $token"
 
-        var existingSha: String? = null
-        val (getCode, getBody, _) = executeRequest("GET", apiUrl, auth, null, null, null)
-        if (getCode == 200) {
-            existingSha = JSONObject(getBody).optString("sha", "").ifEmpty { null }
+        val existingSha = if (allowOverwrite) {
+            fetchGitHubFileSha(repo, branch, token, repoPath)
+        } else {
+            null
         }
 
         val putUrl = "https://api.github.com/repos/$repo/contents/$encodedPath"
@@ -594,5 +669,358 @@ object PublishManager {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newHtmlText(req.title, req.rawMarkdown, htmlBody))
         return PublishOutcome(true, "서식 포함 HTML이 클립보드에 복사되었습니다. 네이버 블로그티스토리 에디터에 그대로 붙여넣으세요.")
+    }
+
+    fun decodeBase64ToUtf8(encoded: String): String {
+        val clean = buildString(encoded.length) {
+            for (ch in encoded) {
+                if (!ch.isWhitespace()) append(ch)
+            }
+        }
+        if (clean.isEmpty()) return ""
+        val out = ByteArrayOutputStream(clean.length * 3 / 4)
+        var buffer = 0
+        var bitsLeft = 0
+        for (ch in clean) {
+            if (ch == '=') break
+            val val6 = when (ch) {
+                in 'A'..'Z' -> ch - 'A'
+                in 'a'..'z' -> ch - 'a' + 26
+                in '0'..'9' -> ch - '0' + 52
+                '+' -> 62
+                '/' -> 63
+                else -> continue
+            }
+            buffer = (buffer shl 6) or val6
+            bitsLeft += 6
+            if (bitsLeft >= 8) {
+                bitsLeft -= 8
+                out.write((buffer shr bitsLeft) and 0xFF)
+            }
+        }
+        return String(out.toByteArray(), Charsets.UTF_8)
+    }
+
+    fun parseGitHubContentsJson(rawJson: String): List<GitHubContentItem> {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val arr = when {
+            trimmed.startsWith("[") -> JSONArray(trimmed)
+            trimmed.startsWith("{") -> JSONArray().put(JSONObject(trimmed))
+            else -> return emptyList()
+        }
+        val items = ArrayList<GitHubContentItem>(arr.length())
+        for (i in 0 until arr.length()) {
+            val obj = arr.optJSONObject(i) ?: continue
+            val name = obj.optString("name", "")
+            val path = obj.optString("path", name)
+            val type = obj.optString("type", "file")
+            val size = obj.optLong("size", 0L)
+            val downloadUrl = if (obj.isNull("download_url")) {
+                null
+            } else {
+                obj.optString("download_url", "").ifEmpty { null }
+            }
+            val sha = obj.optString("sha", "")
+            if (name.isNotEmpty()) {
+                items.add(GitHubContentItem(name, path, type, size, downloadUrl, sha))
+            }
+        }
+        return items.sortedWith(
+            compareBy<GitHubContentItem> { if (it.type == "dir") 0 else 1 }
+                .thenBy { it.name.lowercase(Locale.US) }
+        )
+    }
+
+    fun listGitHubContents(path: String? = null): RemoteFetchResult<List<GitHubContentItem>> {
+        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
+        val token = EditorSettings.ghToken.trim()
+        val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
+        if (repo.isEmpty() || token.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "GitHub repository and token are not configured.")
+        }
+
+        fun fetchDir(targetPath: String): Triple<Int, String, String> {
+            val encodedPath = if (targetPath.isEmpty()) {
+                ""
+            } else {
+                "/" + targetPath.split('/').filter { it.isNotEmpty() }.joinToString("/") { WebDavClient.encodeSegment(it) }
+            }
+            val url = "https://api.github.com/repos/$repo/contents$encodedPath?ref=${WebDavClient.encodeSegment(branch)}"
+            return executeRequest(
+                "GET",
+                url,
+                "Bearer $token",
+                null,
+                null,
+                null,
+                mapOf("Accept" to "application/vnd.github+json")
+            )
+        }
+
+        return try {
+            val targetPath = (path ?: EditorSettings.ghPostsDir).trim('/')
+            var (code, body, _) = fetchDir(targetPath)
+            if (path == null && targetPath.isNotEmpty() && code == 404) {
+                val rootRes = fetchDir("")
+                code = rootRes.first
+                body = rootRes.second
+            }
+            if (code in 200..299) {
+                RemoteFetchResult(true, parseGitHubContentsJson(body))
+            } else {
+                RemoteFetchResult(false, errorMessage = "GitHub API HTTP $code: ${body.take(180)}")
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+        }
+    }
+
+    fun downloadGitHubFile(item: GitHubContentItem): RemoteFetchResult<String> {
+        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
+        val token = EditorSettings.ghToken.trim()
+        val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
+        if (repo.isEmpty() || token.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "GitHub repository and token are not configured.")
+        }
+        return try {
+            val encodedPath = item.path.trim('/').split('/').filter { it.isNotEmpty() }
+                .joinToString("/") { WebDavClient.encodeSegment(it) }
+            val apiUrl = "https://api.github.com/repos/$repo/contents/$encodedPath?ref=${WebDavClient.encodeSegment(branch)}"
+            val (code, body, _) = executeRequest(
+                "GET",
+                apiUrl,
+                "Bearer $token",
+                null,
+                null,
+                null,
+                mapOf("Accept" to "application/vnd.github+json")
+            )
+            if (code !in 200..299) {
+                return RemoteFetchResult(false, errorMessage = "GitHub API HTTP $code: ${body.take(180)}")
+            }
+            val obj = JSONObject(body)
+            val encoding = obj.optString("encoding", "")
+            val content = obj.optString("content", "")
+            if (encoding == "base64" && content.isNotEmpty()) {
+                return RemoteFetchResult(true, decodeBase64ToUtf8(content))
+            }
+            val dlUrl = if (obj.isNull("download_url")) {
+                item.downloadUrl
+            } else {
+                obj.optString("download_url", "").ifEmpty { item.downloadUrl }
+            }
+            if (!dlUrl.isNullOrBlank()) {
+                val (rawCode, rawBody, _) = executeRequest(
+                    "GET",
+                    dlUrl,
+                    "Bearer $token",
+                    null,
+                    null,
+                    null,
+                    mapOf("Accept" to "*/*")
+                )
+                if (rawCode in 200..299) {
+                    return RemoteFetchResult(true, rawBody)
+                }
+                return RemoteFetchResult(false, errorMessage = "GitHub raw download HTTP $rawCode: ${rawBody.take(180)}")
+            }
+            RemoteFetchResult(false, errorMessage = "File content is unavailable.")
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+        }
+    }
+
+    private fun extractNotionRichText(arr: JSONArray?): String {
+        if (arr == null) return ""
+        val sb = StringBuilder()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val raw = item.optString("plain_text", "").ifEmpty {
+                item.optJSONObject("text")?.optString("content", "") ?: ""
+            }
+            if (raw.isEmpty()) continue
+            if (raw.isBlank()) {
+                sb.append(raw)
+                continue
+            }
+            var formatted = raw
+            val ann = item.optJSONObject("annotations")
+            if (ann != null) {
+                if (ann.optBoolean("code", false)) formatted = "`$formatted`"
+                if (ann.optBoolean("bold", false)) formatted = "**$formatted**"
+                if (ann.optBoolean("italic", false)) formatted = "*$formatted*"
+                if (ann.optBoolean("strikethrough", false)) formatted = "~~$formatted~~"
+            }
+            val href = if (item.isNull("href")) "" else item.optString("href", "")
+            if (href.isNotEmpty()) {
+                formatted = "[$formatted]($href)"
+            }
+            sb.append(formatted)
+        }
+        return sb.toString()
+    }
+
+    fun parseNotionSearchPagesJson(rawJson: String): List<NotionPageSummary> {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val results = JSONObject(trimmed).optJSONArray("results") ?: return emptyList()
+        val pages = ArrayList<NotionPageSummary>(results.length())
+        for (i in 0 until results.length()) {
+            val pageObj = results.optJSONObject(i) ?: continue
+            val id = pageObj.optString("id", "")
+            if (id.isEmpty()) continue
+            val lastEdited = pageObj.optString("last_edited_time", "")
+            var title = ""
+            val props = pageObj.optJSONObject("properties")
+            if (props != null) {
+                val keys = props.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    val propObj = props.optJSONObject(key) ?: continue
+                    if (propObj.optString("type", "") == "title") {
+                        val titleArr = propObj.optJSONArray("title")
+                        val extracted = buildString {
+                            if (titleArr != null) {
+                                for (j in 0 until titleArr.length()) {
+                                    val tItem = titleArr.optJSONObject(j) ?: continue
+                                    append(
+                                        tItem.optString("plain_text", "").ifEmpty {
+                                            tItem.optJSONObject("text")?.optString("content", "") ?: ""
+                                        }
+                                    )
+                                }
+                            }
+                        }.trim()
+                        if (extracted.isNotEmpty()) {
+                            title = extracted
+                            break
+                        }
+                    }
+                }
+            }
+            pages.add(NotionPageSummary(id = id, title = title.ifEmpty { "Untitled" }, lastEditedTime = lastEdited))
+        }
+        return pages
+    }
+
+    fun notionBlocksToMarkdown(rawJson: String): String {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) return ""
+        val blocks = when {
+            trimmed.startsWith("[") -> JSONArray(trimmed)
+            trimmed.startsWith("{") -> JSONObject(trimmed).optJSONArray("results") ?: JSONArray()
+            else -> return ""
+        }
+        val lines = ArrayList<String>(blocks.length())
+        var numberedIndex = 0
+        for (i in 0 until blocks.length()) {
+            val block = blocks.optJSONObject(i) ?: continue
+            val type = block.optString("type", "")
+            if (type != "numbered_list_item") {
+                numberedIndex = 0
+            }
+            val data = block.optJSONObject(type)
+            when (type) {
+                "heading_1" -> lines.add("# ${extractNotionRichText(data?.optJSONArray("rich_text"))}")
+                "heading_2" -> lines.add("## ${extractNotionRichText(data?.optJSONArray("rich_text"))}")
+                "heading_3" -> lines.add("### ${extractNotionRichText(data?.optJSONArray("rich_text"))}")
+                "paragraph" -> lines.add(extractNotionRichText(data?.optJSONArray("rich_text")))
+                "bulleted_list_item" -> lines.add("- ${extractNotionRichText(data?.optJSONArray("rich_text"))}")
+                "numbered_list_item" -> {
+                    numberedIndex++
+                    lines.add("$numberedIndex. ${extractNotionRichText(data?.optJSONArray("rich_text"))}")
+                }
+                "to_do" -> {
+                    val checked = data?.optBoolean("checked", false) ?: false
+                    val prefix = if (checked) "- [x] " else "- [ ] "
+                    lines.add(prefix + extractNotionRichText(data?.optJSONArray("rich_text")))
+                }
+                "code" -> {
+                    val lang = data?.optString("language", "").orEmpty().let {
+                        if (it == "plain text") "" else it
+                    }
+                    val codeText = extractNotionRichText(data?.optJSONArray("rich_text"))
+                    lines.add("```$lang\n$codeText\n```")
+                }
+                "quote" -> {
+                    val quoteText = extractNotionRichText(data?.optJSONArray("rich_text"))
+                    lines.add(quoteText.lines().joinToString("\n") { "> $it" })
+                }
+                "divider" -> lines.add("---")
+            }
+        }
+        return lines.joinToString("\n")
+    }
+
+    fun listNotionPages(): RemoteFetchResult<List<NotionPageSummary>> {
+        val token = EditorSettings.notionToken.trim()
+        if (token.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+        }
+        return try {
+            val payload = JSONObject().apply {
+                put("filter", JSONObject().put("value", "page").put("property", "object"))
+                put("sort", JSONObject().put("direction", "descending").put("timestamp", "last_edited_time"))
+                put("page_size", 50)
+            }.toString().toByteArray(Charsets.UTF_8)
+            val (code, body, _) = executeRequest(
+                "POST",
+                "https://api.notion.com/v1/search",
+                "Bearer $token",
+                payload,
+                "application/json; charset=utf-8",
+                null,
+                mapOf("Notion-Version" to "2022-06-28")
+            )
+            if (code in 200..299) {
+                RemoteFetchResult(true, parseNotionSearchPagesJson(body))
+            } else {
+                RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}")
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+        }
+    }
+
+    fun downloadNotionPageAsMarkdown(pageId: String): RemoteFetchResult<String> {
+        val token = EditorSettings.notionToken.trim()
+        if (token.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+        }
+        return try {
+            val combined = JSONArray()
+            var cursor: String? = null
+            var pages = 0
+            val headers = mapOf("Notion-Version" to "2022-06-28")
+            while (pages < 20) {
+                val url = buildString {
+                    append("https://api.notion.com/v1/blocks/$pageId/children?page_size=100")
+                    val currentCursor = cursor
+                    if (!currentCursor.isNullOrEmpty()) {
+                        append("&start_cursor=").append(WebDavClient.encodeSegment(currentCursor))
+                    }
+                }
+                val (code, body, _) = executeRequest("GET", url, "Bearer $token", null, "application/json", null, headers)
+                if (code !in 200..299) {
+                    return RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}")
+                }
+                val obj = JSONObject(body)
+                val results = obj.optJSONArray("results")
+                if (results != null) {
+                    for (i in 0 until results.length()) {
+                        combined.put(results.get(i))
+                    }
+                }
+                val hasMore = obj.optBoolean("has_more", false)
+                val nextCursor = if (obj.isNull("next_cursor")) "" else obj.optString("next_cursor", "")
+                if (!hasMore || nextCursor.isEmpty()) break
+                cursor = nextCursor
+                pages++
+            }
+            RemoteFetchResult(true, notionBlocksToMarkdown(combined.toString()))
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+        }
     }
 }

@@ -5,11 +5,13 @@ import android.graphics.Typeface
 
 object EditorSettings {
     private const val PREF_NAME = "textedit_settings_v6"
-    const val DEFAULT_TEXT_SIZE_PX: Float = 42f
+    const val MIN_FONT_SIZE_SP: Float = 11f
+    const val MAX_FONT_SIZE_SP: Float = 36f
+    const val DEFAULT_FONT_SIZE_SP: Float = 16f
 
     var themeIndex: Int = 0
     var fontFamilyIndex: Int = 1 // 0: Sans, 1: Monospace, 2: Serif
-    var textSizePx: Float = DEFAULT_TEXT_SIZE_PX
+    var fontSizeSp: Float = DEFAULT_FONT_SIZE_SP
     var lineSpacing: Float = 1.45f
     var wordWrap: Boolean = true
     var showLineNumbers: Boolean = true
@@ -18,7 +20,10 @@ object EditorSettings {
     var keepScreenOn: Boolean = false
 
     var autoIndent: Boolean = true
-    var autoPair: Boolean = true
+    var autoPairEnabled: Boolean = true
+    var autoPair: Boolean
+        get() = autoPairEnabled
+        set(value) { autoPairEnabled = value }
     var tabWidth: Int = 4
     var useHardTab: Boolean = false
     var showQuickBar: Boolean = true
@@ -54,7 +59,16 @@ object EditorSettings {
         val p = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
         themeIndex = p.getInt("themeIndex", 0)
         fontFamilyIndex = p.getInt("fontFamilyIndex", 1)
-        textSizePx = p.getFloat("textSizePx", 42f)
+        val migrated = p.getBoolean("fontSizeMigratedToSp", false)
+        val savedSp = if (p.contains("fontSizeSp")) p.getFloat("fontSizeSp", DEFAULT_FONT_SIZE_SP) else null
+        val legacyPx = if (p.contains("textSizePx")) p.getFloat("textSizePx", DEFAULT_FONT_SIZE_SP) else null
+        fontSizeSp = migrateLegacyFontSizeToSp(migrated, savedSp, legacyPx)
+        if (!migrated) {
+            p.edit()
+                .putFloat("fontSizeSp", fontSizeSp)
+                .putBoolean("fontSizeMigratedToSp", true)
+                .apply()
+        }
         lineSpacing = p.getFloat("lineSpacing", 1.45f)
         wordWrap = p.getBoolean("wordWrap", true)
         showLineNumbers = p.getBoolean("showLineNumbers", true)
@@ -63,7 +77,7 @@ object EditorSettings {
         keepScreenOn = p.getBoolean("keepScreenOn", false)
 
         autoIndent = p.getBoolean("autoIndent", true)
-        autoPair = p.getBoolean("autoPair", true)
+        autoPairEnabled = p.getBoolean("autoPair", true)
         tabWidth = p.getInt("tabWidth", 4)
         useHardTab = p.getBoolean("useHardTab", false)
         showQuickBar = p.getBoolean("showQuickBar", true)
@@ -99,7 +113,8 @@ object EditorSettings {
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
             .putInt("themeIndex", themeIndex)
             .putInt("fontFamilyIndex", fontFamilyIndex)
-            .putFloat("textSizePx", textSizePx)
+            .putFloat("fontSizeSp", fontSizeSp)
+            .putBoolean("fontSizeMigratedToSp", true)
             .putFloat("lineSpacing", lineSpacing)
             .putBoolean("wordWrap", wordWrap)
             .putBoolean("showLineNumbers", showLineNumbers)
@@ -107,7 +122,7 @@ object EditorSettings {
             .putBoolean("syntaxHighlight", syntaxHighlight)
             .putBoolean("keepScreenOn", keepScreenOn)
             .putBoolean("autoIndent", autoIndent)
-            .putBoolean("autoPair", autoPair)
+            .putBoolean("autoPair", autoPairEnabled)
             .putInt("tabWidth", tabWidth)
             .putBoolean("useHardTab", useHardTab)
             .putBoolean("showQuickBar", showQuickBar)
@@ -146,5 +161,16 @@ object EditorSettings {
     fun getSavedLanguage(context: Context): String {
         return context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
             .getString("appLanguage", "system") ?: "system"
+    }
+
+    fun migrateLegacyFontSizeToSp(migrated: Boolean, savedSp: Float?, legacyPx: Float?): Float {
+        if (migrated && savedSp != null) {
+            return savedSp.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+        }
+        return if (legacyPx == null || legacyPx >= 24f || legacyPx < MIN_FONT_SIZE_SP) {
+            DEFAULT_FONT_SIZE_SP
+        } else {
+            legacyPx.coerceIn(MIN_FONT_SIZE_SP, MAX_FONT_SIZE_SP)
+        }
     }
 }

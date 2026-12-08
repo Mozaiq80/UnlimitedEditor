@@ -27,6 +27,8 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>コマンドパレットを開く</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新規タブ / ファイルを開く / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>ディスクから再読み込み</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近のファイル</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>検索 / 置換</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行フィルタ</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ</td></tr>
@@ -56,6 +58,24 @@
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> でインテグレーションを作成し、トークンをコピーします。</li>
   <li>対象親ページの右上 <code>••• &gt; Connections</code> からインテグレーションを接続します。</li>
   <li>URL 末尾の <strong>32桁の Page ID</strong> をコピーし、TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）でコピーした<strong>インテグレーショントークン（<code>ntn_...</code> または <code>secret_...</code>）</strong>と <strong>32桁の Page ID</strong> をそれぞれ入力します。</li>
+</ol>
+
+<hr>
+
+<h2>4. よくある質問 (FAQ)</h2>
+<ol>
+  <li><strong>Q. Google Drive / OneDrive のファイルを直接開いて <code>Ctrl+S</code> で上書き保存するには？</strong><br>
+  A. <kbd>Ctrl</kbd>+<kbd>O</kbd> でファイル選択を開き、左上の <code>≡</code> メニューから Google Drive または OneDrive を選択してください。SAF 権限で開かれるため、<kbd>Ctrl</kbd>+<kbd>S</kbd> でクラウド上の原本に直接保存できます。</li>
+  <li><strong>Q. Samsung DeX で韓国語入力中に <code>Ctrl+Shift</code> ショートカットが効かない場合は？</strong><br>
+  A. ハングル IME 変換中は一部ショートカットが IME に奪われることがあります。<kbd>Shift</kbd>+<kbd>Space</kbd> で英数入力に切り替えてから操作してください。</li>
+  <li><strong>Q. 保存せずにアプリを終了すると編集中データは消えますか？</strong><br>
+  A. いいえ。開いているタブ・下書き（512KB以下）・カーソル位置は自動保存され、次回起動時に復元されます。</li>
+  <li><strong>Q. 古い Windows（<code>EUC-KR</code> / <code>MS949</code>）文書で文字化けする場合は？</strong><br>
+  A. <kbd>Ctrl</kbd>+<kbd>E</kbd>（または下部ステータスバーの文字コード）から <code>EUC-KR</code> / <code>MS949</code> を選び、再読み込みしてください。</li>
+  <li><strong>Q. <code>.txt</code> / <code>.md</code> / <code>.json</code> で <code>Ctrl+Shift+P</code> のプレビュー表示が異なる理由は？</strong><br>
+  A. 拡張子に合わせて最適化されています。<code>.md</code> は見出し・表・コードブロックを HTML 変換し、<code>.json</code> や <code>.txt</code> は読みやすいコード/プレーン表示になります。</li>
+  <li><strong>Q. 入力内容が外部サーバーに送信されることはありますか？</strong><br>
+  A. いいえ。TextEdit は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信します。</li>
 </ol>
 </body>
 </html>

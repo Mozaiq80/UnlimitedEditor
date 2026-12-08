@@ -144,7 +144,7 @@
     <string name="welcome_line_4">3. NAS WebDAV 원격 탐색기: 원격 서버 파일 열기(Ctrl+Shift+O) 및 즉시 업로드(Ctrl+Shift+U)</string>
     <string name="welcome_line_5">4. 정규식 치환·줄 필터링: 정규식 찾기/바꾸기(Ctrl+F/H) 및 일치하는 줄 새 탭 추출(Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. WinMerge 좌우 Diff/병합·인코딩 전환: 두 탭 비교/병합(Ctrl+D) 및 UTF-8/EUC-KR 전환(Ctrl+E)</string>
-    <string name="welcome_line_7">6. 마크다운·외부 발행·버그 제보: 미리보기(Ctrl+Shift+P), WP/GitHub/Notion 발행(Ctrl+P), 버그 제보(도구 &gt; 앱 정보)</string>
+    <string name="welcome_line_7">6. 마크다운·외부 발행·버그 제보: 미리보기(Ctrl+Shift+P), WP/GitHub/Notion 발행(Ctrl+P 발행 설정에서 복사한 통합 토큰과 32자리 Page ID 입력), 버그 제보(도구 &gt; 앱 정보)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">산뜻</string>

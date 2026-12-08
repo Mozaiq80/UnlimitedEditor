@@ -144,7 +144,7 @@
     <string name="welcome_line_4">3. NAS WebDAV 浏览器：打开远程文件 (Ctrl+Shift+O) 并直接上传 (Ctrl+Shift+U)</string>
     <string name="welcome_line_5">4. 正则替换与行过滤：正则查找替换 (Ctrl+F/H) 及提取匹配行到新标签页 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 对比与编码：并排对比合并 (Ctrl+D) 及切换 UTF-8/EUC-KR (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown、发布与反馈：预览 (Ctrl+Shift+P)、发布到 WP/GitHub/Notion (Ctrl+P)、工具 &gt; 关于反馈</string>
+    <string name="welcome_line_7">6. Markdown、发布与反馈：预览 (Ctrl+Shift+P)、发布到 WP/GitHub/Notion（Ctrl+P 发布设置中输入复制的集成令牌与 32 位 Page ID）、工具 &gt; 关于反馈</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新浅色</string>

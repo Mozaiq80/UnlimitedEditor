@@ -144,7 +144,7 @@
     <string name="welcome_line_4">3. Explorador WebDAV NAS: Abre archivos remotos (Ctrl+Shift+O) y sube cambios (Ctrl+Shift+U)</string>
     <string name="welcome_line_5">4. Regex y filtro de líneas: Buscar/reemplazar Regex (Ctrl+F/H) y extraer líneas (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Diff y codificación: Comparar/fusionar pestañas (Ctrl+D) y cambiar UTF-8/EUC-KR (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown, publicación y errores: Vista previa (Ctrl+Shift+P), publicar (Ctrl+P), reportar en Acerca de</string>
+    <string name="welcome_line_7">6. Markdown, publicación y errores: Vista previa (Ctrl+Shift+P), publicar en WP/GitHub/Notion (Ctrl+P; ingresa el Integration Token copiado y el Page ID de 32 caracteres para Notion), reportar en Acerca de</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Claro fresco</string>

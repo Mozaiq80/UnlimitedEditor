@@ -144,7 +144,7 @@
     <string name="welcome_line_4">3. NAS WebDAV 瀏覽器：開啟遠端檔案 (Ctrl+Shift+O) 並直接上傳 (Ctrl+Shift+U)</string>
     <string name="welcome_line_5">4. 正則取代與行過濾：正則尋找取代 (Ctrl+F/H) 及擷取符合行至新分頁 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較與編碼：並排比較合併 (Ctrl+D) 及切換 UTF-8/EUC-KR (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown、發佈與回饋：預覽 (Ctrl+Shift+P)、發佈至 WP/GitHub/Notion (Ctrl+P)、工具 &gt; 關於回饋</string>
+    <string name="welcome_line_7">6. Markdown、發佈與回饋：預覽 (Ctrl+Shift+P)、發佈至 WP/GitHub/Notion（Ctrl+P 發佈設定中輸入複製的整合權杖與 32 位 Page ID）、工具 &gt; 關於回饋</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新淺色</string>

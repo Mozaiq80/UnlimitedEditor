@@ -144,7 +144,7 @@
     <string name="welcome_line_4">3. NAS WebDAV エクスプローラー: リモートファイルを開く (Ctrl+Shift+O) ＆アップロード (Ctrl+Shift+U)</string>
     <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較＆文字コード: 差分比較・マージ (Ctrl+D) ＆ UTF-8/EUC-KR 切替 (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、公開 (Ctrl+P)、ツール &gt; アプリ情報から報告</string>
+    <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、WP/GitHub/Notion 公開（Ctrl+P の公開設定でコピーしたインテグレーショントークンと 32 桁 Page ID を入力）、ツール &gt; アプリ情報から報告</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">フレッシュライト</string>

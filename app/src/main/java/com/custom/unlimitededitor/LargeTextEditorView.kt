@@ -950,6 +950,12 @@ class LargeTextEditorView @JvmOverloads constructor(
         val rec = undoStack.removeLastOrNull() ?: return false
         isRestoringHistory = true
         applyEditRecord(rec.startLine, rec.newLines.size, rec.oldLines, rec.prevCursorLine, rec.prevCursorCol)
+        if (rec.prevSelAnchorLine in lines.indices) {
+            selAnchorLine = rec.prevSelAnchorLine
+            selAnchorCol = rec.prevSelAnchorCol.coerceIn(0, lines[rec.prevSelAnchorLine].length)
+            notifyStatus()
+            invalidate()
+        }
         redoStack.addLast(rec)
         isRestoringHistory = false
         return true
@@ -1889,8 +1895,11 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     fun wrapSelectionWithCodeBlock() {
         if (hasSelection()) {
-            val selected = getSelectedText()
-            insertOrReplaceText("```\n$selected\n```", isComposing = false)
+            clearComposing()
+            val record = buildCodeBlockWrapRecord(lines, selAnchorLine, selAnchorCol, cursorLine, cursorCol)
+            pushUndo(record)
+            applyEditRecord(record.startLine, record.oldLines.size, record.newLines, record.afterCursorLine, record.afterCursorCol)
+            markModified()
         } else {
             insertOrReplaceText("```\n\n```", isComposing = false)
             if (cursorLine > 0) {
@@ -2019,6 +2028,64 @@ class LargeTextEditorView @JvmOverloads constructor(
         fun trimTrailingAndRemoveBlankLines(target: List<String>): List<String> {
             val cleaned = target.map { it.trimEnd() }.filter { it.isNotEmpty() }
             return cleaned.ifEmpty { listOf("") }
+        }
+
+        fun buildCodeBlockWrapRecord(
+            lines: List<String>,
+            anchorLine: Int,
+            anchorCol: Int,
+            cursorLine: Int,
+            cursorCol: Int
+        ): EditRecord {
+            val anchorFirst = anchorLine < cursorLine || (anchorLine == cursorLine && anchorCol <= cursorCol)
+            val startLine = if (anchorFirst) anchorLine else cursorLine
+            val startCol = if (anchorFirst) anchorCol else cursorCol
+            val endLine = if (anchorFirst) cursorLine else anchorLine
+            val endCol = if (anchorFirst) cursorCol else anchorCol
+
+            val oldSlice = lines.subList(startLine, endLine + 1).toList()
+            val before = oldSlice.first().substring(0, startCol)
+            val after = oldSlice.last().substring(endCol)
+            val selectedParts = if (startLine == endLine) {
+                listOf(oldSlice.first().substring(startCol, endCol))
+            } else {
+                buildList {
+                    add(oldSlice.first().substring(startCol))
+                    for (i in 1 until oldSlice.size - 1) add(oldSlice[i])
+                    add(oldSlice.last().substring(0, endCol))
+                }
+            }
+            val newSlice = ArrayList<String>(selectedParts.size + 2)
+            newSlice.add(before + "```")
+            newSlice.addAll(selectedParts)
+            newSlice.add("```" + after)
+
+            return EditRecord(
+                startLine = startLine,
+                oldLines = oldSlice,
+                newLines = newSlice,
+                prevCursorLine = cursorLine,
+                prevCursorCol = cursorCol,
+                afterCursorLine = startLine + newSlice.size - 1,
+                afterCursorCol = 3,
+                prevSelAnchorLine = anchorLine,
+                prevSelAnchorCol = anchorCol
+            )
+        }
+
+        fun applyRecordLines(
+            target: MutableList<String>,
+            startLine: Int,
+            removeCount: Int,
+            insertLines: List<String>
+        ) {
+            for (i in 0 until removeCount) {
+                if (startLine < target.size) target.removeAt(startLine)
+            }
+            for (i in insertLines.indices) {
+                target.add(startLine + i, insertLines[i])
+            }
+            if (target.isEmpty()) target.add("")
         }
     }
 }

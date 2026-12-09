@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.7.0
+# TextEdit (T.E. / UnlimitedEditor) v1.7.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -20,7 +20,7 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Automatic Charset Detection (`CharsetDetector`):** Automatically detects UTF-8, EUC-KR, and other encodings
 
 ### 2. Themes & UI
-- **5 Color Themes:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, and `E-Ink` (switchable via Settings or shortcut)
+- **6 Color Themes:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink`, and `Console Chrome (Y2K)` (switchable via Settings or shortcut)
 - **Samsung DeX Multi-Window & Split-Screen Responsive Layout:** Adaptive toolbar, menus, and editor layout for freeform windows and half-screen split view
 - **Multi-language UI (7 Languages):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (System Default tracking + manual selection in Settings)
 - **Tools Menu & User Guide:** 4-category Shortcut Help (`F1`), User Guide tab, and About & Support dialog
@@ -51,14 +51,15 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Biometric / Device PIN App Lock (`BiometricPrompt`):**
   - Protects restored tabs and drafts on launch and resume with a lock overlay (toggleable in Settings)
   - Includes system picker (SAF/Photo Picker) return handling and `ACTION_SCREEN_OFF` security invalidation
-- **Samsung DeX & Hardware Keyboard Shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1`, and more
+- **Samsung DeX & Hardware Keyboard Shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `F10`, `F6`, `F1`, and more
 
 ---
 
-## Version History (v1.0.0 ~ v1.7.0)
+## Version History (v1.0.0 ~ v1.7.1)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.7.1** | • Fixed Command Palette (`Ctrl + K`) shortcut/label entries for Markdown Preview (`Ctrl + Shift + P`) and External Publish (`Ctrl + P`)<br>• Unified version display in About & Support dialog (`TextEdit vX.Y.Z (BuildN)`)<br>• Implemented `F6` / `F10` UI region focus cycling with visual focus highlights (removed `Esc` focus navigation tip)<br>• Fixed `Ctrl + Shift + K` fenced code block wrapping undo (`Ctrl + Z`) to restore original text and selection range atomically<br>• Added `F8` / `Esc` close shortcut support in Diff viewer (`Ctrl + D`) with editor focus restoration<br>• Added `Y2K` theme documentation across 7-language `strings.xml`, HTML user guides, and `FEATURES.md` |
 | **v1.7.0** | • **Remote Document Import / Pull:** Browse and download files from configured GitHub repositories and Notion pages into new tabs (`File → Import from GitHub / Notion...`)<br>• **Remote GitHub Path Tracking & Overwrite Prevention:** Append `-HHmmss` suffix to prevent filename collisions on new posts, update original remote paths when re-publishing imported GitHub documents, and refine per-platform publish status radio buttons<br>• **Auto-Pair Settings Sync & Restoration:** Sync the Auto-Pair toggle in Settings (`Ctrl+,`) with `LargeTextEditorView`, restore bracket/quote auto-closing for Markdown and code languages, and protect Hangul IME composition<br>• **Editor, Navigation & Shortcut Polish:** Auto-create a new tab with matching extension when selecting a language (`PLAIN` button) with 0 open tabs, relax minimum font size floor (`14px`), sync sidebar bookmark shortcuts (`F2`/`Ctrl+F2`), add `Ctrl+B` to `F1` shortcut help, and verify line filtering & line cleanup tools |
 | **v1.6.4** | • Extension-aware `Ctrl+Shift+P` preview (Markdown rendering for `.md`, plain text for `.txt`, monospace code block for `.json` and code files)<br>• Revamped built-in user guide (`시작하기.txt` & HTML User Guide WebView) with reopen support from Tools menu, `Ctrl+K` Command Palette, and `F1` Shortcut Help<br>• Improved Y2K theme syntax highlighting and user guide text contrast/readability<br>• Added privacy-safe GitHub Issues bug report / feature request dialog in About, with optional app version copy |
 | **v1.6.2** | • Added current version display (`BuildConfig.VERSION_NAME` / `VERSION_CODE`) in About and Settings dialogs<br>• Fixed `Ctrl+T` for theme cycling, resolved `Ctrl+Shift+C` copy conflict, and added multi-line checkbox batch toggle<br>• Refined `Ctrl+Shift+K` code block shortcut priority and added full core-feature JUnit integration verification suite |
@@ -93,5 +94,5 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.7.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.7.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.7.1-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.7.1-release.apk`

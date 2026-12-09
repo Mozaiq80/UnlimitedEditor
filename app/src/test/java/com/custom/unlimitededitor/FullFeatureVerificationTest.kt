@@ -1,5 +1,6 @@
 package com.custom.unlimitededitor
 
+import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -468,5 +469,100 @@ class FullFeatureVerificationTest {
         val detected = SyntaxHighlighter.detectLanguage(txtTab.title, "")
         assertEquals(SyntaxHighlighter.Lang.MARKDOWN, detected)
         assertNotNull(LargeTextEditorView.resolveAutoPairMap(detected, autoPairEnabled = true))
+    }
+
+    @Test
+    fun ctrlShiftKWrapAndUndoRestoresOriginalTextAndSelection() {
+        // 1. Single-line partial selection
+        val singleLines = mutableListOf("hello world!")
+        val singleRec = LargeTextEditorView.buildCodeBlockWrapRecord(
+            lines = singleLines,
+            anchorLine = 0,
+            anchorCol = 6,
+            cursorLine = 0,
+            cursorCol = 11
+        )
+        LargeTextEditorView.applyRecordLines(singleLines, singleRec.startLine, singleRec.oldLines.size, singleRec.newLines)
+        assertEquals(listOf("hello ```", "world", "```!"), singleLines)
+
+        LargeTextEditorView.applyRecordLines(singleLines, singleRec.startLine, singleRec.newLines.size, singleRec.oldLines)
+        assertEquals(listOf("hello world!"), singleLines)
+        assertEquals(0, singleRec.prevSelAnchorLine)
+        assertEquals(6, singleRec.prevSelAnchorCol)
+        assertEquals(0, singleRec.prevCursorLine)
+        assertEquals(11, singleRec.prevCursorCol)
+
+        // 2. Multi-line selection
+        val multiLines = mutableListOf("header", "line1", "line2", "footer")
+        val multiRec = LargeTextEditorView.buildCodeBlockWrapRecord(
+            lines = multiLines,
+            anchorLine = 1,
+            anchorCol = 0,
+            cursorLine = 2,
+            cursorCol = 5
+        )
+        LargeTextEditorView.applyRecordLines(multiLines, multiRec.startLine, multiRec.oldLines.size, multiRec.newLines)
+        assertEquals(listOf("header", "```", "line1", "line2", "```", "footer"), multiLines)
+
+        LargeTextEditorView.applyRecordLines(multiLines, multiRec.startLine, multiRec.newLines.size, multiRec.oldLines)
+        assertEquals(listOf("header", "line1", "line2", "footer"), multiLines)
+        assertEquals(1, multiRec.prevSelAnchorLine)
+        assertEquals(0, multiRec.prevSelAnchorCol)
+        assertEquals(2, multiRec.prevCursorLine)
+        assertEquals(5, multiRec.prevCursorCol)
+
+        // 3. Reversed selection (cursor before anchor)
+        val revLines = mutableListOf("alpha", "beta", "gamma")
+        val revRec = LargeTextEditorView.buildCodeBlockWrapRecord(
+            lines = revLines,
+            anchorLine = 2,
+            anchorCol = 3,
+            cursorLine = 0,
+            cursorCol = 2
+        )
+        LargeTextEditorView.applyRecordLines(revLines, revRec.startLine, revRec.oldLines.size, revRec.newLines)
+        assertEquals(listOf("al```", "pha", "beta", "gam", "```ma"), revLines)
+
+        LargeTextEditorView.applyRecordLines(revLines, revRec.startLine, revRec.newLines.size, revRec.oldLines)
+        assertEquals(listOf("alpha", "beta", "gamma"), revLines)
+        assertEquals(2, revRec.prevSelAnchorLine)
+        assertEquals(3, revRec.prevSelAnchorCol)
+        assertEquals(0, revRec.prevCursorLine)
+        assertEquals(2, revRec.prevCursorCol)
+    }
+
+    @Test
+    fun diffViewerCloseKeysIncludeF8AndEscape() {
+        assertTrue(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_F8))
+        assertTrue(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_ESCAPE))
+        assertFalse(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertFalse(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_F1))
+        assertFalse(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_F6))
+        assertFalse(DiffEngine.isDiffViewerCloseKey(KeyEvent.KEYCODE_F10))
+    }
+
+    @Test
+    fun f6AndF10FocusCycleWorksWithAndWithoutQuickBar() {
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF10(FocusRegion.EDITOR))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.MENU))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.QUICK))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.STATUS))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.OTHER))
+
+        val allRegions = setOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.QUICK, FocusRegion.STATUS)
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.EDITOR, allRegions))
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(FocusRegion.MENU, allRegions))
+        assertEquals(FocusRegion.STATUS, FocusCycle.nextForF6(FocusRegion.QUICK, allRegions))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.STATUS, allRegions))
+
+        val noQuickRegions = setOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.STATUS)
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.EDITOR, noQuickRegions))
+        assertEquals(FocusRegion.STATUS, FocusCycle.nextForF6(FocusRegion.MENU, noQuickRegions))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.STATUS, noQuickRegions))
+    }
+
+    @Test
+    fun aboutVersionLabelUsesSingleUnifiedFormat() {
+        assertEquals("TextEdit v1.7.0 (Build17)", formatAboutVersionLabel("1.7.0", 17))
     }
 }

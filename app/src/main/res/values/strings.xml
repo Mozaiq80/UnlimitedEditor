@@ -146,6 +146,7 @@
     <string name="welcome_line_5">4. Regex Replace &amp; Line Filter: Regex find/replace (Ctrl+F/H) and extract matching lines (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Side-by-Side Diff &amp; Encoding: Compare/merge two tabs (Ctrl+D) and switch UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown, Publish &amp; Feedback: Preview (Ctrl+Shift+P), Publish to WP/GitHub/Notion (Ctrl+P; enter copied Integration Token &amp; 32-char Page ID for Notion), Feedback in Tools &gt; About</string>
+    <string name="welcome_line_8">7. Themes (Ctrl+T or status bar): Fresh Light, Mint Paper, Sepia, Dark, E-Ink, Console Chrome (Y2K)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Fresh Light</string>
@@ -176,7 +177,7 @@
     <string name="shortcut_help_title">TextEdit Keyboard Shortcuts</string>
     <string name="shortcut_help_body">[Navigation &amp; DeX Focus]
  F1 : Show keyboard shortcuts
- Esc / F10 : Switch focus between Editor &lt;-&gt; Menu bar
+ F10 : Switch focus between Editor &lt;-&gt; Menu bar
  F6 : Cycle focus (Editor -&gt; Menu -&gt; Quick bar -&gt; Status)
  Ctrl + , : Open Settings
 
@@ -210,7 +211,7 @@
 
     <!-- About & Support Dialog -->
     <string name="about_title">About &amp; Support</string>
-    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% free, ad-free, tracker-free lightweight native text &amp; code editor.\n\nAll features are completely free to use forever, even without donating.</string>
+    <string name="about_message">%1$s\n\n100%% free, ad-free, tracker-free lightweight native text &amp; code editor.\n\nAll features are completely free to use forever, even without donating.</string>
     <string name="about_btn_github">GitHub / Releases</string>
     <string name="about_btn_support">Support Developer</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
@@ -243,7 +244,8 @@
     <string name="sc_desc_publish">Publish (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">Toggle bookmark on current line</string>
     <string name="sc_desc_bookmark">Next / Previous bookmark</string>
-    <string name="sc_desc_dex_focus">Cycle DeX UI focus / Menu</string>
+    <string name="sc_desc_dex_focus">Cycle focus (Editor -&gt; Menu -&gt; Quick bar -&gt; Status)</string>
+    <string name="sc_desc_focus_menu">Switch focus between Editor &lt;-&gt; Menu bar</string>
     <string name="sc_desc_help">Show shortcut help</string>
     <string name="app_lock_title">App Locked</string>
     <string name="app_lock_subtitle">Authenticate to access your open tabs and notes.</string>
@@ -288,7 +290,7 @@
     <string name="cmd_change_encoding">Change Encoding</string>
     <string name="cmd_line_ending">Convert Line Endings</string>
     <string name="cmd_syntax_lang">Select Syntax Language</string>
-    <string name="cmd_publish">Markdown Preview / Publish</string>
+    <string name="cmd_publish">Publish (WordPress / GitHub / Notion)</string>
     <string name="cmd_app_lock">Lock App</string>
     <string name="cmd_settings">Settings</string>
     <string name="cmd_shortcuts">Keyboard Shortcuts</string>

@@ -146,6 +146,7 @@
     <string name="welcome_line_5">4. 정규식 치환·줄 필터링: 정규식 찾기/바꾸기(Ctrl+F/H) 및 일치하는 줄 새 탭 추출(Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. WinMerge 좌우 Diff/병합·인코딩 전환: 두 탭 비교/병합(Ctrl+D) 및 UTF-8/EUC-KR 전환(Ctrl+E)</string>
     <string name="welcome_line_7">6. 마크다운·외부 발행·버그 제보: 미리보기(Ctrl+Shift+P), WP/GitHub/Notion 발행(Ctrl+P 발행 설정에서 복사한 통합 토큰과 32자리 Page ID 입력), 버그 제보(도구 &gt; 앱 정보)</string>
+    <string name="welcome_line_8">7. 테마 (Ctrl+T 또는 상태바): 산뜻, 민트, 세피아, 다크, 전자잉크, 콘솔 크롬 (Y2K)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">산뜻</string>
@@ -176,7 +177,7 @@
     <string name="shortcut_help_title">TextEdit 전체 단축키 안내</string>
     <string name="shortcut_help_body">[탐색 및 DeX 포커스]
  F1 : 단축키 일람 보기
- Esc / F10 : 본문 &lt;-&gt; 상단 메뉴 바 전환
+ F10 : 본문 &lt;-&gt; 상단 메뉴 바 전환
  F6 : 본문 -&gt; 메뉴 바 -&gt; 하단 바 -&gt; 상태바 순환
  Ctrl + , : 환경설정 열기
 
@@ -210,7 +211,7 @@
 
     <!-- About & Support Dialog -->
     <string name="about_title">앱 정보 및 후원</string>
-    <string name="about_message">TextEdit (T.E.) v%1$s\n\n광고와 추적기가 없는 100%% 무료 초경량 네이티브 텍스트·코드 에디터입니다.\n\n후원하지 않으셔도 모든 기능을 평생 자유롭게 사용하실 수 있습니다.</string>
+    <string name="about_message">%1$s\n\n광고와 추적기가 없는 100%% 무료 초경량 네이티브 텍스트·코드 에디터입니다.\n\n후원하지 않으셔도 모든 기능을 평생 자유롭게 사용하실 수 있습니다.</string>
     <string name="about_btn_github">GitHub / 릴리스</string>
     <string name="about_btn_support">개발자 후원하기</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
@@ -243,7 +244,8 @@
     <string name="sc_desc_publish">외부 발행 (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">현재 줄 북마크 토글</string>
     <string name="sc_desc_bookmark">다음 / 이전 책갈피 이동</string>
-    <string name="sc_desc_dex_focus">DeX UI 포커스 전환 / 메뉴 열기</string>
+    <string name="sc_desc_dex_focus">UI 영역 순환 포커스 (에디터→메뉴→빠른바→상태바)</string>
+    <string name="sc_desc_focus_menu">에디터 ↔ 메뉴바 포커스 전환</string>
     <string name="sc_desc_help">단축키 일람 보기</string>
     <string name="app_lock_title">앱 잠금</string>
     <string name="app_lock_subtitle">열려 있는 탭과 메모를 보려면 인증이 필요합니다.</string>
@@ -288,7 +290,7 @@
     <string name="cmd_change_encoding">인코딩 변경</string>
     <string name="cmd_line_ending">줄바꿈 변환 (LF/CRLF)</string>
     <string name="cmd_syntax_lang">구문 강조 언어 선택</string>
-    <string name="cmd_publish">마크다운 미리보기 / 발행</string>
+    <string name="cmd_publish">외부 발행 (WordPress / GitHub / Notion)</string>
     <string name="cmd_app_lock">앱 잠금</string>
     <string name="cmd_settings">설정</string>
     <string name="cmd_shortcuts">단축키 도움말</string>

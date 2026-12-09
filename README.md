@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.7.0
+# TextEdit (T.E. / UnlimitedEditor) v1.7.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -20,7 +20,7 @@
 - **다국어 인코딩 자동 감지 (`CharsetDetector`):** UTF-8, EUC-KR 등 다양한 문자 인코딩 자동 판별
 
 ### 2. 테마 및 UI
-- **5가지 컬러 테마:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink` 지원 (설정 및 단축키로 즉시 전환)
+- **6가지 컬러 테마:** `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink`, `Console Chrome (Y2K)` 지원 (설정 및 단축키로 즉시 전환)
 - **삼성 DeX 멀티윈도우 & 반창 반응형 레이아웃:** 자유 창 크기 조절 및 분할 화면(반창) 환경에서도 툴바, 메뉴, 에디터가 잘리거나 겹치지 않는 반응형 UI
 - **7개 언어 지원 (i18n):** `English`, `한국어`, `Español`, `Português`, `简体中文`, `繁體中文`, `日本語` (시스템 기본값 자동 추적 및 설정 내 수동 전환)
 - **도구 메뉴 & 사용자 가이드:** 4개 카테고리로 정리된 단축키 도움말(`F1`), 사용자 가이드 탭 열기, About & Support 다이얼로그 제공
@@ -51,14 +51,15 @@
 - **생체인증 / 기기 PIN 앱 잠금 (`BiometricPrompt`):**
   - 앱 실행 및 백그라운드 복귀 시 잠금 화면 오버레이로 열린 탭과 초안 보호 (설정에서 On/Off 가능)
   - 시스템 파일 선택기(SAF/사진 선택기) 복귀 예외 처리 및 화면 꺼짐(`ACTION_SCREEN_OFF`) 감지 보안 강화
-- **삼성 DeX & 하드웨어 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `Esc/F10`, `F6`, `F1` 등
+- **삼성 DeX & 하드웨어 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `F10`, `F6`, `F1` 등
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.7.0)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.7.1)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.7.1** | • Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정<br>• '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)<br>• `F6` / `F10` UI 영역 포커스 순환 및 시각적 포커스 하이라이트 구현 (`Esc` 포커스 안내 제거)<br>• `Ctrl + Shift + K` 코드 블록 감싸기 후 `Ctrl + Z` 실행 취소 시 원본 텍스트 및 선택 영역 복원 수정<br>• Diff 뷰어(`Ctrl + D`) `F8` / `Esc` 닫기 단축키 지원<br>• `Y2K` 테마 안내 문구 추가 (7개 언어 `strings.xml`, HTML 사용 설명서, `FEATURES.md`) |
 | **v1.7.0** | • **원격 문서 불러오기(Import/Pull):** 기존 외부 발행(`Ctrl+P`)에 등록된 GitHub 저장소 및 Notion 페이지 목록을 조회해 새 탭으로 내려받는 기능 추가 (`파일 → GitHub / Notion에서 불러오기...`)<br>• **원격 GitHub 파일 경로 추적 및 덮어쓰기 방지:** 새 글 발행 시 동일 파일명 충돌 방지(`-HHmmss` 접미사) 및 원격에서 불러온 GitHub 문서 수정 발행 시 원본 경로 업데이트 지원, 플랫폼별 발행 상태 라디오 버튼 분기 정비<br>• **오토페어(Auto-Pair) 설정 연동 및 복구:** 설정(`Ctrl+,`)의 오토페어 토글과 `LargeTextEditorView` 연동, 마크다운 및 코드 언어 괄호·따옴표 자동 닫힘 복구, 한글 IME 조합 보호<br>• **에디터·탐색·단축키 완성도 개선:** 열린 탭이 0개일 때 하단 언어(`PLAIN`) 버튼 선택 시 해당 확장자 새 탭 즉시 생성, 최소 글꼴 크기 하한 완화(`14px`), 사이드바 북마크 단축키(`F2`/`Ctrl+F2`) 동기화, `F1` 단축키 안내에 `Ctrl+B` 추가, 줄 필터링 및 줄 정리 도구 점검 |
 | **v1.6.4** | • 확장자별 `Ctrl+Shift+P` 미리보기 분기 개선 (`.md` 마크다운 렌더링 / `.txt` 일반 텍스트 원문 / `.json` 및 코드 파일 고정폭 코드 블록)<br>• 내장 사용 가이드(`시작하기.txt` 및 HTML 사용 설명서 뷰) 개편과 도구 메뉴 · `Ctrl+K` 명령 팔레트 · `F1` 도움말 재오픈 지원<br>• Y2K 테마 구문 강조 및 사용 가이드 텍스트 가시성(전경/배경 대비) 개선<br>• 앱 정보 다이얼로그 내 데이터 무수집 투명형 GitHub Issues 버그 제보/기능 제안 연결 및 선택형 앱 버전 복사 기능 추가 |
 | **v1.6.2** | • 앱 정보 및 설정 다이얼로그 내 현재 버전 번호(`BuildConfig.VERSION_NAME` / `VERSION_CODE`) 표시 추가<br>• `Ctrl+T` 테마 순환 고정 및 `Ctrl+Shift+C` 블록 선택 시 복사 충돌 해결·다중 줄 체크박스 일괄 토글 지원<br>• `Ctrl+Shift+K` 코드 블록 단축키 우선순위 정비 및 전체 핵심 기능 JUnit 통합 검증 스위트 추가 |
@@ -93,5 +94,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.7.0-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.7.0-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.7.1-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.7.1-release.apk`

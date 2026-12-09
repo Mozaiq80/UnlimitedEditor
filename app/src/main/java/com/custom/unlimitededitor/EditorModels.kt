@@ -111,8 +111,32 @@ data class EditRecord(
     val prevCursorLine: Int,
     val prevCursorCol: Int,
     val afterCursorLine: Int,
-    val afterCursorCol: Int
+    val afterCursorCol: Int,
+    val prevSelAnchorLine: Int = -1,
+    val prevSelAnchorCol: Int = -1
 )
+
+enum class FocusRegion { EDITOR, MENU, QUICK, STATUS, OTHER }
+
+object FocusCycle {
+    private val F6_ORDER = listOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.QUICK, FocusRegion.STATUS)
+
+    fun nextForF6(current: FocusRegion, available: Set<FocusRegion>): FocusRegion {
+        val idx = F6_ORDER.indexOf(current)
+        if (idx < 0) return FocusRegion.EDITOR
+        for (step in 1..F6_ORDER.size) {
+            val candidate = F6_ORDER[(idx + step) % F6_ORDER.size]
+            if (candidate == FocusRegion.EDITOR || candidate in available) return candidate
+        }
+        return FocusRegion.EDITOR
+    }
+
+    fun nextForF10(current: FocusRegion): FocusRegion =
+        if (current == FocusRegion.EDITOR) FocusRegion.MENU else FocusRegion.EDITOR
+}
+
+fun formatAboutVersionLabel(versionName: String, versionCode: Int): String =
+    "TextEdit v$versionName (Build$versionCode)"
 
 class TabSession(
     var title: String,

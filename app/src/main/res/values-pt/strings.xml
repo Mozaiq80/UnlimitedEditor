@@ -146,6 +146,7 @@
     <string name="welcome_line_5">4. Regex e filtro de linhas: Localizar/substituir Regex (Ctrl+F/H) e extrair linhas (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Diff e codificação: Comparar/mesclar abas (Ctrl+D) e alternar UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown, publicação e feedback: Pré-visualizar (Ctrl+Shift+P), publicar no WP/GitHub/Notion (Ctrl+P; insira o Integration Token copiado e o Page ID de 32 caracteres para Notion), relatar em Sobre</string>
+    <string name="welcome_line_8">7. Temas (Ctrl+T ou barra de status): Claro suave, Papel menta, Sépia, Escuro, E-Ink, Cromo Console (Y2K)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">Claro suave</string>
@@ -176,7 +177,7 @@
     <string name="shortcut_help_title">Atalhos de teclado do TextEdit</string>
     <string name="shortcut_help_body">[Navegação e foco DeX]
  F1 : Mostrar atalhos de teclado
- Esc / F10 : Alternar foco entre Editor &lt;-&gt; Barra de menu
+ F10 : Alternar foco entre Editor &lt;-&gt; Barra de menu
  F6 : Alternar foco (Editor -&gt; Menu -&gt; Barra rápida -&gt; Status)
  Ctrl + , : Abrir Configurações
 
@@ -210,7 +211,7 @@
 
     <!-- About & Support Dialog -->
     <string name="about_title">Sobre e suporte</string>
-    <string name="about_message">TextEdit (T.E.) v%1$s\n\nEditor nativo de texto e código 100%% gratuito, sem anúncios e sem rastreadores.\n\nTodos os recursos são gratuitos para sempre, mesmo sem doações.</string>
+    <string name="about_message">%1$s\n\nEditor nativo de texto e código 100%% gratuito, sem anúncios e sem rastreadores.\n\nTodos os recursos são gratuitos para sempre, mesmo sem doações.</string>
     <string name="about_btn_github">GitHub / Versões</string>
     <string name="about_btn_support">Apoiar o desenvolvedor</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
@@ -243,7 +244,8 @@
     <string name="sc_desc_publish">Publicar (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">Alternar marcador na linha atual</string>
     <string name="sc_desc_bookmark">Marcador seguinte / anterior</string>
-    <string name="sc_desc_dex_focus">Alternar foco DeX / Menu</string>
+    <string name="sc_desc_dex_focus">Alternar foco (Editor -&gt; Menu -&gt; Rápida -&gt; Status)</string>
+    <string name="sc_desc_focus_menu">Alternar foco entre Editor ↔ Barra de menu</string>
     <string name="sc_desc_help">Mostrar ajuda de atalhos</string>
     <string name="app_lock_title">Aplicativo bloqueado</string>
     <string name="app_lock_subtitle">Autentique-se para acessar suas abas e notas.</string>
@@ -288,7 +290,7 @@
     <string name="cmd_change_encoding">Mudar codificação</string>
     <string name="cmd_line_ending">Converter quebras de linha</string>
     <string name="cmd_syntax_lang">Selecionar linguagem</string>
-    <string name="cmd_publish">Prévia Markdown / Publicar</string>
+    <string name="cmd_publish">Publicar (WordPress / GitHub / Notion)</string>
     <string name="cmd_app_lock">Bloquear aplicativo</string>
     <string name="cmd_settings">Configurações</string>
     <string name="cmd_shortcuts">Atalhos de teclado</string>

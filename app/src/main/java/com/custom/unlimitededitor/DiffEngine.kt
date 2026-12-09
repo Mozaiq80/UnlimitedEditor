@@ -248,14 +248,18 @@ object DiffEngine {
         }
     }
 
+    fun isDiffViewerCloseKey(keyCode: Int): Boolean =
+        keyCode == KeyEvent.KEYCODE_F8 || keyCode == KeyEvent.KEYCODE_ESCAPE
+
     fun showWinMergeDialog(
         context: Context,
         leftTitle: String,
         rightTitle: String,
         leftSourceLines: MutableList<String>,
         rightSourceLines: MutableList<String>?,
+        onClosed: () -> Unit = {},
         onMerged: (leftUpdated: Boolean, rightUpdated: Boolean) -> Unit
-    ) {
+    ): Dialog {
         val dialog = Dialog(context, android.R.style.Theme_DeviceDefault_Light_NoActionBar)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
 
@@ -730,12 +734,7 @@ object DiffEngine {
                 }
             }
 
-            if (keyCode == KeyEvent.KEYCODE_F8) {
-                jumpToBlock(if (event.isShiftPressed) -1 else 1)
-                return@setOnKeyListener true
-            }
-
-            if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            if (isDiffViewerCloseKey(keyCode)) {
                 dialog.dismiss()
                 return@setOnKeyListener true
             }
@@ -747,11 +746,13 @@ object DiffEngine {
             if (leftDirty || rightDirty) {
                 onMerged(leftDirty, rightDirty)
             }
+            onClosed()
         }
 
         renderRows()
         scrollToActiveBlock()
         dialog.show()
         root.requestFocus()
+        return dialog
     }
 }

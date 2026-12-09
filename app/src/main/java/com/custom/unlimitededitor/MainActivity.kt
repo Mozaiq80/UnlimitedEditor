@@ -105,6 +105,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var sidebarScrim: View
     private lateinit var fileExplorerSidebar: FileExplorerSidebar
     private var isSidebarVisible = false
+    private var activeDiffDialog: android.app.Dialog? = null
     private val fileIoExecutor = Executors.newSingleThreadExecutor()
 
     private val openTreeLauncher = registerForActivityResult(
@@ -251,7 +252,8 @@ class MainActivity : AppCompatActivity() {
                 ).apply { setMargins(4, 2, 4, 2) }
                 setOnClickListener { onClick(it) }
                 setOnFocusChangeListener { _, hasFocus ->
-                    val active = (this == btnSelectMode && ::editorView.isInitialized && editorView.isSelectionMode)
+                    val active = (this == btnSelectMode && ::editorView.isInitialized && editorView.isSelectionMode) ||
+                        (this == btnScrapMode && isScrapMode)
                     styleFlatButton(this, isActive = active, isFocused = hasFocus)
                 }
                 setOnKeyListener { v, keyCode, event ->
@@ -373,8 +375,23 @@ class MainActivity : AppCompatActivity() {
             text = getString(R.string.status_line_col, 1, 1, 1, "")
             textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
+            setPadding(10, 6, 10, 6)
             isFocusable = true
             setOnClickListener { showJumpDialog() }
+            setOnFocusChangeListener { v, hasFocus ->
+                styleStatusText(v as TextView, hasFocus)
+            }
+            setOnKeyListener { v, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_SPACE ||
+                     keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                ) {
+                    v.performClick()
+                    true
+                } else false
+            }
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
 
@@ -2480,6 +2497,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.welcome_line_5),
             getString(R.string.welcome_line_6),
             getString(R.string.welcome_line_7),
+            getString(R.string.welcome_line_8),
             "",
             getString(R.string.welcome_faq_header),
             getString(R.string.welcome_faq_1),
@@ -2838,12 +2856,13 @@ class MainActivity : AppCompatActivity() {
                     val rightTab = tabs[rightIdx]
                     val leftSnapshot = leftTab.lines.toList()
                     val rightSnapshot = rightTab.lines.toList()
-                    DiffEngine.showWinMergeDialog(
+                    activeDiffDialog = DiffEngine.showWinMergeDialog(
                         this,
                         leftTab.title,
                         rightTab.title,
                         leftTab.lines,
-                        rightTab.lines
+                        rightTab.lines,
+                        onClosed = { onDiffViewerClosed() }
                     ) { leftUpd, rightUpd ->
                         if (leftUpd) {
                             leftTab.undoStack.addLast(EditRecord(0, leftSnapshot, leftTab.lines.toList(), leftTab.cursorLine, leftTab.cursorCol, 0, 0))
@@ -2878,12 +2897,13 @@ class MainActivity : AppCompatActivity() {
                 val leftTab = tabs[currentTabIndex]
                 val leftSnapshot = leftTab.lines.toList()
                 statusText.text = "줄 1/${editorView.getTotalLines()}  칸 1"
-                DiffEngine.showWinMergeDialog(
+                activeDiffDialog = DiffEngine.showWinMergeDialog(
                     this@MainActivity,
                     leftTab.title,
                     rightName,
                     leftTab.lines,
-                    null
+                    null,
+                    onClosed = { onDiffViewerClosed() }
                 ) { leftUpd, _ ->
                     if (leftUpd) {
                         leftTab.undoStack.addLast(EditRecord(0, leftSnapshot, leftTab.lines.toList(), leftTab.cursorLine, leftTab.cursorCol, 0, 0))
@@ -2894,6 +2914,11 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun onDiffViewerClosed() {
+        activeDiffDialog = null
+        editorView.requestFocus()
     }
 
     private fun resolveFileName(uri: Uri): String {
@@ -3247,7 +3272,8 @@ class MainActivity : AppCompatActivity() {
             "Ctrl + B" to getString(R.string.sc_desc_bookmark_toggle),
             "F2 / Shift + F2" to getString(R.string.sc_desc_bookmark),
             "Ctrl + \\" to getString(R.string.cmd_toggle_sidebar),
-            "F6 / Esc / F10" to getString(R.string.sc_desc_dex_focus),
+            "F10" to getString(R.string.sc_desc_focus_menu),
+            "F6" to getString(R.string.sc_desc_dex_focus),
             "F1" to getString(R.string.sc_desc_help)
         ))
 
@@ -3261,8 +3287,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showAboutDialog() {
-        val versionHeader = "TextEdit v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
-        val message = "$versionHeader\n\n${getString(R.string.about_message, BuildConfig.VERSION_NAME)}"
+        val versionHeader = formatAboutVersionLabel(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
+        val message = getString(R.string.about_message, versionHeader)
         val pad = (20 * resources.displayMetrics.density).toInt()
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -3339,26 +3365,22 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
+            val diffDialog = activeDiffDialog
+            if (diffDialog != null && diffDialog.isShowing && DiffEngine.isDiffViewerCloseKey(event.keyCode)) {
+                diffDialog.dismiss()
+                return true
+            }
+
             when (event.keyCode) {
                 KeyEvent.KEYCODE_F1 -> { showShortcutHelpDialog(); return true }
                 KeyEvent.KEYCODE_F2 -> { jumpToNextBookmark(forward = !isShift); return true }
                 KeyEvent.KEYCODE_F5 -> { reloadCurrentTabFromDisk(); return true }
-                KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_F10 -> {
-                    if (editorView.hasFocus()) btnFileMenu.requestFocus()
-                    else editorView.requestFocus()
+                KeyEvent.KEYCODE_F10 -> {
+                    moveFocusToRegion(FocusCycle.nextForF10(currentFocusRegion()))
                     return true
                 }
                 KeyEvent.KEYCODE_F6 -> {
-                    val focused = currentFocus
-                    when {
-                        focused == editorView -> btnFileMenu.requestFocus()
-                        focused != null && menuBar.indexOfChild(focused) >= 0 -> {
-                            if (EditorSettings.showQuickBar) btnUndo.requestFocus()
-                            else encodingText.requestFocus()
-                        }
-                        focused != null && quickBar.indexOfChild(focused) >= 0 -> encodingText.requestFocus()
-                        else -> editorView.requestFocus()
-                    }
+                    moveFocusToRegion(FocusCycle.nextForF6(currentFocusRegion(), availableFocusRegions()))
                     return true
                 }
             }
@@ -3467,6 +3489,69 @@ class MainActivity : AppCompatActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private fun currentFocusRegion(): FocusRegion {
+        val focused = currentFocus ?: return FocusRegion.OTHER
+        return when {
+            focused == editorView -> FocusRegion.EDITOR
+            isDescendantOf(focused, menuBar) -> FocusRegion.MENU
+            isDescendantOf(focused, quickBar) -> FocusRegion.QUICK
+            isDescendantOf(focused, bottomBar) -> FocusRegion.STATUS
+            else -> FocusRegion.OTHER
+        }
+    }
+
+    private fun isDescendantOf(view: View, ancestor: View): Boolean {
+        var cur: View? = view
+        while (cur != null) {
+            if (cur == ancestor) return true
+            cur = cur.parent as? View
+        }
+        return false
+    }
+
+    private fun firstFocusableChild(container: LinearLayout): View? {
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child.visibility == View.VISIBLE && child.isFocusable && child.isEnabled) return child
+        }
+        return null
+    }
+
+    private fun availableFocusRegions(): Set<FocusRegion> {
+        val regions = mutableSetOf(FocusRegion.EDITOR)
+        if (firstFocusableChild(menuBar) != null) regions.add(FocusRegion.MENU)
+        if (quickScroll.visibility == View.VISIBLE && firstFocusableChild(quickBar) != null) regions.add(FocusRegion.QUICK)
+        if (bottomBar.visibility == View.VISIBLE && firstFocusableChild(bottomBar) != null) regions.add(FocusRegion.STATUS)
+        return regions
+    }
+
+    private fun moveFocusToRegion(region: FocusRegion) {
+        val target: View? = when (region) {
+            FocusRegion.MENU -> firstFocusableChild(menuBar)
+            FocusRegion.QUICK -> firstFocusableChild(quickBar)
+            FocusRegion.STATUS -> firstFocusableChild(bottomBar)
+            FocusRegion.EDITOR, FocusRegion.OTHER -> null
+        }
+        if (target == null) {
+            editorView.requestFocus()
+            return
+        }
+        val focused = if (target.isInTouchMode) target.requestFocusFromTouch() else target.requestFocus()
+        if (!focused) editorView.requestFocus()
+    }
+
+    private fun styleStatusText(tv: TextView, isFocused: Boolean) {
+        val theme = editorView.currentTheme
+        tv.background = if (isFocused) {
+            GradientDrawable().apply {
+                cornerRadius = 14f
+                setColor(theme.selectionBg)
+                setStroke(6, theme.accent)
+            }
+        } else null
+        tv.setTextColor(theme.text)
+    }
+
     private fun styleFlatButton(btn: TextView, isActive: Boolean = false, isFocused: Boolean = false) {
         val theme = editorView.currentTheme
         btn.background = GradientDrawable().apply {
@@ -3477,8 +3562,8 @@ class MainActivity : AppCompatActivity() {
                     if (isFocused) setStroke(5, theme.text)
                 }
                 isFocused -> {
-                    setColor(theme.cursorLineBg)
-                    setStroke(5, theme.accent)
+                    setColor(theme.selectionBg)
+                    setStroke(6, theme.accent)
                 }
                 else -> {
                     setColor(theme.bg)
@@ -3489,7 +3574,7 @@ class MainActivity : AppCompatActivity() {
         btn.setTextColor(
             when {
                 isActive -> theme.bg
-                isFocused -> theme.accent
+                isFocused -> theme.text
                 btn == encodingText -> theme.accent
                 else -> theme.text
             }
@@ -3509,10 +3594,11 @@ class MainActivity : AppCompatActivity() {
         tabDivider.setBackgroundColor(theme.chromeBorder)
         quickDivider.setBackgroundColor(theme.chromeBorder)
         bottomDivider.setBackgroundColor(theme.chromeBorder)
-        statusText.setTextColor(theme.text)
+        styleStatusText(statusText, statusText.isFocused)
 
         flatButtons.forEach { btn ->
-            val active = (btn == btnSelectMode && editorView.isSelectionMode)
+            val active = (btn == btnSelectMode && editorView.isSelectionMode) ||
+                (btn == btnScrapMode && isScrapMode)
             styleFlatButton(btn, isActive = active, isFocused = btn.isFocused)
         }
         rebuildTabBar()

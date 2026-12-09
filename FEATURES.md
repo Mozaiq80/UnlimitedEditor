@@ -1,6 +1,6 @@
 # UnlimitedEditor (TextEdit) — Implemented Features & Shortcuts Baseline
 
-이 문서는 `UnlimitedEditor` (`TextEdit`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
+이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.7.1` (`T.E.-v1.7.1-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
 
 ---
 
@@ -38,7 +38,7 @@
 | 단축키 | 동작 |
 | --- | --- |
 | `F1` | 단축키 도움말 다이얼로그 표시 |
-| `Esc` / `F10` | 에디터 ↔ 메뉴바 포커스 전환 |
+| `F10` | 에디터 ↔ 메뉴바 포커스 전환 |
 | `F6` | UI 영역 순환 포커스 (에디터 → 메뉴바 → 빠른 바 → 상태바) |
 | `Ctrl + ,` | 설정 다이얼로그 열기 |
 | `Ctrl + K` | Command Palette 열기 |
@@ -84,7 +84,7 @@
 | `Ctrl + D` | 나란히 Diff 비교 및 병합 |
 | `Ctrl + I` | 문서 통계 |
 | `Ctrl + E` | 문자 인코딩 전환 |
-| `Ctrl + T` | 테마 순환 |
+| `Ctrl + T` | 테마 순환 (Jota Light / Mint Paper / Sepia / Dark / E-Ink / Console Chrome Y2K) |
 | `Ctrl + L` | 줄번호 표시 토글 |
 | `Ctrl + =` / `Ctrl + +` / `Ctrl + Numpad +` | 글꼴 크기 확대 (`+4f`) |
 | `Ctrl + -` / `Ctrl + Numpad -` | 글꼴 크기 축소 (`-4f`) |
@@ -117,7 +117,7 @@
 
 ## 4. DeX, 멀티윈도우 & 보안 기능
 
-- **Samsung DeX 최적화**: 마우스 휠 스크롤, 우클릭 컨텍스트 메뉴, `F6`/`Esc`/`F10` 키보드 포커스 순환, 멀티윈도우 창 크기 조절 대응
+- **Samsung DeX 최적화**: 마우스 휠 스크롤, 우클릭 컨텍스트 메뉴, `F6`/`F10` 키보드 포커스 순환, 멀티윈도우 창 크기 조절 대응
 - **화면 분할 스크랩 모드**: 외부 앱/텍스트 드래그 앤 드롭 수신 및 타임스탬프 추가 옵션
 - **생체인증 앱 잠금**: `BiometricPrompt` / 기기 PIN 인증을 통한 탭/노트 보호
 - **다국어 지원 (7개 언어)**: English(`values`), 한국어(`values-ko`), Español(`values-es`), Português(`values-pt`), 简体中文(`values-zh-rCN`), 繁體中文(`values-zh-rTW`), 日本語(`values-ja`)
@@ -125,3 +125,14 @@
 - **내장 HTML 사용 설명서 (`WebView`) & `시작하기.txt` 재오픈**: 도구 메뉴, `Ctrl+K` 명령 팔레트, `F1` 단축키 도움말에서 언제든 호출 (7개 언어 현지화, 다크/라이트 테마 대응, `javaScriptEnabled = false`)
 - **투명한 프라이버시 보호 피드백**: 앱 정보 다이얼로그 내 데이터 무수집 GitHub Issues 연결 및 선택형 앱 버전 복사
 - **외부 발행 (`Ctrl+P`)**: WordPress, GitHub, Notion 직접 발행 (플랫폼별 동적 연결 테스트 및 입력 힌트/가이드 제공)
+
+---
+
+## 5. v1.7.1 변경 내역
+
+- Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정
+- '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)
+- `F6` / `F10` UI 영역 포커스 순환 및 시각적 포커스 하이라이트 구현 (`Esc` 포커스 안내 제거)
+- `Ctrl + Shift + K` 코드 블록 감싸기 후 `Ctrl + Z` 실행 취소 시 원본 텍스트 및 선택 영역 복원 수정
+- Diff 뷰어(`Ctrl + D`) `F8` / `Esc` 닫기 단축키 지원
+- `Y2K` 테마 안내 문구 추가 (7개 언어 `strings.xml`, HTML 사용 설명서, `FEATURES.md`)

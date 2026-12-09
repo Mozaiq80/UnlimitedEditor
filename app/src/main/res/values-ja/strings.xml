@@ -146,6 +146,7 @@
     <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較＆文字コード: 差分比較・マージ (Ctrl+D) ＆ UTF-8/EUC-KR 切替 (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、WP/GitHub/Notion 公開（Ctrl+P の公開設定でコピーしたインテグレーショントークンと 32 桁 Page ID を入力）、ツール &gt; アプリ情報から報告</string>
+    <string name="welcome_line_8">7. テーマ (Ctrl+T またはステータスバー): フレッシュライト、ミントペーパー、セピア、ダーク、電子ペーパー、コンソールクローム (Y2K)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">フレッシュライト</string>
@@ -176,7 +177,7 @@
     <string name="shortcut_help_title">TextEdit キーボードショートカット</string>
     <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]
  F1 : キーボードショートカットを表示
- Esc / F10 : エディター &lt;-&gt; メニューバーのフォーカス切替
+ F10 : エディター &lt;-&gt; メニューバーのフォーカス切替
  F6 : フォーカス循環 (エディター -&gt; メニュー -&gt; クイックバー -&gt; ステータス)
  Ctrl + , : 設定を開く
 
@@ -210,7 +211,7 @@
 
     <!-- About & Support Dialog -->
     <string name="about_title">アプリ情報とサポート</string>
-    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% 無料・広告なし・トラッカーなしの軽量ネイティブテキスト＆コードエディターです。\n\n寄付をしなくても、すべての機能を永久に無料でご利用いただけます。</string>
+    <string name="about_message">%1$s\n\n100%% 無料・広告なし・トラッカーなしの軽量ネイティブテキスト＆コードエディターです。\n\n寄付をしなくても、すべての機能を永久に無料でご利用いただけます。</string>
     <string name="about_btn_github">GitHub / リリース</string>
     <string name="about_btn_support">開発者をサポート</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
@@ -243,7 +244,8 @@
     <string name="sc_desc_publish">公開（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">現在行のブックマーク切替</string>
     <string name="sc_desc_bookmark">次 / 前のブックマーク</string>
-    <string name="sc_desc_dex_focus">DeX フォーカス切替 / メニュー</string>
+    <string name="sc_desc_dex_focus">UI 領域フォーカス循環 (エディター→メニュー→クイック→状態)</string>
+    <string name="sc_desc_focus_menu">エディター ↔ メニューバーのフォーカス切替</string>
     <string name="sc_desc_help">ショートカット一覧を表示</string>
     <string name="app_lock_title">アプリはロックされています</string>
     <string name="app_lock_subtitle">開いているタブとメモにアクセスするには認証が必要です。</string>
@@ -288,7 +290,7 @@
     <string name="cmd_change_encoding">エンコーディング変更</string>
     <string name="cmd_line_ending">改行コード変換</string>
     <string name="cmd_syntax_lang">構文言語を選択</string>
-    <string name="cmd_publish">Markdown プレビュー / 公開</string>
+    <string name="cmd_publish">外部公開 (WordPress / GitHub / Notion)</string>
     <string name="cmd_app_lock">アプリをロック</string>
     <string name="cmd_settings">設定</string>
     <string name="cmd_shortcuts">キーボードショートカット</string>

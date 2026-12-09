@@ -146,6 +146,7 @@
     <string name="welcome_line_5">4. 正则替换与行过滤：正则查找替换 (Ctrl+F/H) 及提取匹配行到新标签页 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 对比与编码：并排对比合并 (Ctrl+D) 及切换 UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown、发布与反馈：预览 (Ctrl+Shift+P)、发布到 WP/GitHub/Notion（Ctrl+P 发布设置中输入复制的集成令牌与 32 位 Page ID）、工具 &gt; 关于反馈</string>
+    <string name="welcome_line_8">7. 主题 (Ctrl+T 或状态栏)：清新浅色、薄荷纸、护眼棕、深色、电子墨水、主机镀铬 (Y2K)</string>
 
     <!-- Themes -->
     <string name="theme_jota_light">清新浅色</string>
@@ -176,7 +177,7 @@
     <string name="shortcut_help_title">TextEdit 键盘快捷键</string>
     <string name="shortcut_help_body">[导航与 DeX 焦点]
  F1 : 显示键盘快捷键
- Esc / F10 : 在编辑器 &lt;-&gt; 菜单栏之间切换焦点
+ F10 : 在编辑器 &lt;-&gt; 菜单栏之间切换焦点
  F6 : 循环切换焦点 (编辑器 -&gt; 菜单 -&gt; 快捷栏 -&gt; 状态栏)
  Ctrl + , : 打开设置
 
@@ -210,7 +211,7 @@
 
     <!-- About & Support Dialog -->
     <string name="about_title">关于与支持</string>
-    <string name="about_message">TextEdit (T.E.) v%1$s\n\n100%% 免费、无广告、无追踪器的轻量级原生文本与代码编辑器。\n\n即使不捐赠，所有功能也可永久免费使用。</string>
+    <string name="about_message">%1$s\n\n100%% 免费、无广告、无追踪器的轻量级原生文本与代码编辑器。\n\n即使不捐赠，所有功能也可永久免费使用。</string>
     <string name="about_btn_github">GitHub / 发布版本</string>
     <string name="about_btn_support">支持开发者</string>
     <string name="url_github_repo">https://github.com/Mozaiq80/UnlimitedEditor/releases</string>
@@ -243,7 +244,8 @@
     <string name="sc_desc_publish">发布（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">切换当前行书签</string>
     <string name="sc_desc_bookmark">下一个 / 上一个书签</string>
-    <string name="sc_desc_dex_focus">切换 DeX 焦点 / 菜单</string>
+    <string name="sc_desc_dex_focus">循环切换焦点 (编辑器→菜单→快捷栏→状态栏)</string>
+    <string name="sc_desc_focus_menu">在编辑器 ↔ 菜单栏之间切换焦点</string>
     <string name="sc_desc_help">显示快捷键帮助</string>
     <string name="app_lock_title">应用已锁定</string>
     <string name="app_lock_subtitle">请验证身份以访问您的标签页和笔记。</string>
@@ -288,7 +290,7 @@
     <string name="cmd_change_encoding">更改编码</string>
     <string name="cmd_line_ending">转换换行符</string>
     <string name="cmd_syntax_lang">选择语法高亮语言</string>
-    <string name="cmd_publish">Markdown 预览 / 发布</string>
+    <string name="cmd_publish">外部发布 (WordPress / GitHub / Notion)</string>
     <string name="cmd_app_lock">锁定应用</string>
     <string name="cmd_settings">设置</string>
     <string name="cmd_shortcuts">快捷键</string>

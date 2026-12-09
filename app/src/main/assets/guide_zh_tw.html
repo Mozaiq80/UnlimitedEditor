@@ -56,9 +56,10 @@
 </ol>
 <h3>3. Notion</h3>
 <ol>
-  <li>於 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> 建立整合並複製權杖。</li>
-  <li>在目標父頁面右上角 <code>••• &gt; Connections</code> 中連結該整合。</li>
-  <li>複製頁面 URL 末尾的 <strong>32 位 Page ID</strong>，然後於 TextEdit 的發佈設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）中分別輸入複製的<strong>整合權杖（<code>ntn_...</code> 或 <code>secret_...</code>）</strong>與 <strong>32 位 Page ID</strong>。</li>
+  <li>開啟 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），點擊右側藍色 <code>+ New connection</code> → 選擇 <code>API token</code> → 點擊 <code>Create connection</code>，確認 <strong>Read/Update/Insert</strong> 權限後複製 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
+  <li>離開 <code>Developer tools</code> 進入一般 Notion 頁面，在右上角 <code>••• &gt; Connections</code> 中新增剛建立的連線。（提示：在三星瀏覽器中需切換為<strong>「行動版」</strong>畫面才能看到清單；Chrome 在行動與桌面模式下皆可使用。）</li>
+  <li>返回 TextEdit 的發佈設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>），系統會自動從剪貼簿填入權杖，再點擊<strong>[選擇已連結的頁面]</strong>指定上層頁面（亦可貼上 Notion 頁面 URL 自動擷取 Page ID）。</li>
+  <li>點擊<strong>[測試 Notion 連線]</strong>完成最終確認。</li>
 </ol>
 
 <hr>

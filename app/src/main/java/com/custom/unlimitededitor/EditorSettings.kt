@@ -106,10 +106,11 @@ object EditorSettings {
         ghImagesDir = p.getString("ghImagesDir", "assets/images") ?: "assets/images"
 
         notionToken = p.getString("notionToken", "") ?: ""
-        notionParentPageId = p.getString("notionParentPageId", "") ?: ""
+        notionParentPageId = PublishManager.normalizeNotionPageId(p.getString("notionParentPageId", "") ?: "")
     }
 
     fun save(context: Context) {
+        notionParentPageId = PublishManager.normalizeNotionPageId(notionParentPageId)
         context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
             .putInt("themeIndex", themeIndex)
             .putInt("fontFamilyIndex", fontFamilyIndex)

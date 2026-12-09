@@ -56,9 +56,10 @@
 </ol>
 <h3>3. Notion</h3>
 <ol>
-  <li>在 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> 创建集成并复制令牌。</li>
-  <li>在目标父页面右上角 <code>••• &gt; Connections</code> 中关联该集成。</li>
-  <li>复制页面 URL 末尾的 <strong>32 位 Page ID</strong>，然后在 TextEdit 的发布设置（<kbd>Ctrl</kbd>+<kbd>P</kbd>）中分别输入复制的<strong>集成令牌（<code>ntn_...</code> 或 <code>secret_...</code>）</strong>和 <strong>32 位 Page ID</strong>。</li>
+  <li>打开 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），点击右侧蓝色 <code>+ New connection</code> → 选择 <code>API token</code> → 点击 <code>Create connection</code>，确认 <strong>Read/Update/Insert</strong> 权限后复制 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
+  <li>退出 <code>Developer tools</code> 进入普通 Notion 页面，在右上角 <code>••• &gt; Connections</code> 中添加刚刚创建的连接。（提示：在三星浏览器中需切换为<strong>“移动版”</strong>界面才能看到列表；Chrome 在移动和桌面模式下均可使用。）</li>
+  <li>返回 TextEdit 的发布设置（<kbd>Ctrl</kbd>+<kbd>P</kbd>），系统会自动从剪贴板填入令牌，然后点击<strong>[选择已连接的页面]</strong>指定上级页面（也可直接粘贴 Notion 页面 URL 自动提取 Page ID）。</li>
+  <li>点击<strong>[测试 Notion 连接]</strong>完成最终确认。</li>
 </ol>
 
 <hr>

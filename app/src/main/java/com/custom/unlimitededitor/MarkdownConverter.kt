@@ -228,10 +228,10 @@ object MarkdownConverter {
     }
 
     /**
-     * Notion API /v1/pages children 블록 배열 생성 (최대 100개)
+     * Notion API 블록 객체 리스트 생성 (청크 분할 전송용)
      */
-    fun toNotionBlocks(markdown: String): JSONArray {
-        val arr = JSONArray()
+    fun toNotionBlockList(markdown: String): List<JSONObject> {
+        val result = ArrayList<JSONObject>()
         val lines = markdown.lines()
         var inCode = false
         var codeLang = "plain text"
@@ -244,8 +244,19 @@ object MarkdownConverter {
             )
         }
 
+        fun flushCodeBlock() {
+            val block = JSONObject()
+                .put("object", "block")
+                .put("type", "code")
+                .put("code", JSONObject()
+                    .put("rich_text", richTextArray(codeBuf.toString().trimEnd()))
+                    .put("language", mapNotionCodeLang(codeLang))
+                )
+            result.add(block)
+            codeBuf.clear()
+        }
+
         for (line in lines) {
-            if (arr.length() >= 95) break
             val trimmed = line.trim()
 
             if (trimmed.startsWith("```")) {
@@ -255,14 +266,7 @@ object MarkdownConverter {
                     codeBuf.clear()
                 } else {
                     inCode = false
-                    val block = JSONObject()
-                        .put("object", "block")
-                        .put("type", "code")
-                        .put("code", JSONObject()
-                            .put("rich_text", richTextArray(codeBuf.toString().trimEnd()))
-                            .put("language", mapNotionCodeLang(codeLang))
-                        )
-                    arr.put(block)
+                    flushCodeBlock()
                 }
                 continue
             }
@@ -285,12 +289,15 @@ object MarkdownConverter {
                             .put("type", "external")
                             .put("external", JSONObject().put("url", url))
                         )
-                    arr.put(imgBlock)
+                    result.add(imgBlock)
                 }
                 continue
             }
 
             val block = when {
+                trimmed == "---" || trimmed == "***" -> JSONObject()
+                    .put("object", "block").put("type", "divider")
+                    .put("divider", JSONObject())
                 trimmed.startsWith("### ") -> JSONObject()
                     .put("object", "block").put("type", "heading_3")
                     .put("heading_3", JSONObject().put("rich_text", richTextArray(trimmed.removePrefix("### "))))
@@ -300,13 +307,45 @@ object MarkdownConverter {
                 trimmed.startsWith("# ") -> JSONObject()
                     .put("object", "block").put("type", "heading_1")
                     .put("heading_1", JSONObject().put("rich_text", richTextArray(trimmed.removePrefix("# "))))
+                trimmed.startsWith("- [ ] ") -> JSONObject()
+                    .put("object", "block").put("type", "to_do")
+                    .put("to_do", JSONObject()
+                        .put("rich_text", richTextArray(trimmed.substring(6)))
+                        .put("checked", false)
+                    )
+                trimmed.startsWith("- [x] ") || trimmed.startsWith("- [X] ") -> JSONObject()
+                    .put("object", "block").put("type", "to_do")
+                    .put("to_do", JSONObject()
+                        .put("rich_text", richTextArray(trimmed.substring(6)))
+                        .put("checked", true)
+                    )
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> JSONObject()
                     .put("object", "block").put("type", "bulleted_list_item")
                     .put("bulleted_list_item", JSONObject().put("rich_text", richTextArray(trimmed.substring(2))))
+                trimmed.matches(Regex("""^\d+\.\s+.*""")) -> JSONObject()
+                    .put("object", "block").put("type", "numbered_list_item")
+                    .put("numbered_list_item", JSONObject().put("rich_text", richTextArray(trimmed.replaceFirst(Regex("""^\d+\.\s+"""), ""))))
+                trimmed.startsWith("> ") -> JSONObject()
+                    .put("object", "block").put("type", "quote")
+                    .put("quote", JSONObject().put("rich_text", richTextArray(trimmed.removePrefix("> "))))
                 else -> JSONObject()
                     .put("object", "block").put("type", "paragraph")
                     .put("paragraph", JSONObject().put("rich_text", richTextArray(line)))
             }
+            result.add(block)
+        }
+        if (inCode) {
+            flushCodeBlock()
+        }
+        return result
+    }
+
+    /**
+     * Notion API /v1/pages children 블록 배열 생성 (최대 100개)
+     */
+    fun toNotionBlocks(markdown: String): JSONArray {
+        val arr = JSONArray()
+        for (block in toNotionBlockList(markdown).take(100)) {
             arr.put(block)
         }
         return arr

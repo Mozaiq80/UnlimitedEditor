@@ -46,13 +46,16 @@ data class PublishRequest(
     val originalFileName: String,
     val isDraft: Boolean,
     val webDavFileUrl: String?,
-    val remoteGitHubPath: String? = null
+    val remoteGitHubPath: String? = null,
+    val notionPageId: String? = null,
+    val overwriteExistingNotionPage: Boolean = false
 )
 
 data class PublishOutcome(
     val success: Boolean,
     val message: String,
-    val publishedUrl: String? = null
+    val publishedUrl: String? = null,
+    val notionPageId: String? = null
 )
 
 data class GitHubContentItem(
@@ -73,7 +76,8 @@ data class NotionPageSummary(
 data class RemoteFetchResult<T>(
     val success: Boolean,
     val data: T? = null,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val httpStatusCode: Int? = null
 )
 
 object PublishManager {
@@ -196,9 +200,51 @@ object PublishManager {
         }
     }
 
+    private val NOTION_UUID_REGEX = Regex(
+        """(?i)(?:^|[^0-9a-f])([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})(?:$|[^0-9a-f])"""
+    )
+    private val NOTION_HEX32_REGEX = Regex(
+        """(?i)(?:^|[^0-9a-f])([0-9a-f]{32})(?:$|[^0-9a-f])"""
+    )
+    private val NOTION_QUERY_P_REGEX = Regex(
+        """(?i)[?&]p=([0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:[&#]|$)"""
+    )
+
+    fun isValidNotionHexId(value: String): Boolean {
+        return value.length == 32 && value.all { it in '0'..'9' || it in 'a'..'f' }
+    }
+
+    fun normalizeNotionPageId(input: String): String {
+        val trimmed = input.trim()
+        if (trimmed.isEmpty()) return ""
+
+        val peekMatch = NOTION_QUERY_P_REGEX.find(trimmed)
+        if (peekMatch != null) {
+            return peekMatch.groupValues[1].replace("-", "").lowercase(Locale.US)
+        }
+
+        val candidate = trimmed.substringBefore('#').substringBefore('?')
+
+        val uuidMatch = NOTION_UUID_REGEX.findAll(candidate).lastOrNull()
+        if (uuidMatch != null) {
+            return (uuidMatch.groupValues[1] +
+                uuidMatch.groupValues[2] +
+                uuidMatch.groupValues[3] +
+                uuidMatch.groupValues[4] +
+                uuidMatch.groupValues[5]).lowercase(Locale.US)
+        }
+
+        val hexMatch = NOTION_HEX32_REGEX.findAll(candidate).lastOrNull()
+        if (hexMatch != null) {
+            return hexMatch.groupValues[1].lowercase(Locale.US)
+        }
+
+        return trimmed
+    }
+
     fun testNotionConnection(): PublishOutcome {
         val token = EditorSettings.notionToken.trim()
-        val parentId = EditorSettings.notionParentPageId.trim()
+        val parentId = normalizeNotionPageId(EditorSettings.notionParentPageId)
         if (token.isEmpty() || parentId.isEmpty()) {
             return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 입력하세요.")
         }
@@ -618,45 +664,214 @@ object PublishManager {
         return putResp
     }
 
+    private const val NOTION_API_VERSION = "2022-06-28"
+    private const val NOTION_BLOCK_CHUNK_SIZE = 100
+
+    fun chunkNotionBlocks(blocks: List<JSONObject>, chunkSize: Int = NOTION_BLOCK_CHUNK_SIZE): List<JSONArray> {
+        val safeSize = chunkSize.coerceAtLeast(1)
+        if (blocks.isEmpty()) return emptyList()
+        val chunks = ArrayList<JSONArray>((blocks.size + safeSize - 1) / safeSize)
+        var i = 0
+        while (i < blocks.size) {
+            val end = minOf(i + safeSize, blocks.size)
+            val arr = JSONArray()
+            for (j in i until end) {
+                arr.put(blocks[j])
+            }
+            chunks.add(arr)
+            i = end
+        }
+        return chunks
+    }
+
+    internal fun publishToNotionWithExecutor(
+        req: PublishRequest,
+        token: String,
+        parentId: String,
+        onProgress: (String) -> Unit,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): PublishOutcome {
+        val cleanToken = token.trim()
+        val cleanParentId = normalizeNotionPageId(parentId)
+        if (cleanToken.isEmpty()) {
+            return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 설정하세요.")
+        }
+
+        val blockList = MarkdownConverter.toNotionBlockList(req.rawMarkdown)
+        val chunks = chunkNotionBlocks(blockList, NOTION_BLOCK_CHUNK_SIZE)
+
+        fun buildTitleProperties(): JSONObject {
+            return JSONObject().put(
+                "title",
+                JSONObject().put(
+                    "title",
+                    JSONArray().put(
+                        JSONObject().put("text", JSONObject().put("content", req.title))
+                    )
+                )
+            )
+        }
+
+        fun appendChunks(pageId: String, chunksToAppend: List<JSONArray>, startChunkIndex: Int) {
+            for (idx in startChunkIndex until chunksToAppend.size) {
+                onProgress("Notion 본문 블록 기록 중 (${idx + 1}/${chunksToAppend.size})...")
+                val chunkPayload = JSONObject().put("children", chunksToAppend[idx]).toString()
+                val (appendCode, appendBody) = executor(
+                    "PATCH",
+                    "https://api.notion.com/v1/blocks/$pageId/children",
+                    chunkPayload
+                )
+                if (appendCode !in 200..299) {
+                    throw IllegalStateException("Notion API 오류 (HTTP $appendCode): ${appendBody.take(160)}")
+                }
+            }
+        }
+
+        fun createNewPage(isFallbackAfter404: Boolean): PublishOutcome {
+            if (cleanParentId.isEmpty()) {
+                return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 설정하세요.")
+            }
+            onProgress(
+                if (isFallbackAfter404) "기존 Notion 페이지를 찾을 수 없어 새 페이지로 생성 중..."
+                else "Notion 페이지 블록 변환 및 생성 중..."
+            )
+            val firstChunk = chunks.firstOrNull() ?: JSONArray()
+            val payloadObj = JSONObject().apply {
+                put("parent", JSONObject().put("page_id", cleanParentId))
+                put("properties", buildTitleProperties())
+                if (firstChunk.length() > 0) {
+                    put("children", firstChunk)
+                }
+            }
+            val (code, body) = executor("POST", "https://api.notion.com/v1/pages", payloadObj.toString())
+            if (code !in 200..299) {
+                throw IllegalStateException("Notion API 오류 (HTTP $code): ${body.take(160)}")
+            }
+            val respObj = JSONObject(body)
+            val createdId = normalizeNotionPageId(respObj.optString("id", ""))
+            val pageUrl = respObj.optString("url", "")
+            if (chunks.size > 1 && createdId.isNotEmpty()) {
+                appendChunks(createdId, chunks, startChunkIndex = 1)
+            }
+            val msg = if (isFallbackAfter404) {
+                "기존 Notion 페이지가 삭제되어 새 페이지로 생성했습니다."
+            } else {
+                "Notion 새 페이지 생성 완료!"
+            }
+            return PublishOutcome(
+                success = true,
+                message = msg,
+                publishedUrl = pageUrl.ifEmpty { null },
+                notionPageId = createdId.ifEmpty { null }
+            )
+        }
+
+        val existingPageId = req.notionPageId?.let { normalizeNotionPageId(it) }.orEmpty()
+        if (!req.overwriteExistingNotionPage || existingPageId.isEmpty()) {
+            return createNewPage(isFallbackAfter404 = false)
+        }
+
+        onProgress("기존 Notion 페이지 제목 업데이트 중...")
+        val patchTitlePayload = JSONObject().put("properties", buildTitleProperties()).toString()
+        val (patchCode, patchBody) = executor(
+            "PATCH",
+            "https://api.notion.com/v1/pages/$existingPageId",
+            patchTitlePayload
+        )
+        if (patchCode == 404) {
+            return createNewPage(isFallbackAfter404 = true)
+        }
+        if (patchCode !in 200..299) {
+            throw IllegalStateException("Notion API 오류 (HTTP $patchCode): ${patchBody.take(160)}")
+        }
+        val patchObj = try { JSONObject(patchBody) } catch (_: Exception) { JSONObject() }
+        val updatedPageId = normalizeNotionPageId(patchObj.optString("id", existingPageId)).ifEmpty { existingPageId }
+        val pageUrl = patchObj.optString("url", "")
+
+        onProgress("기존 Notion 페이지 블록 정리 중...")
+        val existingBlockIds = ArrayList<String>()
+        var cursor: String? = null
+        var pageCount = 0
+        while (pageCount < 20) {
+            val url = buildString {
+                append("https://api.notion.com/v1/blocks/$updatedPageId/children?page_size=100")
+                val cur = cursor
+                if (!cur.isNullOrEmpty()) {
+                    append("&start_cursor=").append(WebDavClient.encodeSegment(cur))
+                }
+            }
+            val (getCode, getBody) = executor("GET", url, null)
+            if (getCode == 404) {
+                return createNewPage(isFallbackAfter404 = true)
+            }
+            if (getCode !in 200..299) {
+                throw IllegalStateException("Notion API 오류 (HTTP $getCode): ${getBody.take(160)}")
+            }
+            val obj = JSONObject(getBody)
+            val results = obj.optJSONArray("results")
+            if (results != null) {
+                for (i in 0 until results.length()) {
+                    val blk = results.optJSONObject(i) ?: continue
+                    if (blk.optBoolean("archived", false) || blk.optBoolean("in_trash", false)) continue
+                    val blkId = blk.optString("id", "").trim()
+                    if (blkId.isNotEmpty()) existingBlockIds.add(blkId)
+                }
+            }
+            val hasMore = obj.optBoolean("has_more", false)
+            val nextCursor = if (obj.isNull("next_cursor")) "" else obj.optString("next_cursor", "")
+            if (!hasMore || nextCursor.isEmpty()) break
+            cursor = nextCursor
+            pageCount++
+        }
+
+        for ((idx, blkId) in existingBlockIds.withIndex()) {
+            if (idx % 10 == 0) {
+                onProgress("기존 Notion 블록 삭제 중 (${idx + 1}/${existingBlockIds.size})...")
+            }
+            val (delCode, delBody) = executor("DELETE", "https://api.notion.com/v1/blocks/$blkId", null)
+            if (delCode != 404 && delCode !in 200..299) {
+                throw IllegalStateException("Notion 블록 삭제 오류 (HTTP $delCode): ${delBody.take(160)}")
+            }
+        }
+
+        if (chunks.isNotEmpty()) {
+            appendChunks(updatedPageId, chunks, startChunkIndex = 0)
+        }
+
+        return PublishOutcome(
+            success = true,
+            message = "Notion 기존 페이지 업데이트 완료!",
+            publishedUrl = pageUrl.ifEmpty { null },
+            notionPageId = updatedPageId
+        )
+    }
+
     private fun publishToNotion(
         req: PublishRequest,
         onProgress: (String) -> Unit
     ): PublishOutcome {
         val token = EditorSettings.notionToken.trim()
-        val parentId = EditorSettings.notionParentPageId.trim()
-        if (token.isEmpty() || parentId.isEmpty()) {
-            return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 설정하세요.")
+        val parentId = normalizeNotionPageId(EditorSettings.notionParentPageId)
+        val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
+        return publishToNotionWithExecutor(
+            req = req,
+            token = token,
+            parentId = parentId,
+            onProgress = onProgress
+        ) { method, url, payloadJson ->
+            val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+            val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else "application/json"
+            val (code, body, _) = executeRequest(
+                method,
+                url,
+                "Bearer $token",
+                bodyBytes,
+                contentType,
+                null,
+                headers
+            )
+            code to body
         }
-
-        onProgress("Notion 페이지 블록 변환 및 생성 중...")
-        val blocks = MarkdownConverter.toNotionBlocks(req.rawMarkdown)
-        val payloadObj = JSONObject().apply {
-            put("parent", JSONObject().put("page_id", parentId))
-            put("properties", JSONObject().put(
-                "title",
-                JSONObject().put("title", org.json.JSONArray().put(
-                    JSONObject().put("text", JSONObject().put("content", req.title))
-                ))
-            ))
-            put("children", blocks)
-        }
-        val payload = payloadObj.toString().toByteArray(Charsets.UTF_8)
-
-        val (code, body, _) = executeRequest(
-            "POST",
-            "https://api.notion.com/v1/pages",
-            "Bearer $token",
-            payload,
-            "application/json; charset=utf-8",
-            null,
-            mapOf("Notion-Version" to "2022-06-28")
-        )
-        if (code !in 200..299) {
-            throw IllegalStateException("Notion API 오류 (HTTP $code): ${body.take(160)}")
-        }
-
-        val pageUrl = JSONObject(body).optString("url", "")
-        return PublishOutcome(true, "Notion 새 페이지 생성 완료!", pageUrl.ifEmpty { null })
     }
 
     private fun copyAsRichHtml(
@@ -953,8 +1168,8 @@ object PublishManager {
         return lines.joinToString("\n")
     }
 
-    fun listNotionPages(): RemoteFetchResult<List<NotionPageSummary>> {
-        val token = EditorSettings.notionToken.trim()
+    fun listNotionPages(overrideToken: String? = null): RemoteFetchResult<List<NotionPageSummary>> {
+        val token = (overrideToken ?: EditorSettings.notionToken).trim()
         if (token.isEmpty()) {
             return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
         }
@@ -976,7 +1191,7 @@ object PublishManager {
             if (code in 200..299) {
                 RemoteFetchResult(true, parseNotionSearchPagesJson(body))
             } else {
-                RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}")
+                RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}", httpStatusCode = code)
             }
         } catch (e: Exception) {
             RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))

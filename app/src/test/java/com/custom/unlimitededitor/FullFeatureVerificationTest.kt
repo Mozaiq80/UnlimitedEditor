@@ -1,8 +1,11 @@
 package com.custom.unlimitededitor
 
+import android.content.res.Configuration
+import android.view.Display
 import android.view.KeyEvent
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -564,5 +567,317 @@ class FullFeatureVerificationTest {
     @Test
     fun aboutVersionLabelUsesSingleUnifiedFormat() {
         assertEquals("TextEdit v1.7.0 (Build17)", formatAboutVersionLabel("1.7.0", 17))
+    }
+
+    @Test
+    fun notionPageIdNormalizationExtracts32CharHexFromUrlsAndUuids() {
+        val expectedId = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+
+        // 1. Pure 32-char hex (lowercase, uppercase, surrounding whitespace)
+        assertEquals(expectedId, PublishManager.normalizeNotionPageId(expectedId))
+        assertEquals(expectedId, PublishManager.normalizeNotionPageId("  A1B2C3D4E5F60718293A4B5C6D7E8F90  "))
+        assertTrue(PublishManager.isValidNotionHexId(PublishManager.normalizeNotionPageId(expectedId)))
+
+        // 2. Hyphenated UUID
+        assertEquals(expectedId, PublishManager.normalizeNotionPageId("a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90"))
+        assertEquals(expectedId, PublishManager.normalizeNotionPageId(" A1B2C3D4-E5F6-0718-293A-4B5C6D7E8F90 "))
+
+        // 3. Standard Notion share URL
+        assertEquals(
+            expectedId,
+            PublishManager.normalizeNotionPageId("https://www.notion.so/My-Page-Title-a1b2c3d4e5f60718293a4b5c6d7e8f90?pvs=4")
+        )
+
+        // 4. Workspace notion.site URL with view query param and block fragment
+        assertEquals(
+            expectedId,
+            PublishManager.normalizeNotionPageId(
+                "https://myteam.notion.site/workspace/Notes-a1b2c3d4e5f60718293a4b5c6d7e8f90?v=11112222333344445555666677778888#block99998888777766665555444433332222"
+            )
+        )
+
+        // 5. Notion peek URL (?p=...)
+        assertEquals(
+            expectedId,
+            PublishManager.normalizeNotionPageId(
+                "https://www.notion.so/workspace/11112222333344445555666677778888?v=22223333444455556666777788889999&p=a1b2c3d4e5f60718293a4b5c6d7e8f90&pm=s"
+            )
+        )
+
+        // 6. URL containing hyphenated UUID
+        assertEquals(
+            expectedId,
+            PublishManager.normalizeNotionPageId("https://www.notion.so/Page-A1B2C3D4-E5F6-0718-293A-4B5C6D7E8F90")
+        )
+
+        // 7. Invalid / non-ID inputs are safely trimmed without breaking existing behavior
+        assertEquals("not-a-valid-page-id", PublishManager.normalizeNotionPageId("  not-a-valid-page-id  "))
+        assertEquals("", PublishManager.normalizeNotionPageId("   "))
+        val integrationsUrl = PublishManager.normalizeNotionPageId("https://www.notion.so/my-integrations")
+        assertEquals("https://www.notion.so/my-integrations", integrationsUrl)
+        assertFalse(PublishManager.isValidNotionHexId(integrationsUrl))
+    }
+
+    @Test
+    fun notionFirstPublishRenamesToMdAndOverwriteUpdatesOrFallsBackOn404() {
+        val untitledTab = TabSession(title = "제목없음.txt", lines = arrayListOf("# 회의록", "안건 1"))
+        val changed = MainActivity.applyPostNotionPublishMetadata(
+            tab = untitledTab,
+            publishedPageId = "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+            publishedTitle = "회의록",
+            currentLang = SyntaxHighlighter.Lang.PLAIN
+        )
+        assertTrue(changed)
+        assertEquals("a1b2c3d4e5f60718293a4b5c6d7e8f90", untitledTab.notionPageId)
+        assertEquals("회의록", untitledTab.notionTitle)
+        assertEquals("회의록.md", untitledTab.title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, untitledTab.syntaxLangOverride)
+
+        val extensionlessTab = TabSession(title = "메모", lines = arrayListOf("내용"))
+        MainActivity.applyPostNotionPublishMetadata(
+            tab = extensionlessTab,
+            publishedPageId = "11112222333344445555666677778888",
+            publishedTitle = "주간 정리",
+            currentLang = SyntaxHighlighter.Lang.PLAIN
+        )
+        assertEquals("주간 정리.md", extensionlessTab.title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, extensionlessTab.syntaxLangOverride)
+
+        val dialogInit = MainActivity.resolvePublishDialogInitialState(untitledTab, lastTargetIndex = 0)
+        assertEquals("회의록", dialogInit.initialTitle)
+        assertEquals(PublishTargetType.NOTION.ordinal, dialogInit.initialTargetIndex)
+        assertTrue(dialogInit.showNotionModeSelector)
+
+        // Overwrite existing Notion page with >100 blocks (chunked PATCH)
+        val longMarkdown = (1..125).joinToString("\n") { "라인 $it" }
+        val calls = mutableListOf<Triple<String, String, String?>>()
+        val overwriteOutcome = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "회의록 v2",
+                rawMarkdown = longMarkdown,
+                originalFileName = "회의록.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+                overwriteExistingNotionPage = true
+            ),
+            token = "ntn_test_token",
+            parentId = "ffffffffffffffffffffffffffffffff",
+            onProgress = {}
+        ) { method, url, payload ->
+            calls.add(Triple(method, url, payload))
+            when {
+                method == "PATCH" && url == "https://api.notion.com/v1/pages/a1b2c3d4e5f60718293a4b5c6d7e8f90" ->
+                    200 to """{"id":"a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90","url":"https://notion.so/p1"}"""
+                method == "GET" && url.startsWith("https://api.notion.com/v1/blocks/a1b2c3d4e5f60718293a4b5c6d7e8f90/children") ->
+                    200 to """{"results":[{"id":"blk-1"},{"id":"blk-2"}],"has_more":false,"next_cursor":null}"""
+                method == "DELETE" && url.startsWith("https://api.notion.com/v1/blocks/blk-") ->
+                    200 to """{"archived":true}"""
+                method == "PATCH" && url == "https://api.notion.com/v1/blocks/a1b2c3d4e5f60718293a4b5c6d7e8f90/children" ->
+                    200 to """{"results":[]}"""
+                else -> 500 to "unexpected: $method $url"
+            }
+        }
+        assertTrue(overwriteOutcome.success)
+        assertEquals("a1b2c3d4e5f60718293a4b5c6d7e8f90", overwriteOutcome.notionPageId)
+        assertFalse(calls.any { it.first == "POST" && it.second.endsWith("/v1/pages") })
+        assertEquals("PATCH", calls[0].first)
+        assertEquals("GET", calls[1].first)
+        assertEquals(2, calls.count { it.first == "DELETE" })
+        val chunkPatchCalls = calls.filter { it.first == "PATCH" && it.second.endsWith("/children") }
+        assertEquals(2, chunkPatchCalls.size)
+
+        // 404 fallback creates a new page and returns new notionPageId
+        val fallbackCalls = mutableListOf<Pair<String, String>>()
+        val fallbackOutcome = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "복구된 페이지",
+                rawMarkdown = "본문",
+                originalFileName = "회의록.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = "deletedpage000000000000000000000",
+                overwriteExistingNotionPage = true
+            ),
+            token = "ntn_test_token",
+            parentId = "ffffffffffffffffffffffffffffffff",
+            onProgress = {}
+        ) { method, url, _ ->
+            fallbackCalls.add(method to url)
+            when {
+                method == "PATCH" && url.contains("deletedpage") -> 404 to """{"status":404}"""
+                method == "POST" && url == "https://api.notion.com/v1/pages" ->
+                    200 to """{"id":"99998888-7777-6666-5555-444433332222","url":"https://notion.so/new"}"""
+                else -> 500 to "unexpected"
+            }
+        }
+        assertTrue(fallbackOutcome.success)
+        assertEquals("99998888777766665555444433332222", fallbackOutcome.notionPageId)
+        assertEquals("PATCH", fallbackCalls[0].first)
+        assertEquals("POST", fallbackCalls[1].first)
+    }
+
+    @Test
+    fun saveCurrentTabRoutesBySourcePrioritySafWebDavGitHubNotionAndSaveAs() {
+        assertEquals(
+            MainActivity.Companion.TabSaveRoute.LOCAL_SAF,
+            MainActivity.resolveTabSaveRoute(
+                hasLocalUri = true,
+                webDavUrl = "https://nas/dav/a.md",
+                remoteGitHubPath = "notes/a.md",
+                notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.TabSaveRoute.WEBDAV,
+            MainActivity.resolveTabSaveRoute(
+                TabSession(
+                    title = "a.md",
+                    webDavUrl = "https://nas/dav/a.md",
+                    remoteGitHubPath = "notes/a.md",
+                    notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+                )
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.TabSaveRoute.GITHUB,
+            MainActivity.resolveTabSaveRoute(
+                TabSession(
+                    title = "a.md",
+                    remoteGitHubPath = "notes/a.md",
+                    notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90"
+                )
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.TabSaveRoute.NOTION,
+            MainActivity.resolveTabSaveRoute(
+                TabSession(
+                    title = "a.md",
+                    notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                    notionTitle = "노션 노트"
+                )
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.TabSaveRoute.SAVE_AS_SAF,
+            MainActivity.resolveTabSaveRoute(TabSession(title = "제목없음.txt"))
+        )
+    }
+
+    @Test
+    fun quickBarLayoutSeparatesPhoneTouchModeFromDexAndHardwareKeyboardMode() {
+        assertFalse(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertFalse(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_UNDEFINED
+            )
+        )
+        assertFalse(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = null,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertTrue(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = true,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertTrue(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = 2,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertTrue(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO
+            )
+        )
+
+        assertEquals(
+            MainActivity.Companion.QuickBarMode.PHONE_TOUCH,
+            MainActivity.resolveQuickBarMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD,
+            MainActivity.resolveQuickBarMode(
+                isSamsungDex = true,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD,
+            MainActivity.resolveQuickBarMode(
+                isSamsungDex = false,
+                displayId = 2,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD,
+            MainActivity.resolveQuickBarMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO
+            )
+        )
+
+        val phoneSpecs = MainActivity.buildQuickBarSpecs(MainActivity.Companion.QuickBarMode.PHONE_TOUCH)
+        val phoneActions = phoneSpecs.map { it.action }
+        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_UP))
+        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_DOWN))
+        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_LEFT))
+        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_RIGHT))
+        assertEquals(
+            listOf(
+                MainActivity.Companion.QuickBarAction.SAVE,
+                MainActivity.Companion.QuickBarAction.UNDO,
+                MainActivity.Companion.QuickBarAction.REDO,
+                MainActivity.Companion.QuickBarAction.INDENT,
+                MainActivity.Companion.QuickBarAction.FIND,
+                MainActivity.Companion.QuickBarAction.PREVIEW,
+                MainActivity.Companion.QuickBarAction.PUBLISH
+            ),
+            phoneActions.take(7)
+        )
+        val phoneSymbols = phoneSpecs.drop(7).map { it.symbol }
+        assertEquals(listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*"), phoneSymbols)
+
+        val desktopSpecs = MainActivity.buildQuickBarSpecs(MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD)
+        assertNotEquals(phoneSpecs, desktopSpecs)
+        val desktopActions = desktopSpecs.map { it.action }
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.TAB))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ESC))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.HOME))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.END))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ARROW_UP))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ARROW_DOWN))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ARROW_LEFT))
+        assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ARROW_RIGHT))
+        val desktopSymbols = desktopSpecs.filter { it.action == MainActivity.Companion.QuickBarAction.INSERT_SYMBOL }.map { it.symbol }
+        assertEquals(listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*"), desktopSymbols)
     }
 }

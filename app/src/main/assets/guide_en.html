@@ -63,9 +63,10 @@
 
 <h3>3. Notion</h3>
 <ol>
-  <li>Create an integration at <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the token (<code>ntn_...</code> or <code>secret_...</code>).</li>
-  <li>Open your target parent page in Notion, click <code>••• &gt; Connections</code> at the top right, and connect your integration.</li>
-  <li>Copy the <strong>32-character Page ID</strong> from the end of the page URL, then enter both your copied <strong>Integration Token (<code>ntn_...</code> or <code>secret_...</code>)</strong> and the <strong>32-character Page ID</strong> in TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  <li>Open <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), tap <code>+ New connection</code> → choose <code>API token</code> → <code>Create connection</code>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the <strong>Internal Integration Secret</strong> (<code>ntn_...</code> or <code>secret_...</code>).</li>
+  <li>Leave <code>Developer tools</code>, open a regular Notion parent page, and add your connection via <code>••• &gt; Connections</code> at the top right. (Note: In Samsung Internet, switch to <strong>Mobile view</strong> to see the menu; Chrome works in both mobile and desktop modes.)</li>
+  <li>Return to TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to pick your parent page (or paste a Notion page URL to auto-extract the 32-character Page ID).</li>
+  <li>Tap <strong>[Test Notion Connection]</strong> to verify the connection.</li>
 </ol>
 
 <hr>

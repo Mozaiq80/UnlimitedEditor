@@ -56,9 +56,10 @@
 </ol>
 <h3>3. Notion</h3>
 <ol>
-  <li>Crea una integración en <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> y copia el token.</li>
-  <li>En la página superior de Notion, abre <code>••• &gt; Connections</code> y conecta tu integración.</li>
-  <li>Copia el <strong>Page ID de 32 caracteres</strong> al final de la URL e ingresa tanto el <strong>Integration Token (<code>ntn_...</code> o <code>secret_...</code>)</strong> copiado como el <strong>Page ID de 32 caracteres</strong> en la configuración de publicación de TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  <li>Abre <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), pulsa <code>+ New connection</code> → elige <code>API token</code> → <code>Create connection</code>, verifica los permisos <strong>Read/Update/Insert</strong> y copia el <strong>Internal Integration Secret</strong> (<code>ntn_...</code> o <code>secret_...</code>).</li>
+  <li>Sal de <code>Developer tools</code>, abre una página normal de Notion y agrega tu conexión en <code>••• &gt; Connections</code> en la esquina superior derecha. (Nota: en Samsung Internet cambia a <strong>vista móvil</strong> para ver el menú; en Chrome funciona en modo móvil y escritorio.)</li>
+  <li>Vuelve a la configuración de publicación de TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — el token se rellena automáticamente desde el portapapeles — y pulsa <strong>[Seleccionar página conectada]</strong> para elegir la página principal (o pega una URL de Notion para extraer el Page ID).</li>
+  <li>Pulsa <strong>[Probar conexión Notion]</strong> para verificar la conexión.</li>
 </ol>
 
 <hr>

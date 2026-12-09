@@ -56,9 +56,10 @@
 </ol>
 <h3>3. Notion</h3>
 <ol>
-  <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> でインテグレーションを作成し、トークンをコピーします。</li>
-  <li>対象親ページの右上 <code>••• &gt; Connections</code> からインテグレーションを接続します。</li>
-  <li>URL 末尾の <strong>32桁の Page ID</strong> をコピーし、TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）でコピーした<strong>インテグレーショントークン（<code>ntn_...</code> または <code>secret_...</code>）</strong>と <strong>32桁の Page ID</strong> をそれぞれ入力します。</li>
+  <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>）を開き、右側の青い <code>+ New connection</code> → <code>API token</code> を選択 → <code>Create connection</code> をクリックして、<strong>Read/Update/Insert</strong> 権限を確認のうえ <strong>Internal Integration Secret</strong>（<code>ntn_...</code> または <code>secret_...</code>）をコピーします。</li>
+  <li><code>Developer tools</code> 画面を出て通常の Notion ページへ移動し、右上 <code>••• &gt; Connections</code> から作成した接続を追加します。（※ Samsung ブラウザでは<strong>「モバイル版」</strong>表示でタップする必要があります。Chrome はモバイル／デスクトップ両対応です。）</li>
+  <li>TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）へ戻るとクリップボードからトークンが自動入力されます。続いて <strong>[接続済みページを選択]</strong> を押して親ページを指定します（Notion ページ URL を貼り付けて Page ID を自動抽出することもできます）。</li>
+  <li><strong>[Notion 接続テスト]</strong> を押して最終確認を行います。</li>
 </ol>
 
 <hr>

@@ -21,6 +21,7 @@ import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
@@ -125,11 +126,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private lateinit var btnFileMenu: TextView
-    private lateinit var btnUndo: TextView
-    private lateinit var btnScrapMode: TextView
+    private var btnUndo: TextView? = null
+    private var btnScrapMode: TextView? = null
     private var isScrapMode = false
     private var lastCapturedClipText: String? = null
-    private lateinit var btnSelectMode: TextView
+    private var btnSelectMode: TextView? = null
+    private val quickBarButtons = ArrayList<TextView>()
+    private var currentQuickBarMode: QuickBarMode? = null
 
     private val flatButtons = ArrayList<TextView>()
     private val tabs: ArrayList<TabSession> get() = EditorSessionStore.tabs
@@ -148,6 +151,7 @@ class MainActivity : AppCompatActivity() {
     private var lastFilterCaseSensitive = false
     private var lastFilterInvert = false
     private var lastPublishTargetIdx = 0
+    private var activeNotionClipboardSync: (() -> Unit)? = null
 
     private lateinit var lockOverlay: LinearLayout
     private var isAppLocked = false
@@ -237,40 +241,6 @@ class MainActivity : AppCompatActivity() {
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        fun makeFlatBtn(label: String, sizeSp: Float = 13f, bold: Boolean = false, onClick: (View) -> Unit): TextView {
-            return TextView(this).apply {
-                text = label
-                textSize = sizeSp
-                if (bold) typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(24, 12, 24, 12)
-                isFocusable = true
-                isFocusableInTouchMode = false
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(4, 2, 4, 2) }
-                setOnClickListener { onClick(it) }
-                setOnFocusChangeListener { _, hasFocus ->
-                    val active = (this == btnSelectMode && ::editorView.isInitialized && editorView.isSelectionMode) ||
-                        (this == btnScrapMode && isScrapMode)
-                    styleFlatButton(this, isActive = active, isFocused = hasFocus)
-                }
-                setOnKeyListener { v, keyCode, event ->
-                    if (event.action == KeyEvent.ACTION_DOWN &&
-                        (keyCode == KeyEvent.KEYCODE_ENTER ||
-                         keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
-                         keyCode == KeyEvent.KEYCODE_SPACE ||
-                         keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
-                    ) {
-                        v.performClick()
-                        true
-                    } else false
-                }
-                flatButtons.add(this)
-            }
-        }
-
         fun makeDivider(): View = View(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
         }
@@ -315,9 +285,13 @@ class MainActivity : AppCompatActivity() {
         editorView = LargeTextEditorView(this).apply {
             onStatusChanged = { line, total, col, hasSel ->
                 val selTag = if (hasSel) getString(R.string.status_sel_tag) else ""
-                statusText.text = getString(R.string.status_line_col, line, total, col, selTag)
-                btnSelectMode.text = if (isSelectionMode) getString(R.string.quick_select_on) else getString(R.string.quick_select)
-                styleFlatButton(btnSelectMode, isActive = isSelectionMode, isFocused = btnSelectMode.isFocused)
+                if (::statusText.isInitialized) {
+                    statusText.text = getString(R.string.status_line_col, line, total, col, selTag)
+                }
+                btnSelectMode?.let { selectBtn ->
+                    selectBtn.text = if (isSelectionMode) getString(R.string.quick_select_on) else getString(R.string.quick_select)
+                    styleFlatButton(selectBtn, isActive = isSelectionMode, isFocused = selectBtn.isFocused)
+                }
             }
             onModifiedChanged = {
                 rebuildTabBar()
@@ -337,31 +311,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(8, 6, 8, 6)
             gravity = Gravity.CENTER_VERTICAL
         }
-
-        btnUndo = makeFlatBtn(getString(R.string.quick_undo), 12.5f) { if (!editorView.undo()) Toast.makeText(this, getString(R.string.toast_nothing_to_undo), Toast.LENGTH_SHORT).show() }
-        val btnRedo = makeFlatBtn(getString(R.string.quick_redo), 12.5f) { if (!editorView.redo()) Toast.makeText(this, getString(R.string.toast_nothing_to_redo), Toast.LENGTH_SHORT).show() }
-        btnSelectMode = makeFlatBtn(getString(R.string.quick_select), 12.5f) { editorView.toggleSelectionMode() }
-        val btnCopy = makeFlatBtn(getString(R.string.quick_copy), 12.5f) {
-            if (editorView.copySelection()) Toast.makeText(this, getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
-            else Toast.makeText(this, getString(R.string.toast_select_range_first), Toast.LENGTH_SHORT).show()
-        }
-        val btnPaste = makeFlatBtn(getString(R.string.quick_paste), 12.5f) { editorView.pasteClipboard() }
-        val btnBookmarkQuick = makeFlatBtn(getString(R.string.quick_bookmark), 12.5f) {
-            val added = editorView.toggleBookmarkAt()
-            Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
-        }
-        val btnTabQuick = makeFlatBtn("Tab", 12.5f) { editorView.insertOrReplaceText(EditorSettings.getTabString(), false) }
-        btnScrapMode = makeFlatBtn(getString(R.string.quick_scrap), 12.5f) { toggleScrapMode() }
-        val btnLeft = makeFlatBtn("\u25C0", 12.5f) { editorView.moveCursorBy(0, -1) }
-        val btnRight = makeFlatBtn("\u25B6", 12.5f) { editorView.moveCursorBy(0, 1) }
-        val btnUp = makeFlatBtn("\u25B2", 12.5f) { editorView.moveCursorBy(-1, 0) }
-        val btnDown = makeFlatBtn("\u25BC", 12.5f) { editorView.moveCursorBy(1, 0) }
-        val btnHome = makeFlatBtn("Home", 12.5f) { editorView.moveCursorHomeEnd(false) }
-        val btnEnd = makeFlatBtn("End", 12.5f) { editorView.moveCursorHomeEnd(true) }
-
-        listOf(btnUndo, btnRedo, btnSelectMode, btnCopy, btnPaste, btnBookmarkQuick, btnTabQuick, btnScrapMode, btnLeft, btnRight, btnUp, btnDown, btnHome, btnEnd).forEach {
-            quickBar.addView(it)
-        }
+        rebuildQuickBar(resources.configuration, force = true)
         quickScroll.addView(quickBar)
 
         bottomDivider = makeDivider()
@@ -609,15 +559,183 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        if (::quickBar.isInitialized) {
+            rebuildQuickBar(newConfig, force = true)
+        }
         editorView.post {
             editorView.applyAllSettings()
             applyCompactHeaderIfNeeded()
             updateSidebarLayout()
             updateStatusBarCompactness()
             rebuildTabBar()
-        applyEmptyStateTheme(editorView.currentTheme)
-        fileExplorerSidebar.applyTheme(editorView.currentTheme)
-        updateInteractiveStatusBar()
+            applyEmptyStateTheme(editorView.currentTheme)
+            fileExplorerSidebar.applyTheme(editorView.currentTheme)
+            updateInteractiveStatusBar()
+        }
+    }
+
+    private fun makeFlatBtn(label: String, sizeSp: Float = 13f, bold: Boolean = false, onClick: (View) -> Unit): TextView {
+        return TextView(this).apply {
+            text = label
+            textSize = sizeSp
+            if (bold) typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setPadding(24, 12, 24, 12)
+            isFocusable = true
+            isFocusableInTouchMode = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { setMargins(4, 2, 4, 2) }
+            setOnClickListener { onClick(it) }
+            setOnFocusChangeListener { _, hasFocus ->
+                val active = (this == btnSelectMode && ::editorView.isInitialized && editorView.isSelectionMode) ||
+                    (this == btnScrapMode && isScrapMode)
+                styleFlatButton(this, isActive = active, isFocused = hasFocus)
+            }
+            setOnKeyListener { v, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_SPACE ||
+                     keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                ) {
+                    v.performClick()
+                    true
+                } else false
+            }
+            flatButtons.add(this)
+        }
+    }
+
+    private fun isSamsungDexMode(config: Configuration = resources.configuration): Boolean {
+        return try {
+            val configClass = config.javaClass
+            val enabledField = configClass.getField("semDesktopModeEnabled")
+            val enabledConstField = configClass.getField("SEM_DESKTOP_MODE_ENABLED")
+            enabledField.getInt(config) == enabledConstField.getInt(null)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun currentDisplayId(): Int? {
+        val currentDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            display
+        } else {
+            @Suppress("DEPRECATION")
+            windowManager.defaultDisplay
+        }
+        return currentDisplay?.displayId
+    }
+
+    private fun isDexOrHardwareKeyboardMode(config: Configuration = resources.configuration): Boolean {
+        return isDexOrHardwareKeyboardMode(
+            isSamsungDex = isSamsungDexMode(config),
+            displayId = currentDisplayId(),
+            hardKeyboardHidden = config.hardKeyboardHidden
+        )
+    }
+
+    private fun rebuildQuickBar(config: Configuration = resources.configuration, force: Boolean = false) {
+        val targetMode = if (isDexOrHardwareKeyboardMode(config)) {
+            QuickBarMode.DESKTOP_KEYBOARD
+        } else {
+            QuickBarMode.PHONE_TOUCH
+        }
+        if (!force && currentQuickBarMode == targetMode) return
+        currentQuickBarMode = targetMode
+
+        if (quickBarButtons.isNotEmpty()) {
+            val toRemove = quickBarButtons.toSet()
+            flatButtons.removeAll(toRemove)
+            quickBarButtons.clear()
+        }
+        quickBar.removeAllViews()
+        btnUndo = null
+        btnSelectMode = null
+        btnScrapMode = null
+
+        val isPhoneTouch = (targetMode == QuickBarMode.PHONE_TOUCH)
+        val specs = buildQuickBarSpecs(targetMode)
+        for (spec in specs) {
+            val btn = when (spec.action) {
+                QuickBarAction.SAVE -> makeFlatBtn(getString(R.string.quick_save), 12.5f) { saveCurrentTab() }
+                QuickBarAction.UNDO -> {
+                    val label = if (isPhoneTouch) getString(R.string.quick_phone_undo) else getString(R.string.quick_undo)
+                    makeFlatBtn(label, 12.5f) {
+                        if (!editorView.undo()) Toast.makeText(this, getString(R.string.toast_nothing_to_undo), Toast.LENGTH_SHORT).show()
+                    }.also { btnUndo = it }
+                }
+                QuickBarAction.REDO -> {
+                    val label = if (isPhoneTouch) getString(R.string.quick_phone_redo) else getString(R.string.quick_redo)
+                    makeFlatBtn(label, 12.5f) {
+                        if (!editorView.redo()) Toast.makeText(this, getString(R.string.toast_nothing_to_redo), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                QuickBarAction.INDENT -> makeFlatBtn(getString(R.string.quick_indent), 12.5f) {
+                    editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
+                }
+                QuickBarAction.FIND -> makeFlatBtn(getString(R.string.quick_find), 12.5f) {
+                    showFindReplaceDialog()
+                }
+                QuickBarAction.PREVIEW -> makeFlatBtn(getString(R.string.quick_preview), 12.5f) {
+                    showMarkdownPreviewDialog()
+                }
+                QuickBarAction.PUBLISH -> makeFlatBtn(getString(R.string.quick_publish), 12.5f) {
+                    showPublishDialog()
+                }
+                QuickBarAction.SELECT_MODE -> {
+                    val selActive = ::editorView.isInitialized && editorView.isSelectionMode
+                    val label = if (selActive) getString(R.string.quick_select_on) else getString(R.string.quick_select)
+                    makeFlatBtn(label, 12.5f) { editorView.toggleSelectionMode() }.also { btnSelectMode = it }
+                }
+                QuickBarAction.COPY -> makeFlatBtn(getString(R.string.quick_copy), 12.5f) {
+                    if (editorView.copySelection()) Toast.makeText(this, getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
+                    else Toast.makeText(this, getString(R.string.toast_select_range_first), Toast.LENGTH_SHORT).show()
+                }
+                QuickBarAction.PASTE -> makeFlatBtn(getString(R.string.quick_paste), 12.5f) {
+                    editorView.pasteClipboard()
+                }
+                QuickBarAction.BOOKMARK -> makeFlatBtn(getString(R.string.quick_bookmark), 12.5f) {
+                    val added = editorView.toggleBookmarkAt()
+                    Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
+                }
+                QuickBarAction.SCRAP_MODE -> {
+                    val label = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
+                    makeFlatBtn(label, 12.5f) { toggleScrapMode() }.also { btnScrapMode = it }
+                }
+                QuickBarAction.TAB -> makeFlatBtn("Tab", 12.5f) {
+                    editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
+                }
+                QuickBarAction.ESC -> makeFlatBtn("Esc", 12.5f) {
+                    editorView.clearSelection()
+                    editorView.clearComposing()
+                    editorView.requestFocus()
+                    editorView.invalidate()
+                    btnSelectMode?.let { selectBtn ->
+                        selectBtn.text = getString(R.string.quick_select)
+                        styleFlatButton(selectBtn, isActive = false, isFocused = selectBtn.isFocused)
+                    }
+                }
+                QuickBarAction.HOME -> makeFlatBtn("Home", 12.5f) { editorView.moveCursorHomeEnd(false) }
+                QuickBarAction.END -> makeFlatBtn("End", 12.5f) { editorView.moveCursorHomeEnd(true) }
+                QuickBarAction.ARROW_UP -> makeFlatBtn("\u2191", 12.5f) { editorView.moveCursorBy(-1, 0) }
+                QuickBarAction.ARROW_DOWN -> makeFlatBtn("\u2193", 12.5f) { editorView.moveCursorBy(1, 0) }
+                QuickBarAction.ARROW_LEFT -> makeFlatBtn("\u2190", 12.5f) { editorView.moveCursorBy(0, -1) }
+                QuickBarAction.ARROW_RIGHT -> makeFlatBtn("\u2192", 12.5f) { editorView.moveCursorBy(0, 1) }
+                QuickBarAction.INSERT_SYMBOL -> {
+                    val sym = spec.symbol
+                    makeFlatBtn(sym, 12.5f) { editorView.insertOrReplaceText(sym, false) }
+                }
+            }
+            quickBarButtons.add(btn)
+            quickBar.addView(btn)
+            if (::editorView.isInitialized) {
+                val active = (btn == btnSelectMode && editorView.isSelectionMode) ||
+                    (btn == btnScrapMode && isScrapMode)
+                styleFlatButton(btn, isActive = active, isFocused = btn.isFocused)
+            }
         }
     }
 
@@ -650,8 +768,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleScrapMode() {
         isScrapMode = !isScrapMode
-        btnScrapMode.text = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
-        styleFlatButton(btnScrapMode, isActive = isScrapMode, isFocused = btnScrapMode.isFocused)
+        btnScrapMode?.let { scrapBtn ->
+            scrapBtn.text = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
+            styleFlatButton(scrapBtn, isActive = isScrapMode, isFocused = scrapBtn.isFocused)
+        }
         if (isScrapMode) {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             lastCapturedClipText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()
@@ -665,7 +785,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus || !isScrapMode) return
+        if (!hasFocus) return
+        activeNotionClipboardSync?.invoke()
+        if (!isScrapMode) return
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clipText = cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString() ?: return
         if (clipText.isBlank() || clipText == lastCapturedClipText) return
@@ -728,13 +850,7 @@ class MainActivity : AppCompatActivity() {
             windowManager.defaultDisplay.displayId
         }
         val isExternalDisplay = displayId != android.view.Display.DEFAULT_DISPLAY
-        val isDexMode = try {
-            val config = resources.configuration
-            val field = config.javaClass.getField("semDesktopModeEnabled")
-            field.getInt(config) == 1
-        } catch (_: Exception) {
-            false
-        }
+        val isDexMode = isSamsungDexMode()
         if (!isExternalDisplay && !isDexMode) return
 
         EditorSettings.dexImeTipShown = true
@@ -1273,6 +1389,64 @@ class MainActivity : AppCompatActivity() {
         addCaption(getString(R.string.caption_gh_images_dir))
 
         addHeader("3. Notion (노션 API)")
+        val theme = editorView.currentTheme
+        val density = resources.displayMetrics.density
+        val guideCardBg = if (theme == EditorTheme.CONSOLE_CHROME) theme.bg else theme.chromeBg
+        val guideCardBorder = theme.chromeBorder
+        val guideTitleColor = if (theme == EditorTheme.CONSOLE_CHROME) theme.chromeBorder else theme.accent
+        val guideBodyColor = theme.text
+
+        var isNotionGuideExpanded =
+            EditorSettings.notionToken.trim().isEmpty() || EditorSettings.notionParentPageId.trim().isEmpty()
+
+        val notionGuideCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = (12 * density).toInt()
+            val padV = (10 * density).toInt()
+            setPadding(padH, padV, padH, padV)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (4 * density).toInt()
+                bottomMargin = (10 * density).toInt()
+            }
+            background = GradientDrawable().apply {
+                setColor(guideCardBg)
+                cornerRadius = 10f * density
+                setStroke((1.5f * density).toInt().coerceAtLeast(1), guideCardBorder)
+            }
+        }
+        val notionGuideTitleTv = TextView(this).apply {
+            textSize = 12.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(guideTitleColor)
+            isClickable = true
+            isFocusable = true
+            val titlePadV = (2 * density).toInt()
+            setPadding(0, titlePadV, 0, titlePadV)
+        }
+        val notionGuideBodyTv = TextView(this).apply {
+            text = getString(R.string.notion_guide_card_body)
+            textSize = 11.5f
+            setTextColor(guideBodyColor)
+            setLineSpacing(0f, 1.25f)
+            setPadding(0, (6 * density).toInt(), 0, (2 * density).toInt())
+        }
+        fun updateNotionGuideCard() {
+            val indicator = if (isNotionGuideExpanded) "\u25BE " else "\u25B8 "
+            notionGuideTitleTv.text = indicator + getString(R.string.notion_guide_card_title)
+            notionGuideBodyTv.visibility = if (isNotionGuideExpanded) View.VISIBLE else View.GONE
+        }
+        updateNotionGuideCard()
+        notionGuideTitleTv.setOnClickListener {
+            isNotionGuideExpanded = !isNotionGuideExpanded
+            updateNotionGuideCard()
+        }
+        notionGuideCard.addView(notionGuideTitleTv)
+        notionGuideCard.addView(notionGuideBodyTv)
+        container.addView(notionGuideCard)
+
         val notionToken = EditText(this).apply {
             hint = getString(R.string.hint_notion_token)
             setText(EditorSettings.notionToken)
@@ -1282,13 +1456,118 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.hint_notion_page_id)
             setText(EditorSettings.notionParentPageId)
         }
+        val notionSelectedPageTv = TextView(this).apply {
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#15803D"))
+            setPadding(4, 2, 4, 6)
+            visibility = View.GONE
+        }
+        val notionBtnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, 4, 0, 4)
+        }
+        val btnOpenNotionIntegrations = Button(this).apply {
+            text = getString(R.string.btn_notion_open_integrations)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener {
+                Toast.makeText(
+                    this@MainActivity,
+                    getString(R.string.toast_notion_open_integrations_guide),
+                    Toast.LENGTH_LONG
+                ).show()
+                openExternalUrl("https://www.notion.so/my-integrations")
+            }
+        }
+        val btnSelectNotionPage = Button(this).apply {
+            text = getString(R.string.btn_notion_select_page)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        notionBtnRow.addView(btnOpenNotionIntegrations)
+        notionBtnRow.addView(btnSelectNotionPage)
+
+        btnSelectNotionPage.setOnClickListener {
+            val currentToken = notionToken.text.toString().trim()
+            if (currentToken.isEmpty()) {
+                Toast.makeText(this, getString(R.string.toast_notion_token_required), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val loadingDialog = AlertDialog.Builder(this)
+                .setMessage(getString(R.string.msg_notion_loading_pages))
+                .setCancelable(false)
+                .show()
+            lifecycleScope.launch(Dispatchers.IO) {
+                val res = PublishManager.listNotionPages(currentToken)
+                withContext(Dispatchers.Main) {
+                    if (loadingDialog.isShowing) {
+                        try {
+                            loadingDialog.dismiss()
+                        } catch (_: Exception) {
+                        }
+                    }
+                    if (isFinishing || isDestroyed) return@withContext
+                    if (!res.success) {
+                        val isAuthError = res.httpStatusCode == 401
+                        val errTitle = if (isAuthError) {
+                            getString(R.string.dialog_notion_auth_error_title)
+                        } else {
+                            getString(R.string.dialog_notion_select_parent_title)
+                        }
+                        val errMsg = if (isAuthError) {
+                            getString(R.string.msg_notion_error_401)
+                        } else {
+                            getString(R.string.msg_notion_fetch_pages_failed, res.errorMessage ?: "Unknown error")
+                        }
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle(errTitle)
+                            .setMessage(errMsg)
+                            .setPositiveButton(getString(R.string.btn_ok), null)
+                            .show()
+                        return@withContext
+                    }
+                    val pages = res.data.orEmpty()
+                    if (pages.isEmpty()) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle(getString(R.string.dialog_notion_no_pages_title))
+                            .setMessage(getString(R.string.msg_notion_no_connected_pages))
+                            .setPositiveButton(getString(R.string.btn_ok), null)
+                            .show()
+                        return@withContext
+                    }
+                    val labels = pages.map { page ->
+                        val datePart = page.lastEditedTime.take(10)
+                        if (datePart.isNotEmpty()) "${page.title} ($datePart)" else page.title
+                    }.toTypedArray()
+                    AlertDialog.Builder(this@MainActivity)
+                        .setTitle(getString(R.string.dialog_notion_select_parent_title))
+                        .setItems(labels) { _, idx ->
+                            pages.getOrNull(idx)?.let { chosen ->
+                                val normalizedId = PublishManager.normalizeNotionPageId(chosen.id)
+                                notionPageId.setText(normalizedId)
+                                notionSelectedPageTv.text = getString(R.string.label_notion_selected_page, chosen.title)
+                                notionSelectedPageTv.visibility = View.VISIBLE
+                                Toast.makeText(
+                                    this@MainActivity,
+                                    getString(R.string.toast_notion_page_selected_next),
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        }
+                        .setNegativeButton(getString(R.string.btn_close), null)
+                        .show()
+                }
+            }
+        }
+
         container.addView(notionToken)
+        container.addView(notionBtnRow)
         container.addView(notionPageId)
+        container.addView(notionSelectedPageTv)
         addCaption(getString(R.string.caption_notion_guide))
 
         scroll.addView(container)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("외부 발행 계정 설정")
             .setView(scroll)
             .setPositiveButton("저장") { _, _ ->
@@ -1303,20 +1582,71 @@ class MainActivity : AppCompatActivity() {
                 EditorSettings.ghImagesDir = ghImagesDir.text.toString().trim()
 
                 EditorSettings.notionToken = notionToken.text.toString().trim()
-                EditorSettings.notionParentPageId = notionPageId.text.toString().trim()
+                EditorSettings.notionParentPageId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
 
                 EditorSettings.save(this)
                 Toast.makeText(this, "발행 계정 정보가 저장되었습니다.", Toast.LENGTH_SHORT).show()
                 onSaved?.invoke()
             }
             .setNegativeButton("취소", null)
-            .show()
+            .create()
+
+        var lastHandledNotionClip: String? = null
+        fun tryAutoFillNotionFromClipboard() {
+            val clipText = try {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.primaryClip?.getItemAt(0)?.coerceToText(this)?.toString()?.trim()
+            } catch (_: Exception) {
+                null
+            } ?: return
+            if (clipText.isEmpty() || clipText == lastHandledNotionClip) return
+
+            val isNotionToken = (clipText.startsWith("ntn_") || clipText.startsWith("secret_")) &&
+                !clipText.any { it.isWhitespace() }
+            if (isNotionToken) {
+                if (notionToken.text.toString().trim().isEmpty()) {
+                    notionToken.setText(clipText)
+                    lastHandledNotionClip = clipText
+                    Toast.makeText(this, getString(R.string.toast_notion_token_autofilled), Toast.LENGTH_LONG).show()
+                }
+                return
+            }
+
+            val isNotionUrl = clipText.contains("notion.so/", ignoreCase = true) ||
+                clipText.contains("notion.site/", ignoreCase = true)
+            if (isNotionUrl) {
+                val extractedId = PublishManager.normalizeNotionPageId(clipText)
+                if (PublishManager.isValidNotionHexId(extractedId) && notionPageId.text.toString().trim().isEmpty()) {
+                    notionPageId.setText(extractedId)
+                    lastHandledNotionClip = clipText
+                    Toast.makeText(this, getString(R.string.toast_notion_page_id_autofilled), Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) tryAutoFillNotionFromClipboard()
+        }
+        dialog.setOnShowListener {
+            activeNotionClipboardSync = { tryAutoFillNotionFromClipboard() }
+            dialog.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener(focusListener)
+            scroll.post { tryAutoFillNotionFromClipboard() }
+        }
+        dialog.setOnDismissListener {
+            activeNotionClipboardSync = null
+            val vto = dialog.window?.decorView?.viewTreeObserver
+            if (vto != null && vto.isAlive) {
+                vto.removeOnWindowFocusChangeListener(focusListener)
+            }
+        }
+        dialog.show()
     }
 
     // --- 다중 플랫폼 외부 발행 / 게시 다이얼로그 (Ctrl+P) ---
     private fun showPublishDialog() {
-        val tab = tabs[currentTabIndex]
-        val defaultTitle = MarkdownConverter.extractTitle(tab.lines, tab.title)
+        val tab = tabs.getOrNull(currentTabIndex) ?: return
+        val initialState = resolvePublishDialogInitialState(tab, lastPublishTargetIdx)
+        val defaultTitle = initialState.initialTitle
 
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1326,13 +1656,29 @@ class MainActivity : AppCompatActivity() {
         val targetOptions = PublishTargetType.values().map { it.label }
         val targetSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targetOptions)
-            setSelection(lastPublishTargetIdx.coerceIn(0, targetOptions.lastIndex))
+            setSelection(initialState.initialTargetIndex.coerceIn(0, targetOptions.lastIndex))
         }
 
         val titleInput = EditText(this).apply {
             hint = "게시글 제목"
             setText(defaultTitle)
         }
+
+        val notionModeGroup = RadioGroup(this).apply {
+            orientation = RadioGroup.VERTICAL
+            setPadding(0, 6, 0, 6)
+        }
+        val rbNotionUpdate = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = getString(R.string.publish_notion_mode_update)
+            isChecked = true
+        }
+        val rbNotionCreateNew = RadioButton(this).apply {
+            id = View.generateViewId()
+            text = getString(R.string.publish_notion_mode_new)
+        }
+        notionModeGroup.addView(rbNotionUpdate)
+        notionModeGroup.addView(rbNotionCreateNew)
 
         val statusGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -1390,6 +1736,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(targetSpinner)
         layout.addView(TextView(this).apply { text = "게시글 제목"; textSize = 12f; setTextColor(Color.GRAY); setPadding(0, 10, 0, 0) })
         layout.addView(titleInput)
+        layout.addView(notionModeGroup)
         layout.addView(statusGroup)
         layout.addView(infoTv)
         layout.addView(btnRow)
@@ -1409,6 +1756,8 @@ class MainActivity : AppCompatActivity() {
         fun updateActionButtonsForTarget(pos: Int) {
             val targetType = PublishTargetType.values().getOrNull(pos) ?: PublishTargetType.WORDPRESS
             statusGroup.visibility = if (targetType == PublishTargetType.WORDPRESS) View.VISIBLE else View.GONE
+            val showNotionMode = targetType == PublishTargetType.NOTION && !tab.notionPageId.isNullOrBlank()
+            notionModeGroup.visibility = if (showNotionMode) View.VISIBLE else View.GONE
             when (targetType) {
                 PublishTargetType.WORDPRESS -> {
                     btnAccountCfg.text = getString(R.string.publish_btn_account_wp)
@@ -1451,6 +1800,18 @@ class MainActivity : AppCompatActivity() {
                     btnTestConn.isEnabled = true
                     progressTv.setTextColor(if (res.success) Color.parseColor("#15803D") else Color.parseColor("#B91C1C"))
                     progressTv.text = res.message
+                    if (targetType == PublishTargetType.NOTION &&
+                        !res.success &&
+                        res.message.contains("HTTP 401") &&
+                        !isFinishing &&
+                        !isDestroyed
+                    ) {
+                        AlertDialog.Builder(this@MainActivity)
+                            .setTitle(getString(R.string.dialog_notion_auth_error_title))
+                            .setMessage(getString(R.string.msg_notion_error_401))
+                            .setPositiveButton(getString(R.string.btn_ok), null)
+                            .show()
+                    }
                 }
             }
         }
@@ -1462,6 +1823,10 @@ class MainActivity : AppCompatActivity() {
                 lastPublishTargetIdx = targetSpinner.selectedItemPosition
                 val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
                 val isDraft = rbDraft.isChecked
+                val overwriteNotion = targetType == PublishTargetType.NOTION &&
+                    !tab.notionPageId.isNullOrBlank() &&
+                    rbNotionUpdate.isChecked
+                editorView.saveToActiveTab()
                 val rawMd = tab.lines.joinToString("\n")
 
                 btnRun.isEnabled = false
@@ -1478,7 +1843,9 @@ class MainActivity : AppCompatActivity() {
                             originalFileName = tab.title,
                             isDraft = isDraft,
                             webDavFileUrl = tab.webDavUrl,
-                            remoteGitHubPath = tab.remoteGitHubPath
+                            remoteGitHubPath = tab.remoteGitHubPath,
+                            notionPageId = tab.notionPageId,
+                            overwriteExistingNotionPage = overwriteNotion
                         )
                     ) { msg ->
                         runOnUiThread { progressTv.text = msg }
@@ -1487,6 +1854,32 @@ class MainActivity : AppCompatActivity() {
                     withContext(Dispatchers.Main) {
                         btnRun.isEnabled = true
                         if (outcome.success) {
+                            if (targetType == PublishTargetType.NOTION) {
+                                val currentLang = if (tabs.getOrNull(currentTabIndex) === tab) {
+                                    editorView.getSyntaxLanguage()
+                                } else {
+                                    tab.syntaxLangOverride ?: SyntaxHighlighter.detectLanguage(tab.title, tab.lines.firstOrNull { it.isNotBlank() } ?: "")
+                                }
+                                applyPostNotionPublishMetadata(
+                                    tab = tab,
+                                    publishedPageId = outcome.notionPageId,
+                                    publishedTitle = postTitle,
+                                    currentLang = currentLang
+                                )
+                                if (tab.uri == null && tab.webDavUrl == null && tab.remoteGitHubPath == null) {
+                                    tab.isModified = false
+                                }
+                                if (tabs.getOrNull(currentTabIndex) === tab) {
+                                    editorView.refreshLanguageDetection()
+                                    editorView.invalidate()
+                                }
+                                rebuildTabBar()
+                                updateInteractiveStatusBar()
+                                saveOpenTabsState()
+                                dialog.setTitle("외부 발행 / 게시 (${tab.title})")
+                                rbNotionUpdate.isChecked = true
+                                updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
+                            }
                             progressTv.setTextColor(Color.parseColor("#15803D"))
                             progressTv.text = outcome.message
                             if (!outcome.publishedUrl.isNullOrEmpty()) {
@@ -1668,7 +2061,12 @@ class MainActivity : AppCompatActivity() {
                 if (res.success && markdown != null) {
                     val safeBase = page.title.trim().replace(Regex("""[\\/:*?"<>|]"""), "_").ifEmpty { "notion_page" }
                     val fileName = if (safeBase.endsWith(".md", ignoreCase = true)) safeBase else "$safeBase.md"
-                    openImportedTextInNewTab(fileName, markdown)
+                    openImportedTextInNewTab(
+                        fileName = fileName,
+                        content = markdown,
+                        notionPageId = PublishManager.normalizeNotionPageId(page.id),
+                        notionTitle = page.title.trim()
+                    )
                 } else {
                     Toast.makeText(
                         this@MainActivity,
@@ -1680,7 +2078,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun openImportedTextInNewTab(fileName: String, content: String, remoteGitHubPath: String? = null) {
+    private fun openImportedTextInNewTab(
+        fileName: String,
+        content: String,
+        remoteGitHubPath: String? = null,
+        notionPageId: String? = null,
+        notionTitle: String? = null
+    ) {
         val normalized = content.replace("\r\n", "\n").replace("\r", "\n")
         val lines = ArrayList(normalized.split('\n'))
         if (lines.isEmpty()) lines.add("")
@@ -1688,12 +2092,15 @@ class MainActivity : AppCompatActivity() {
             TabSession(
                 title = fileName,
                 remoteGitHubPath = remoteGitHubPath,
+                notionPageId = notionPageId?.takeIf { it.isNotBlank() },
+                notionTitle = notionTitle?.takeIf { it.isNotBlank() },
                 encoding = Charsets.UTF_8,
                 lines = lines,
                 isModified = false
             )
         )
         switchToTab(tabs.size - 1)
+        saveOpenTabsState()
         Toast.makeText(this, getString(R.string.toast_import_success, fileName), Toast.LENGTH_SHORT).show()
     }
 
@@ -2073,7 +2480,12 @@ class MainActivity : AppCompatActivity() {
 
         val arr = JSONArray()
         for ((idx, tab) in tabs.withIndex()) {
-            val isSingleEmptyDefault = (tabs.size == 1 && tab.uri == null && tab.webDavUrl == null && !tab.isModified &&
+            val isSingleEmptyDefault = (tabs.size == 1 &&
+                tab.uri == null &&
+                tab.webDavUrl == null &&
+                tab.remoteGitHubPath == null &&
+                tab.notionPageId == null &&
+                !tab.isModified &&
                 tab.lines.size == 1 && tab.lines[0].isEmpty())
             if (isSingleEmptyDefault) continue
 
@@ -2087,6 +2499,10 @@ class MainActivity : AppCompatActivity() {
                 put("isModified", tab.isModified)
                 if (tab.uri != null) put("uri", tab.uri.toString())
                 if (tab.webDavUrl != null) put("webDavUrl", tab.webDavUrl)
+                if (tab.remoteGitHubPath != null) put("remoteGitHubPath", tab.remoteGitHubPath)
+                if (tab.notionPageId != null) put("notionPageId", tab.notionPageId)
+                if (tab.notionTitle != null) put("notionTitle", tab.notionTitle)
+                if (tab.syntaxLangOverride != null) put("syntaxLangOverride", tab.syntaxLangOverride?.name)
             }
 
             val needsDraftSnapshot = (tab.uri == null) || tab.isModified
@@ -2128,6 +2544,11 @@ class MainActivity : AppCompatActivity() {
                 val title = obj.getString("title")
                 val uriStr = obj.optString("uri", "")
                 val davUrl = obj.optString("webDavUrl", "")
+                val remoteGitHubPath = obj.optString("remoteGitHubPath", "")
+                val notionPageId = obj.optString("notionPageId", "")
+                val notionTitle = obj.optString("notionTitle", "")
+                val savedLangName = obj.optString("syntaxLangOverride", "")
+                val savedLangOverride = SyntaxHighlighter.Lang.values().firstOrNull { it.name == savedLangName }
                 val draftName = obj.optString("draftFile", "")
                 val wasModified = obj.optBoolean("isModified", false)
                 val encName = obj.optString("encoding", EditorSettings.defaultEncoding)
@@ -2140,8 +2561,12 @@ class MainActivity : AppCompatActivity() {
                         title = title,
                         uri = uri,
                         webDavUrl = davUrl.ifEmpty { null },
+                        remoteGitHubPath = remoteGitHubPath.ifEmpty { null },
+                        notionPageId = notionPageId.ifEmpty { null },
+                        notionTitle = notionTitle.ifEmpty { null },
                         encoding = charset,
-                        hasBom = hasBom
+                        hasBom = hasBom,
+                        syntaxLangOverride = savedLangOverride
                     )
                     var loaded = false
 
@@ -2308,7 +2733,7 @@ class MainActivity : AppCompatActivity() {
                 12 -> showRemoteImportSourceDialog()
                 4 -> showRecentFilesDialog()
                 11 -> reloadCurrentTabFromDisk()
-                5 -> quickSaveCurrentTab()
+                5 -> saveCurrentTab()
                 6 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt")
                 7 -> showWebDavBrowserDialog(isSaveMode = true)
                 8 -> showPublishDialog()
@@ -2560,7 +2985,7 @@ class MainActivity : AppCompatActivity() {
                 .setMessage("'${tab.title}' 파일에 수정된 내용이 있습니다. 닫기 전에 저장할까요?")
                 .setPositiveButton("저장 후 닫기") { _, _ ->
                     switchToTab(index)
-                    quickSaveCurrentTab()
+                    saveCurrentTab()
                 }
                 .setNeutralButton("저장 안 함") { _, _ -> forceCloseTab(index) }
                 .setNegativeButton("취소", null)
@@ -3074,16 +3499,106 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun quickSaveCurrentTab() {
+    private fun saveCurrentTab() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
-        val davUrl = tab.webDavUrl
-        if (!davUrl.isNullOrEmpty()) {
-            uploadCurrentTabToWebDav(davUrl, tab.title)
-            return
+        editorView.saveToActiveTab()
+        when (resolveTabSaveRoute(tab)) {
+            TabSaveRoute.LOCAL_SAF -> tab.uri?.let { saveCurrentTabToUri(it) }
+            TabSaveRoute.WEBDAV -> tab.webDavUrl?.let { uploadCurrentTabToWebDav(it, tab.title) }
+            TabSaveRoute.GITHUB -> tab.remoteGitHubPath?.let { saveCurrentTabToGitHub(tab, it) }
+            TabSaveRoute.NOTION -> tab.notionPageId?.let { saveCurrentTabToNotion(tab, it) }
+            TabSaveRoute.SAVE_AS_SAF -> launchSaveAsPicker(tab.title)
         }
-        val targetUri = tab.uri
-        if (targetUri != null) saveCurrentTabToUri(targetUri)
-        else launchSaveAsPicker(tab.title)
+    }
+
+    private fun saveCurrentTabToGitHub(tab: TabSession, remotePath: String) {
+        statusText.text = getString(R.string.status_saving_github)
+        val rawMd = tab.lines.joinToString("\n")
+        val commitTitle = MarkdownConverter.extractTitle(tab.lines, tab.title)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val outcome = PublishManager.publish(
+                this@MainActivity,
+                PublishRequest(
+                    target = PublishTargetType.GITHUB,
+                    title = commitTitle,
+                    rawMarkdown = rawMd,
+                    originalFileName = tab.title,
+                    isDraft = false,
+                    webDavFileUrl = tab.webDavUrl,
+                    remoteGitHubPath = remotePath
+                )
+            ) {}
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                if (outcome.success) {
+                    tab.isModified = false
+                    saveOpenTabsState()
+                    rebuildTabBar()
+                    updateInteractiveStatusBar()
+                    statusText.text = getString(R.string.status_saved_github)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_github_save_success, remotePath),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    statusText.text = getString(R.string.status_save_failed_short)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_save_failed, outcome.message),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun saveCurrentTabToNotion(tab: TabSession, pageId: String) {
+        statusText.text = getString(R.string.status_saving_notion)
+        val rawMd = tab.lines.joinToString("\n")
+        val notionTitle = tab.notionTitle?.trim()?.takeIf { it.isNotEmpty() }
+            ?: MarkdownConverter.extractTitle(tab.lines, tab.title)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val outcome = PublishManager.publish(
+                this@MainActivity,
+                PublishRequest(
+                    target = PublishTargetType.NOTION,
+                    title = notionTitle,
+                    rawMarkdown = rawMd,
+                    originalFileName = tab.title,
+                    isDraft = false,
+                    webDavFileUrl = tab.webDavUrl,
+                    notionPageId = pageId,
+                    overwriteExistingNotionPage = true
+                )
+            ) {}
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                if (outcome.success) {
+                    if (!outcome.notionPageId.isNullOrBlank()) {
+                        tab.notionPageId = PublishManager.normalizeNotionPageId(outcome.notionPageId)
+                    }
+                    tab.notionTitle = notionTitle
+                    tab.isModified = false
+                    saveOpenTabsState()
+                    rebuildTabBar()
+                    updateInteractiveStatusBar()
+                    statusText.text = getString(R.string.status_saved_notion)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_notion_save_success, notionTitle),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else {
+                    statusText.text = getString(R.string.status_save_failed_short)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_save_failed, outcome.message),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
     }
 
     private fun saveCurrentTabToUri(uri: Uri) {
@@ -3406,7 +3921,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     KeyEvent.KEYCODE_S -> {
                         if (event.isShiftPressed) launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt")
-                        else quickSaveCurrentTab()
+                        else saveCurrentTab()
                         return true
                     }
                     KeyEvent.KEYCODE_U -> {
@@ -3553,6 +4068,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun styleFlatButton(btn: TextView, isActive: Boolean = false, isFocused: Boolean = false) {
+        if (!::editorView.isInitialized) return
         val theme = editorView.currentTheme
         btn.background = GradientDrawable().apply {
             cornerRadius = 14f
@@ -3575,7 +4091,7 @@ class MainActivity : AppCompatActivity() {
             when {
                 isActive -> theme.bg
                 isFocused -> theme.text
-                btn == encodingText -> theme.accent
+                ::encodingText.isInitialized && btn == encodingText -> theme.accent
                 else -> theme.text
             }
         )
@@ -3984,7 +4500,7 @@ class MainActivity : AppCompatActivity() {
             CommandItem("open_saf", getString(R.string.cmd_open_file), "open file saf 열기 파일", "Ctrl+O") { launchPicker(openFileLauncher, arrayOf("*/*")) },
             CommandItem("reload_disk", getString(R.string.cmd_reload_disk), "reload revert disk 다시 불러오기 원본", "Ctrl+R / F5") { reloadCurrentTabFromDisk() },
             CommandItem("open_folder", getString(R.string.cmd_toggle_sidebar), "sidebar explorer folder 사이드바 탐색기 폴더", "Ctrl+\\") { toggleSidebar() },
-            CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { quickSaveCurrentTab() },
+            CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { saveCurrentTab() },
             CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt") },
             CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+Shift+R") { showRecentFilesDialog() },
             CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "Ctrl+Shift+O") { showWebDavBrowserDialog(isSaveMode = false) },
@@ -4326,6 +4842,206 @@ class MainActivity : AppCompatActivity() {
             tab.title = trimmed
             tab.syntaxLangOverride = null
             return true
+        }
+
+        enum class TabSaveRoute {
+            LOCAL_SAF,
+            WEBDAV,
+            GITHUB,
+            NOTION,
+            SAVE_AS_SAF
+        }
+
+        fun resolveTabSaveRoute(
+            hasLocalUri: Boolean,
+            webDavUrl: String?,
+            remoteGitHubPath: String?,
+            notionPageId: String?
+        ): TabSaveRoute = when {
+            hasLocalUri -> TabSaveRoute.LOCAL_SAF
+            !webDavUrl.isNullOrBlank() -> TabSaveRoute.WEBDAV
+            !remoteGitHubPath.isNullOrBlank() -> TabSaveRoute.GITHUB
+            !notionPageId.isNullOrBlank() -> TabSaveRoute.NOTION
+            else -> TabSaveRoute.SAVE_AS_SAF
+        }
+
+        fun resolveTabSaveRoute(tab: TabSession): TabSaveRoute =
+            resolveTabSaveRoute(tab.uri != null, tab.webDavUrl, tab.remoteGitHubPath, tab.notionPageId)
+
+        data class PublishDialogInitialState(
+            val initialTitle: String,
+            val initialTargetIndex: Int,
+            val showNotionModeSelector: Boolean
+        )
+
+        fun resolvePublishDialogInitialState(tab: TabSession, lastTargetIndex: Int): PublishDialogInitialState {
+            val hasNotionPage = !tab.notionPageId.isNullOrBlank()
+            val initialTitle = if (hasNotionPage && !tab.notionTitle.isNullOrBlank()) {
+                tab.notionTitle!!.trim()
+            } else {
+                MarkdownConverter.extractTitle(tab.lines, tab.title)
+            }
+            val targetIdx = if (tab.uri == null && hasNotionPage) {
+                PublishTargetType.NOTION.ordinal
+            } else {
+                lastTargetIndex.coerceIn(0, PublishTargetType.values().lastIndex)
+            }
+            val selectedTarget = PublishTargetType.values().getOrNull(targetIdx) ?: PublishTargetType.WORDPRESS
+            return PublishDialogInitialState(
+                initialTitle = initialTitle,
+                initialTargetIndex = targetIdx,
+                showNotionModeSelector = selectedTarget == PublishTargetType.NOTION && hasNotionPage
+            )
+        }
+
+        fun isDefaultOrExtensionlessTabTitle(title: String): Boolean {
+            val trimmed = title.trim()
+            if (trimmed.isEmpty()) return true
+            val dotIdx = trimmed.lastIndexOf('.')
+            if (dotIdx <= 0 || dotIdx == trimmed.lastIndex) return true
+            val base = trimmed.substring(0, dotIdx).trim().lowercase(Locale.ROOT)
+            val untitledPrefixes = listOf(
+                "제목없음",
+                "제목 없음",
+                "untitled",
+                "sin_título",
+                "sin título",
+                "sem_título",
+                "sem título",
+                "未命名",
+                "無題"
+            )
+            return untitledPrefixes.any { prefix ->
+                base == prefix ||
+                    base.startsWith("${prefix}_") ||
+                    base.startsWith("${prefix}-") ||
+                    base.startsWith("$prefix ") ||
+                    (base.startsWith(prefix) && base.substring(prefix.length).all { it.isDigit() })
+            }
+        }
+
+        fun applyPostNotionPublishMetadata(
+            tab: TabSession,
+            publishedPageId: String?,
+            publishedTitle: String,
+            currentLang: SyntaxHighlighter.Lang
+        ): Boolean {
+            var changed = false
+            val normalizedId = publishedPageId?.let { PublishManager.normalizeNotionPageId(it) }.orEmpty()
+            if (normalizedId.isNotEmpty() && tab.notionPageId != normalizedId) {
+                tab.notionPageId = normalizedId
+                changed = true
+            }
+            val cleanTitle = publishedTitle.trim()
+            if (cleanTitle.isNotEmpty() && tab.notionTitle != cleanTitle) {
+                tab.notionTitle = cleanTitle
+                changed = true
+            }
+            if (tab.uri == null && cleanTitle.isNotEmpty() && isDefaultOrExtensionlessTabTitle(tab.title)) {
+                val safeBase = cleanTitle.replace(Regex("""[\\/:*?"<>|]"""), "_").trim()
+                if (safeBase.isNotEmpty()) {
+                    val newTabTitle = if (safeBase.endsWith(".md", ignoreCase = true)) safeBase else "$safeBase.md"
+                    if (tab.title != newTabTitle) {
+                        tab.title = newTabTitle
+                        changed = true
+                    }
+                }
+            }
+            if (currentLang != SyntaxHighlighter.Lang.MARKDOWN) {
+                tab.syntaxLangOverride = SyntaxHighlighter.Lang.MARKDOWN
+                changed = true
+            }
+            return changed
+        }
+
+        enum class QuickBarMode {
+            PHONE_TOUCH,
+            DESKTOP_KEYBOARD
+        }
+
+        enum class QuickBarAction {
+            SAVE,
+            UNDO,
+            REDO,
+            INDENT,
+            FIND,
+            PREVIEW,
+            PUBLISH,
+            SELECT_MODE,
+            COPY,
+            PASTE,
+            BOOKMARK,
+            SCRAP_MODE,
+            TAB,
+            ESC,
+            HOME,
+            END,
+            ARROW_UP,
+            ARROW_DOWN,
+            ARROW_LEFT,
+            ARROW_RIGHT,
+            INSERT_SYMBOL
+        }
+
+        data class QuickBarItemSpec(
+            val action: QuickBarAction,
+            val symbol: String = ""
+        )
+
+        val QUICK_BAR_SYMBOLS: List<String> = listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*")
+
+        fun isDexOrHardwareKeyboardMode(
+            isSamsungDex: Boolean,
+            displayId: Int?,
+            hardKeyboardHidden: Int
+        ): Boolean {
+            val isExternalDisplay = displayId != null && displayId != Display.DEFAULT_DISPLAY
+            val hasHardKeyboard = hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
+            return isSamsungDex || isExternalDisplay || hasHardKeyboard
+        }
+
+        fun resolveQuickBarMode(
+            isSamsungDex: Boolean,
+            displayId: Int?,
+            hardKeyboardHidden: Int
+        ): QuickBarMode {
+            return if (isDexOrHardwareKeyboardMode(isSamsungDex, displayId, hardKeyboardHidden)) {
+                QuickBarMode.DESKTOP_KEYBOARD
+            } else {
+                QuickBarMode.PHONE_TOUCH
+            }
+        }
+
+        fun buildQuickBarSpecs(mode: QuickBarMode): List<QuickBarItemSpec> {
+            val symbolSpecs = QUICK_BAR_SYMBOLS.map { QuickBarItemSpec(QuickBarAction.INSERT_SYMBOL, it) }
+            return when (mode) {
+                QuickBarMode.PHONE_TOUCH -> listOf(
+                    QuickBarItemSpec(QuickBarAction.SAVE),
+                    QuickBarItemSpec(QuickBarAction.UNDO),
+                    QuickBarItemSpec(QuickBarAction.REDO),
+                    QuickBarItemSpec(QuickBarAction.INDENT),
+                    QuickBarItemSpec(QuickBarAction.FIND),
+                    QuickBarItemSpec(QuickBarAction.PREVIEW),
+                    QuickBarItemSpec(QuickBarAction.PUBLISH)
+                ) + symbolSpecs
+                QuickBarMode.DESKTOP_KEYBOARD -> listOf(
+                    QuickBarItemSpec(QuickBarAction.UNDO),
+                    QuickBarItemSpec(QuickBarAction.REDO),
+                    QuickBarItemSpec(QuickBarAction.SELECT_MODE),
+                    QuickBarItemSpec(QuickBarAction.COPY),
+                    QuickBarItemSpec(QuickBarAction.PASTE),
+                    QuickBarItemSpec(QuickBarAction.BOOKMARK),
+                    QuickBarItemSpec(QuickBarAction.SCRAP_MODE),
+                    QuickBarItemSpec(QuickBarAction.TAB),
+                    QuickBarItemSpec(QuickBarAction.ESC),
+                    QuickBarItemSpec(QuickBarAction.HOME),
+                    QuickBarItemSpec(QuickBarAction.END),
+                    QuickBarItemSpec(QuickBarAction.ARROW_UP),
+                    QuickBarItemSpec(QuickBarAction.ARROW_DOWN),
+                    QuickBarItemSpec(QuickBarAction.ARROW_LEFT),
+                    QuickBarItemSpec(QuickBarAction.ARROW_RIGHT)
+                ) + symbolSpecs
+            }
         }
     }
 }

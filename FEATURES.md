@@ -1,6 +1,6 @@
 # UnlimitedEditor (TextEdit) — Implemented Features & Shortcuts Baseline
 
-이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.7.1` (`T.E.-v1.7.1-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
+이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.8.0` (`T.E.-v1.8.0-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
 
 ---
 
@@ -24,7 +24,7 @@
 ## 2. UI 메뉴 및 툴바 구성
 
 - **상단 메뉴바 (`menuBar`)**: 파일, 편집, 검색, 보기, 도구, 설정 등
-- **빠른 실행 바 (`quickBar`)**: 실행 취소(Undo), 다시 실행(Redo), 선택 모드, 찾기/치환, 저장 등
+- **빠른 실행 바 (`quickBar`)**: 폰 터치 모드(저장, 실행취소, 다시실행, 들여쓰기, 찾기, 미리보기, 발행 및 기호 키)와 DeX/외부 디스플레이/하드웨어 키보드 모드(실행취소, 다시실행, 선택, 복사, 붙여넣기, 북마크, 스크랩, `Tab`/`Esc`/`Home`/`End`/방향키 및 기호 키) 자동 분기 및 `onConfigurationChanged` 즉시 갱신
 - **탭 바**: 멀티탭 전환, 닫기, 새 탭, 비저장 탭 세션 자동 유지/복원
 - **사이드바**: 로컬 파일 탐색기 (`FileExplorerSidebar`)
 - **하단 상태바**: 현재 줄/열, 문자 인코딩(`encodingText`), 줄바꿈(LF/CRLF), 글자 수/줄 수 통계
@@ -128,7 +128,13 @@
 
 ---
 
-## 5. v1.7.1 변경 내역
+## 5. v1.8.0 변경 내역
+
+- 폰 터치 모드와 Samsung DeX / 외부 디스플레이 / 하드웨어 키보드 모드 간 하단 `quickBar` 자동 분리(`semDesktopModeEnabled`, `displayId != DEFAULT_DISPLAY`, `HARDKEYBOARDHIDDEN_NO`) 및 `onConfigurationChanged` 즉시 재빌드
+- 통합 저장 라우팅(`Ctrl+S` / 저장 버튼): 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`) 지원
+- Notion 연결 및 발행 UX 개선: 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화
+
+## 6. v1.7.1 변경 내역
 
 - Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정
 - '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)

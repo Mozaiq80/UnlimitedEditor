@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.7.1
+# TextEdit (T.E. / UnlimitedEditor) v1.8.0
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.7.1)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.0)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.8.0** | • **폰 터치 / 삼성 DeX 하단 빠른 실행 바(`quickBar`) 모드 자동 분리:** Samsung DeX(`semDesktopModeEnabled`), 외부 디스플레이(`displayId != DEFAULT_DISPLAY`), 실제 하드웨어 키보드(`HARDKEYBOARDHIDDEN_NO`) 기준으로 정밀 판별(`scrcpy` 미러링 포함 일반 폰 화면 오판별 해결) 및 `onConfigurationChanged` 즉시 갱신<br>• **폰 터치 전용 퀵바 구성:** 방향키를 제외하고 `[💾 저장]`, `[↩ 실행취소]`, `[↪ 다시실행]`, `[⇥ 들여쓰기]`, `[🔍 찾기]`, `[👀 미리보기]`, `[🚀 발행]` 및 마크다운/코드 기호(`#`, `-`, `` ` ``, `[`, `]`, `(`, `)`, `{`, `}`, `*`) 배치<br>• **통합 저장 라우팅 (`Ctrl+S` / 저장 버튼):** 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`)에 따라 원격 문서까지 일관되게 즉시 저장/업데이트<br>• **Notion 연결·발행 UX 개선:** 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화 |
 | **v1.7.1** | • Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정<br>• '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)<br>• `F6` / `F10` UI 영역 포커스 순환 및 시각적 포커스 하이라이트 구현 (`Esc` 포커스 안내 제거)<br>• `Ctrl + Shift + K` 코드 블록 감싸기 후 `Ctrl + Z` 실행 취소 시 원본 텍스트 및 선택 영역 복원 수정<br>• Diff 뷰어(`Ctrl + D`) `F8` / `Esc` 닫기 단축키 지원<br>• `Y2K` 테마 안내 문구 추가 (7개 언어 `strings.xml`, HTML 사용 설명서, `FEATURES.md`) |
 | **v1.7.0** | • **원격 문서 불러오기(Import/Pull):** 기존 외부 발행(`Ctrl+P`)에 등록된 GitHub 저장소 및 Notion 페이지 목록을 조회해 새 탭으로 내려받는 기능 추가 (`파일 → GitHub / Notion에서 불러오기...`)<br>• **원격 GitHub 파일 경로 추적 및 덮어쓰기 방지:** 새 글 발행 시 동일 파일명 충돌 방지(`-HHmmss` 접미사) 및 원격에서 불러온 GitHub 문서 수정 발행 시 원본 경로 업데이트 지원, 플랫폼별 발행 상태 라디오 버튼 분기 정비<br>• **오토페어(Auto-Pair) 설정 연동 및 복구:** 설정(`Ctrl+,`)의 오토페어 토글과 `LargeTextEditorView` 연동, 마크다운 및 코드 언어 괄호·따옴표 자동 닫힘 복구, 한글 IME 조합 보호<br>• **에디터·탐색·단축키 완성도 개선:** 열린 탭이 0개일 때 하단 언어(`PLAIN`) 버튼 선택 시 해당 확장자 새 탭 즉시 생성, 최소 글꼴 크기 하한 완화(`14px`), 사이드바 북마크 단축키(`F2`/`Ctrl+F2`) 동기화, `F1` 단축키 안내에 `Ctrl+B` 추가, 줄 필터링 및 줄 정리 도구 점검 |
 | **v1.6.4** | • 확장자별 `Ctrl+Shift+P` 미리보기 분기 개선 (`.md` 마크다운 렌더링 / `.txt` 일반 텍스트 원문 / `.json` 및 코드 파일 고정폭 코드 블록)<br>• 내장 사용 가이드(`시작하기.txt` 및 HTML 사용 설명서 뷰) 개편과 도구 메뉴 · `Ctrl+K` 명령 팔레트 · `F1` 도움말 재오픈 지원<br>• Y2K 테마 구문 강조 및 사용 가이드 텍스트 가시성(전경/배경 대비) 개선<br>• 앱 정보 다이얼로그 내 데이터 무수집 투명형 GitHub Issues 버그 제보/기능 제안 연결 및 선택형 앱 버전 복사 기능 추가 |
@@ -94,5 +95,5 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.7.1-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.7.1-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.0-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.0-release.apk`

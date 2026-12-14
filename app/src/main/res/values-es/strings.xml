@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 Buscar</string>
     <string name="quick_preview">👀 Vista previa</string>
     <string name="quick_publish">🚀 Publicar</string>
+    <string name="hint_secret_saved">•••••••• (Guardado)</string>
+    <string name="publish_notion_parent_label">Página principal de destino</string>
+    <string name="publish_notion_parent_default">Página principal guardada (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">Página principal no configurada (configurar en Cuentas)</string>
+    <string name="btn_notion_create_default_folders">Crear carpetas predeterminadas (Notas rápidas / Tareas / Lista de compras / Lista de deseos)</string>
+    <string name="notion_default_folder_notes">Notas rápidas</string>
+    <string name="notion_default_folder_todo">Tareas</string>
+    <string name="notion_default_folder_shopping">Lista de compras</string>
+    <string name="notion_default_folder_wishlist">Lista de deseos</string>
+    <string name="toast_notion_parent_required">Primero selecciona o ingresa el ID de la página principal de Notion.</string>
+    <string name="msg_notion_creating_folders">Creando carpetas predeterminadas en Notion…</string>
+    <string name="toast_notion_folders_created">Se crearon %1$d carpeta(s) predeterminada(s) (%2$d ya existían).</string>
+    <string name="toast_notion_folders_already_exist">Todas las carpetas predeterminadas ya existen.</string>
+    <string name="msg_notion_create_folders_failed">No se pudieron crear las carpetas predeterminadas.\n%1$s</string>
 </resources>

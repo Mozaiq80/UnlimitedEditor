@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 查找</string>
     <string name="quick_preview">👀 预览</string>
     <string name="quick_publish">🚀 发布</string>
+    <string name="hint_secret_saved">•••••••• (已保存)</string>
+    <string name="publish_notion_parent_label">选择上级页面</string>
+    <string name="publish_notion_parent_default">已保存的上级页面 (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">未设置上级页面（请在账户设置中指定）</string>
+    <string name="btn_notion_create_default_folders">创建默认文件夹（简单笔记 / 待办事项 / 购物清单 / 心愿单）</string>
+    <string name="notion_default_folder_notes">简单笔记</string>
+    <string name="notion_default_folder_todo">待办事项</string>
+    <string name="notion_default_folder_shopping">购物清单</string>
+    <string name="notion_default_folder_wishlist">心愿单</string>
+    <string name="toast_notion_parent_required">请先选择或输入 Notion 上级页面 ID。</string>
+    <string name="msg_notion_creating_folders">正在创建 Notion 默认文件夹…</string>
+    <string name="toast_notion_folders_created">已创建 %1$d 个默认文件夹（跳过 %2$d 个已存在）。</string>
+    <string name="toast_notion_folders_already_exist">所有默认文件夹均已存在。</string>
+    <string name="msg_notion_create_folders_failed">创建默认文件夹失败。\n%1$s</string>
 </resources>

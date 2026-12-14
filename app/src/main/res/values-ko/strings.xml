@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 찾기</string>
     <string name="quick_preview">👀 미리보기</string>
     <string name="quick_publish">🚀 발행</string>
+    <string name="hint_secret_saved">•••••••• (저장됨)</string>
+    <string name="publish_notion_parent_label">상위 페이지 선택</string>
+    <string name="publish_notion_parent_default">저장된 상위 페이지 (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">상위 페이지 미설정 (계정 설정에서 지정)</string>
+    <string name="btn_notion_create_default_folders">기본 폴더 생성 (단순 메모 / 할 일 / 쇼핑 리스트 / 위시리스트)</string>
+    <string name="notion_default_folder_notes">단순 메모</string>
+    <string name="notion_default_folder_todo">할 일</string>
+    <string name="notion_default_folder_shopping">쇼핑 리스트</string>
+    <string name="notion_default_folder_wishlist">위시리스트</string>
+    <string name="toast_notion_parent_required">먼저 Notion 상위 페이지(Page ID)를 선택하거나 입력하세요.</string>
+    <string name="msg_notion_creating_folders">Notion 기본 폴더를 생성하는 중…</string>
+    <string name="toast_notion_folders_created">기본 폴더 %1$d개 생성 완료 (기존 %2$d개 건너뜀).</string>
+    <string name="toast_notion_folders_already_exist">기본 폴더가 이미 모두 존재합니다.</string>
+    <string name="msg_notion_create_folders_failed">기본 폴더 생성에 실패했습니다.\n%1$s</string>
 </resources>

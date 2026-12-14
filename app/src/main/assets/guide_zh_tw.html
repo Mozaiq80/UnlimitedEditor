@@ -58,8 +58,8 @@
 <ol>
   <li>開啟 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），點擊右側藍色 <code>+ New connection</code> → 選擇 <code>API token</code> → 點擊 <code>Create connection</code>，確認 <strong>Read/Update/Insert</strong> 權限後複製 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
   <li>離開 <code>Developer tools</code> 進入一般 Notion 頁面，在右上角 <code>••• &gt; Connections</code> 中新增剛建立的連線。（提示：在三星瀏覽器中需切換為<strong>「行動版」</strong>畫面才能看到清單；Chrome 在行動與桌面模式下皆可使用。）</li>
-  <li>返回 TextEdit 的發佈設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>），系統會自動從剪貼簿填入權杖，再點擊<strong>[選擇已連結的頁面]</strong>指定上層頁面（亦可貼上 Notion 頁面 URL 自動擷取 Page ID）。</li>
-  <li>點擊<strong>[測試 Notion 連線]</strong>完成最終確認。</li>
+  <li>返回 TextEdit 的發佈設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>），尚未儲存權杖時會自動從剪貼簿填入，再點擊<strong>[選擇已連結的頁面]</strong>指定根上層頁面（亦可點擊<strong>[建立預設資料夾]</strong>一次建立常用子資料夾）。</li>
+  <li>點擊<strong>[測試 Notion 連線]</strong>確認後，實際發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時可在<strong>[選擇上層頁面]</strong>下拉選單直接挑選根頁面或子資料夾發佈。</li>
 </ol>
 
 <hr>
@@ -78,6 +78,10 @@
   A. 預覽會依副檔名自動適配：<code>.md</code> 渲染完整 Markdown 排版，<code>.json</code> 與 <code>.txt</code> 則以清晰的程式碼/純文字格式顯示。</li>
   <li><strong>Q. 我的文字內容會傳送到外部伺服器嗎？</strong><br>
   A. 不會。TextEdit 是無自建伺服器、無統計 SDK 的 100% 本地優先應用，僅在您主動使用 WebDAV 或發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時連線。</li>
+  <li><strong>Q. 如何在手機、平板等多台裝置上共用 GitHub / Notion / WordPress 帳戶？</strong><br>
+  A. 基於安全考量，已儲存的權杖與密碼皆以 Android KeyStore 加密儲存，無法於應用程式內再次檢視或複製。新增裝置時，請在各服務（GitHub Tokens / Notion Connections / WordPress 個人資料應用程式密碼）為該裝置個別簽發新的權杖或密碼並輸入。外部發佈為手動匯入／發佈機制，而非背景自動同步。</li>
+  <li><strong>Q. 直接安裝 GitHub APK 時為何會顯示 Google Play Protect「不安全應用程式」警示？</strong><br>
+  A. 未經 Google Play 商店直接側載 APK 時，Play Protect 可能會對尚未於商店註冊的開發者簽章顯示提示。TextEdit 為 100% 開源、無廣告、無追蹤器的本機應用程式，僅使用標準 TLS 與 KeyStore 加密，可放心點擊<strong>詳細資訊 → 仍要安裝</strong>。</li>
 </ol>
 </body>
 </html>

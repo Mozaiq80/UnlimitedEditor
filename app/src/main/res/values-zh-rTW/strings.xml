@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 尋找</string>
     <string name="quick_preview">👀 預覽</string>
     <string name="quick_publish">🚀 發佈</string>
+    <string name="hint_secret_saved">•••••••• (已儲存)</string>
+    <string name="publish_notion_parent_label">選擇上層頁面</string>
+    <string name="publish_notion_parent_default">已儲存的上層頁面 (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">未設定上層頁面（請在帳戶設定中指定）</string>
+    <string name="btn_notion_create_default_folders">建立預設資料夾（簡單筆記 / 待辦事項 / 購物清單 / 願望清單）</string>
+    <string name="notion_default_folder_notes">簡單筆記</string>
+    <string name="notion_default_folder_todo">待辦事項</string>
+    <string name="notion_default_folder_shopping">購物清單</string>
+    <string name="notion_default_folder_wishlist">願望清單</string>
+    <string name="toast_notion_parent_required">請先選擇或輸入 Notion 上層頁面 ID。</string>
+    <string name="msg_notion_creating_folders">正在建立 Notion 預設資料夾…</string>
+    <string name="toast_notion_folders_created">已建立 %1$d 個預設資料夾（略過 %2$d 個已存在）。</string>
+    <string name="toast_notion_folders_already_exist">所有預設資料夾均已存在。</string>
+    <string name="msg_notion_create_folders_failed">建立預設資料夾失敗。\n%1$s</string>
 </resources>

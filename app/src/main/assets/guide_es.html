@@ -58,8 +58,8 @@
 <ol>
   <li>Abre <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), pulsa <code>+ New connection</code> → elige <code>API token</code> → <code>Create connection</code>, verifica los permisos <strong>Read/Update/Insert</strong> y copia el <strong>Internal Integration Secret</strong> (<code>ntn_...</code> o <code>secret_...</code>).</li>
   <li>Sal de <code>Developer tools</code>, abre una página normal de Notion y agrega tu conexión en <code>••• &gt; Connections</code> en la esquina superior derecha. (Nota: en Samsung Internet cambia a <strong>vista móvil</strong> para ver el menú; en Chrome funciona en modo móvil y escritorio.)</li>
-  <li>Vuelve a la configuración de publicación de TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — el token se rellena automáticamente desde el portapapeles — y pulsa <strong>[Seleccionar página conectada]</strong> para elegir la página principal (o pega una URL de Notion para extraer el Page ID).</li>
-  <li>Pulsa <strong>[Probar conexión Notion]</strong> para verificar la conexión.</li>
+  <li>Vuelve a la configuración de publicación de TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — si aún no hay token guardado, se rellena desde el portapapeles — y pulsa <strong>[Seleccionar página conectada]</strong> para elegir tu página raíz (también puedes crear subcarpetas con <strong>[Crear carpetas predeterminadas]</strong>).</li>
+  <li>Pulsa <strong>[Probar conexión Notion]</strong> para verificar. Al publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), puedes elegir la página raíz o cualquier subcarpeta desde el desplegable <strong>Página principal de destino</strong>.</li>
 </ol>
 
 <hr>
@@ -78,6 +78,10 @@
   R. Se adapta a la extensión: <code>.md</code> renderiza Markdown completo, mientras que <code>.json</code> y <code>.txt</code> muestran una vista previa de código/texto legible.</li>
   <li><strong>P. ¿Se envía mi contenido a algún servidor?</strong><br>
   R. No. TextEdit es 100% local-first sin servidores propios ni SDKs de rastreo; solo se conecta cuando usas WebDAV o Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  <li><strong>P. ¿Cómo comparto mi cuenta de GitHub / Notion / WordPress en varios dispositivos (teléfono, tableta)?</strong><br>
+  R. Por seguridad, los tokens y contraseñas guardados se cifran con Android KeyStore y no se pueden volver a ver ni copiar desde la app. Al añadir un dispositivo nuevo, genera un token o contraseña independiente en cada servicio (GitHub Tokens, Notion Connections o Contraseñas de aplicación en el perfil de WordPress) e ingrésalo allí. La publicación externa funciona mediante importación y publicación manual.</li>
+  <li><strong>P. ¿Por qué Google Play Protect muestra una advertencia al instalar el APK desde GitHub?</strong><br>
+  R. Al instalar el APK directamente fuera de Google Play Store, Play Protect puede avisar sobre un desarrollador no registrado. TextEdit es 100% código abierto, sin anuncios ni rastreadores, y usa solo TLS estándar y cifrado KeyStore; puedes tocar <strong>Más detalles → Instalar de todas formas</strong> con seguridad.</li>
 </ol>
 </body>
 </html>

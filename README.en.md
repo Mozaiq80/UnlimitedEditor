@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.0
+# TextEdit (T.E. / UnlimitedEditor) v1.8.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.8.0)
+## Version History (v1.0.0 ~ v1.8.1)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.8.1** | • **1-Row 2-Page Phone Touch Quick Bar Toggle:** Keeps single-row height on phones with a one-tap `[⌨]` (core actions) ↔ `[⚡]` (arrows, `Tab`/`Esc`/`Home`/`End`, `` ` ``/`#`/`-`) toggle and `smallestScreenWidthDp < 600` phone-mode guard against false hardware-keyboard triggers<br>• **Notion Parent-Child Tree & Target Parent Selection:** Maps `parent.page_id` into an indented (`└ `) hierarchy across import, page picker, and publish target dropdown; adds a Target Parent Page spinner in Publish (`Ctrl+P`)<br>• **Notion Default Category Folders:** Adds a one-tap button in Notion settings to create missing starter folders (`Quick Notes`, `To-Do`, `Shopping List`, `Wishlist`) without duplicating existing child pages<br>• **Credential Security, KeyStore Encryption & Standard TLS:** Masks GitHub/Notion tokens and WordPress App Password with empty-field + `•••••••• (Saved)` hint to block plaintext copying, preserves saved secrets on blank save, limits Notion clipboard auto-fill to unset tokens, encrypts stored tokens/passwords (including WebDAV) using Android `KeyStore` (`AES/GCM/NoPadding`) with automatic legacy plaintext migration, and removes permissive SSL bypass in `PublishManager` in favor of Android standard TLS verification<br>• **7-Language User Guides & Strings Sync:** Updated Notion setup flow and added multi-device token & Play Protect sideloading Q&A across all 7 HTML guides and synced `strings.xml` |
 | **v1.8.0** | • **Phone Touch vs. Samsung DeX Quick Bar (`quickBar`) Mode Separation:** Accurately detects Samsung DeX (`semDesktopModeEnabled`), external displays (`displayId != DEFAULT_DISPLAY`), and active hardware keyboards (`HARDKEYBOARDHIDDEN_NO`) without false positives on standard phones or `scrcpy` mirroring, with immediate rebuild on `onConfigurationChanged`<br>• **Phone Touch Quick Bar Layout:** Excludes arrow keys and surfaces `[💾 Save]`, `[↩ Undo]`, `[↪ Redo]`, `[⇥ Indent]`, `[🔍 Find]`, `[👀 Preview]`, `[🚀 Publish]` followed by Markdown/code symbols (`#`, `-`, `` ` ``, `[`, `]`, `(`, `)`, `{`, `}`, `*`)<br>• **Unified Save Routing (`Ctrl+S` / Save button):** Routes saves consistently by tab origin priority (`SAF → WebDAV → GitHub → Notion → Save As`)<br>• **Notion Connection & Publishing UX Overhaul:** Added 4-step connection guide, clipboard auto-fill for tokens and Page ID URLs, connected page picker, update existing page (chunked PATCH >100 blocks & 404 fallback) vs. create new page selector, automatic `.md` rename on first publish, and synced 7-language strings & HTML guides |
 | **v1.7.1** | • Fixed Command Palette (`Ctrl + K`) shortcut/label entries for Markdown Preview (`Ctrl + Shift + P`) and External Publish (`Ctrl + P`)<br>• Unified version display in About & Support dialog (`TextEdit vX.Y.Z (BuildN)`)<br>• Implemented `F6` / `F10` UI region focus cycling with visual focus highlights (removed `Esc` focus navigation tip)<br>• Fixed `Ctrl + Shift + K` fenced code block wrapping undo (`Ctrl + Z`) to restore original text and selection range atomically<br>• Added `F8` / `Esc` close shortcut support in Diff viewer (`Ctrl + D`) with editor focus restoration<br>• Added `Y2K` theme documentation across 7-language `strings.xml`, HTML user guides, and `FEATURES.md` |
 | **v1.7.0** | • **Remote Document Import / Pull:** Browse and download files from configured GitHub repositories and Notion pages into new tabs (`File → Import from GitHub / Notion...`)<br>• **Remote GitHub Path Tracking & Overwrite Prevention:** Append `-HHmmss` suffix to prevent filename collisions on new posts, update original remote paths when re-publishing imported GitHub documents, and refine per-platform publish status radio buttons<br>• **Auto-Pair Settings Sync & Restoration:** Sync the Auto-Pair toggle in Settings (`Ctrl+,`) with `LargeTextEditorView`, restore bracket/quote auto-closing for Markdown and code languages, and protect Hangul IME composition<br>• **Editor, Navigation & Shortcut Polish:** Auto-create a new tab with matching extension when selecting a language (`PLAIN` button) with 0 open tabs, relax minimum font size floor (`14px`), sync sidebar bookmark shortcuts (`F2`/`Ctrl+F2`), add `Ctrl+B` to `F1` shortcut help, and verify line filtering & line cleanup tools |
@@ -95,5 +96,15 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.0-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.0-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.1-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.1-release.apk`
+
+---
+
+## Google Play Protect Notice (Direct APK Sideloading)
+
+When installing the release APK directly from GitHub Releases (outside the Google Play Store), Android's Google Play Protect may occasionally display an **"Unsafe app blocked / Unrecognized developer"** warning because the signing certificate is not yet registered on Google Play.
+
+- TextEdit is **100% open-source, ad-free, tracker-free, and local-first** — every line of source code is publicly auditable in this repository.
+- Network access occurs only when you explicitly invoke WebDAV or External Publish (`Ctrl+P`) over standard Android TLS (HTTPS), and saved tokens/passwords are encrypted via Android `KeyStore` (`AES/GCM`).
+- If Play Protect prompts during installation, tap **More details → Install anyway** to proceed safely.

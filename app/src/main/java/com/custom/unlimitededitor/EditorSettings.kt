@@ -2,9 +2,22 @@ package com.custom.unlimitededitor
 
 import android.content.Context
 import android.graphics.Typeface
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 object EditorSettings {
     private const val PREF_NAME = "textedit_settings_v6"
+    private const val KEYSTORE_PROVIDER = "AndroidKeyStore"
+    private const val SECRET_KEY_ALIAS = "textedit_secrets_aes_gcm_v1"
+    private const val AES_GCM_TRANSFORMATION = "AES/GCM/NoPadding"
+    private const val GCM_TAG_BITS = 128
+    private const val ENC_PREFIX = "enc_v1:"
     const val MIN_FONT_SIZE_SP: Float = 11f
     const val MAX_FONT_SIZE_SP: Float = 36f
     const val DEFAULT_FONT_SIZE_SP: Float = 16f
@@ -93,20 +106,33 @@ object EditorSettings {
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
-        webDavPassword = p.getString("webDavPassword", "") ?: ""
+        val (davPass, davMigrated) = decryptSecret(p.getString("webDavPassword", "") ?: "")
+        webDavPassword = davPass
 
         wpSiteUrl = p.getString("wpSiteUrl", "") ?: ""
         wpUsername = p.getString("wpUsername", "") ?: ""
-        wpAppPassword = p.getString("wpAppPassword", "") ?: ""
+        val (wpPass, wpMigrated) = decryptSecret(p.getString("wpAppPassword", "") ?: "")
+        wpAppPassword = wpPass
 
         ghOwnerRepo = p.getString("ghOwnerRepo", "") ?: ""
         ghBranch = p.getString("ghBranch", "main") ?: "main"
-        ghToken = p.getString("ghToken", "") ?: ""
+        val (ghTok, ghMigrated) = decryptSecret(p.getString("ghToken", "") ?: "")
+        ghToken = ghTok
         ghPostsDir = p.getString("ghPostsDir", "_posts") ?: "_posts"
         ghImagesDir = p.getString("ghImagesDir", "assets/images") ?: "assets/images"
 
-        notionToken = p.getString("notionToken", "") ?: ""
+        val (ntTok, ntMigrated) = decryptSecret(p.getString("notionToken", "") ?: "")
+        notionToken = ntTok
         notionParentPageId = PublishManager.normalizeNotionPageId(p.getString("notionParentPageId", "") ?: "")
+
+        if (davMigrated || wpMigrated || ghMigrated || ntMigrated) {
+            val migrateEditor = p.edit()
+            if (davMigrated) migrateEditor.putString("webDavPassword", encryptSecret(webDavPassword))
+            if (wpMigrated) migrateEditor.putString("wpAppPassword", encryptSecret(wpAppPassword))
+            if (ghMigrated) migrateEditor.putString("ghToken", encryptSecret(ghToken))
+            if (ntMigrated) migrateEditor.putString("notionToken", encryptSecret(notionToken))
+            migrateEditor.apply()
+        }
     }
 
     fun save(context: Context) {
@@ -137,18 +163,80 @@ object EditorSettings {
             .putBoolean("dexImeTipShown", dexImeTipShown)
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
-            .putString("webDavPassword", webDavPassword)
+            .putString("webDavPassword", encryptSecret(webDavPassword))
             .putString("wpSiteUrl", wpSiteUrl)
             .putString("wpUsername", wpUsername)
-            .putString("wpAppPassword", wpAppPassword)
+            .putString("wpAppPassword", encryptSecret(wpAppPassword))
             .putString("ghOwnerRepo", ghOwnerRepo)
             .putString("ghBranch", ghBranch)
-            .putString("ghToken", ghToken)
+            .putString("ghToken", encryptSecret(ghToken))
             .putString("ghPostsDir", ghPostsDir)
             .putString("ghImagesDir", ghImagesDir)
-            .putString("notionToken", notionToken)
+            .putString("notionToken", encryptSecret(notionToken))
             .putString("notionParentPageId", notionParentPageId)
             .commit()
+    }
+
+    private fun getOrCreateSecretKey(): SecretKey? {
+        return try {
+            val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+            val existing = ks.getKey(SECRET_KEY_ALIAS, null) as? SecretKey
+            if (existing != null) return existing
+            val keyGenerator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
+            val spec = KeyGenParameterSpec.Builder(
+                SECRET_KEY_ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build()
+            keyGenerator.init(spec)
+            keyGenerator.generateKey()
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun encryptSecret(plain: String): String {
+        if (plain.isEmpty()) return ""
+        val key = getOrCreateSecretKey() ?: return plain
+        return try {
+            val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+            cipher.init(Cipher.ENCRYPT_MODE, key)
+            val iv = cipher.iv
+            val cipherBytes = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+            val ivB64 = Base64.encodeToString(iv, Base64.NO_WRAP)
+            val ctB64 = Base64.encodeToString(cipherBytes, Base64.NO_WRAP)
+            "$ENC_PREFIX$ivB64:$ctB64"
+        } catch (_: Exception) {
+            plain
+        }
+    }
+
+    private fun decryptSecret(stored: String): Pair<String, Boolean> {
+        if (stored.isEmpty()) return "" to false
+        if (!stored.startsWith(ENC_PREFIX)) {
+            return stored to true
+        }
+        val payload = stored.removePrefix(ENC_PREFIX)
+        val sepIdx = payload.indexOf(':')
+        if (sepIdx <= 0 || sepIdx >= payload.lastIndex) return "" to false
+        val key = getOrCreateSecretKey() ?: return "" to false
+        return try {
+            val iv = Base64.decode(payload.substring(0, sepIdx), Base64.NO_WRAP)
+            val cipherBytes = Base64.decode(payload.substring(sepIdx + 1), Base64.NO_WRAP)
+            val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+            String(cipher.doFinal(cipherBytes), Charsets.UTF_8) to false
+        } catch (_: Exception) {
+            "" to false
+        }
+    }
+
+    fun resolveUpdatedSecret(existingValue: String, userInput: String, trimInput: Boolean = true): String {
+        val candidate = if (trimInput) userInput.trim() else userInput
+        return if (candidate.isEmpty()) existingValue else candidate
     }
 
     fun getTypeface(): Typeface = when (fontFamilyIndex) {

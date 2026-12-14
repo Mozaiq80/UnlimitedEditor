@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.0
+# TextEdit (T.E. / UnlimitedEditor) v1.8.1
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.0)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.1)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.8.1** | • **폰 터치 모드 하단 빠른 실행 바(`quickBar`) 1줄 2페이지 토글:** 1줄 높이를 유지한 채 맨 왼쪽 `[⌨]`(기본 액션 세트) ↔ `[⚡]`(방향키·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-`) 2페이지 즉시 전환 및 폰 화면 오판별 방지(`smallestScreenWidthDp < 600` 보정)<br>• **Notion 상하위 계층 트리 & 발행 상위 페이지 선택:** `parent.page_id` 매핑을 통한 루트·자식(`└ `) 트리 계층 정렬(불러오기/페이지 선택/발행 드롭다운 일괄 적용) 및 발행(`Ctrl+P`) 직전 대상 상위 폴더 선택 스피너 추가<br>• **Notion 기본 카테고리 폴더 자동 생성:** 계정 설정에 `[기본 폴더 생성 (단순 메모 / 할 일 / 쇼핑 리스트 / 위시리스트)]` 버튼 추가(기존 동일 제목 폴더 중복 생성 방지)<br>• **외부 발행 토큰·비밀번호 보안 강화 및 표준 TLS 전환:** GitHub/Notion 토큰 및 WordPress 비밀번호 UI 마스킹·저장 후 평문 비표시(`•••••••• (저장됨)` 힌트)·빈 칸 저장 시 기존 값 유지·미저장 시에만 Notion 클립보드 자동 입력 제한, Android `KeyStore`(`AES/GCM/NoPadding`) 암호화 저장 및 기존 평문 자동 마이그레이션 적용, `PublishManager` SSL 우회 제거 및 Android 표준 TLS 검증 적용<br>• **7개 언어 사용 설명서 및 리소스 동기화:** 7개 언어 HTML 가이드의 Notion 연동 절차 최신화 및 다중 기기 계정 공유·Play Protect 직접 설치 Q&A 추가, 7개 언어 `strings.xml` 동기화 |
 | **v1.8.0** | • **폰 터치 / 삼성 DeX 하단 빠른 실행 바(`quickBar`) 모드 자동 분리:** Samsung DeX(`semDesktopModeEnabled`), 외부 디스플레이(`displayId != DEFAULT_DISPLAY`), 실제 하드웨어 키보드(`HARDKEYBOARDHIDDEN_NO`) 기준으로 정밀 판별(`scrcpy` 미러링 포함 일반 폰 화면 오판별 해결) 및 `onConfigurationChanged` 즉시 갱신<br>• **폰 터치 전용 퀵바 구성:** 방향키를 제외하고 `[💾 저장]`, `[↩ 실행취소]`, `[↪ 다시실행]`, `[⇥ 들여쓰기]`, `[🔍 찾기]`, `[👀 미리보기]`, `[🚀 발행]` 및 마크다운/코드 기호(`#`, `-`, `` ` ``, `[`, `]`, `(`, `)`, `{`, `}`, `*`) 배치<br>• **통합 저장 라우팅 (`Ctrl+S` / 저장 버튼):** 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`)에 따라 원격 문서까지 일관되게 즉시 저장/업데이트<br>• **Notion 연결·발행 UX 개선:** 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화 |
 | **v1.7.1** | • Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정<br>• '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)<br>• `F6` / `F10` UI 영역 포커스 순환 및 시각적 포커스 하이라이트 구현 (`Esc` 포커스 안내 제거)<br>• `Ctrl + Shift + K` 코드 블록 감싸기 후 `Ctrl + Z` 실행 취소 시 원본 텍스트 및 선택 영역 복원 수정<br>• Diff 뷰어(`Ctrl + D`) `F8` / `Esc` 닫기 단축키 지원<br>• `Y2K` 테마 안내 문구 추가 (7개 언어 `strings.xml`, HTML 사용 설명서, `FEATURES.md`) |
 | **v1.7.0** | • **원격 문서 불러오기(Import/Pull):** 기존 외부 발행(`Ctrl+P`)에 등록된 GitHub 저장소 및 Notion 페이지 목록을 조회해 새 탭으로 내려받는 기능 추가 (`파일 → GitHub / Notion에서 불러오기...`)<br>• **원격 GitHub 파일 경로 추적 및 덮어쓰기 방지:** 새 글 발행 시 동일 파일명 충돌 방지(`-HHmmss` 접미사) 및 원격에서 불러온 GitHub 문서 수정 발행 시 원본 경로 업데이트 지원, 플랫폼별 발행 상태 라디오 버튼 분기 정비<br>• **오토페어(Auto-Pair) 설정 연동 및 복구:** 설정(`Ctrl+,`)의 오토페어 토글과 `LargeTextEditorView` 연동, 마크다운 및 코드 언어 괄호·따옴표 자동 닫힘 복구, 한글 IME 조합 보호<br>• **에디터·탐색·단축키 완성도 개선:** 열린 탭이 0개일 때 하단 언어(`PLAIN`) 버튼 선택 시 해당 확장자 새 탭 즉시 생성, 최소 글꼴 크기 하한 완화(`14px`), 사이드바 북마크 단축키(`F2`/`Ctrl+F2`) 동기화, `F1` 단축키 안내에 `Ctrl+B` 추가, 줄 필터링 및 줄 정리 도구 점검 |
@@ -95,5 +96,15 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.0-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.0-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.1-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.1-release.apk`
+
+---
+
+## APK 직접 설치 시 Google Play Protect 안내
+
+GitHub Releases에서 APK 파일을 직접 내려받아 설치(사이드로딩)할 때, 아직 Google Play 스토어에 등록되지 않은 오픈소스 앱의 특성상 기기에 따라 **"안전하지 않은 앱 차단됨 / 인식할 수 없는 개발자"** 안내가 표시될 수 있습니다.
+
+- TextEdit은 광고·추적기·자체 서버가 전혀 없는 **100% 오픈소스 로컬 우선(Local-First)** 앱이며, 모든 소스코드는 이 저장소에 투명하게 공개되어 있습니다.
+- 네트워크 권한은 사용자가 직접 WebDAV 또는 외부 발행(`Ctrl+P`)을 실행할 때만 표준 TLS(HTTPS)로 사용되며, 저장된 토큰·비밀번호는 Android `KeyStore`(`AES/GCM`)로 암호화됩니다.
+- 안내 창이 표시될 경우 **세부정보 더보기 → 무시하고 설치**를 선택해 안전하게 설치할 수 있습니다.

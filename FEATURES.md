@@ -1,6 +1,6 @@
 # UnlimitedEditor (TextEdit) — Implemented Features & Shortcuts Baseline
 
-이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.8.0` (`T.E.-v1.8.0-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
+이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.8.1` (`T.E.-v1.8.1-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
 
 ---
 
@@ -24,7 +24,7 @@
 ## 2. UI 메뉴 및 툴바 구성
 
 - **상단 메뉴바 (`menuBar`)**: 파일, 편집, 검색, 보기, 도구, 설정 등
-- **빠른 실행 바 (`quickBar`)**: 폰 터치 모드(저장, 실행취소, 다시실행, 들여쓰기, 찾기, 미리보기, 발행 및 기호 키)와 DeX/외부 디스플레이/하드웨어 키보드 모드(실행취소, 다시실행, 선택, 복사, 붙여넣기, 북마크, 스크랩, `Tab`/`Esc`/`Home`/`End`/방향키 및 기호 키) 자동 분기 및 `onConfigurationChanged` 즉시 갱신
+- **빠른 실행 바 (`quickBar`)**: 폰 터치 모드 1줄 2페이지 토글(`[⌨]` 저장·실행취소·다시실행·선택·복사·붙여넣기·북마크·스크랩·찾기·미리보기·발행 ↔ `[⚡]` `←↓↑→`·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-`)과 DeX/외부 디스플레이/태블릿 하드웨어 키보드 모드 1줄 데스크톱 보조 키 구성 자동 분기 및 `onConfigurationChanged` 즉시 갱신
 - **탭 바**: 멀티탭 전환, 닫기, 새 탭, 비저장 탭 세션 자동 유지/복원
 - **사이드바**: 로컬 파일 탐색기 (`FileExplorerSidebar`)
 - **하단 상태바**: 현재 줄/열, 문자 인코딩(`encodingText`), 줄바꿈(LF/CRLF), 글자 수/줄 수 통계
@@ -124,17 +124,24 @@
 - **6가지 컬러 테마**: `Jota Light`, `Mint Paper`, `Sepia`, `Dark`, `E-Ink`, `Console Chrome (Y2K)` (고대비 구문 강조 팔레트 포함)
 - **내장 HTML 사용 설명서 (`WebView`) & `시작하기.txt` 재오픈**: 도구 메뉴, `Ctrl+K` 명령 팔레트, `F1` 단축키 도움말에서 언제든 호출 (7개 언어 현지화, 다크/라이트 테마 대응, `javaScriptEnabled = false`)
 - **투명한 프라이버시 보호 피드백**: 앱 정보 다이얼로그 내 데이터 무수집 GitHub Issues 연결 및 선택형 앱 버전 복사
-- **외부 발행 (`Ctrl+P`)**: WordPress, GitHub, Notion 직접 발행 (플랫폼별 동적 연결 테스트 및 입력 힌트/가이드 제공)
+- **외부 발행 (`Ctrl+P`)**: WordPress, GitHub, Notion 직접 발행 (표준 TLS HTTPS 통신, Android `KeyStore` 기반 토큰/비밀번호 암호화 및 UI 마스킹 보호, 플랫폼별 동적 연결 테스트 및 입력 힌트/가이드 제공)
 
 ---
 
-## 5. v1.8.0 변경 내역
+## 5. v1.8.1 변경 내역
+
+- 폰 터치 모드 하단 빠른 실행 바(`quickBar`) 1줄 2페이지 토글(`[⌨]` 액션 세트 ↔ `[⚡]` 방향키·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-` 세트) 구현 및 폰 화면 오판별 방지(`smallestScreenWidthDp < 600`) 보정
+- Notion 상하위 계층(`parent.page_id`) 트리 정렬 표시(`└ ` 들여쓰기), 발행(`Ctrl+P`) 시 대상 상위 페이지 선택 드롭다운, 기본 카테고리 폴더 자동 생성 버튼 추가
+- 외부 발행 토큰·비밀번호 UI 평문 노출/복사 차단(`•••••••• (저장됨)` 힌트, 빈 칸 저장 시 기존 값 유지, 미저장 시에만 Notion 클립보드 자동 입력), Android `KeyStore`(`AES/GCM/NoPadding`) 암호화 저장/자동 마이그레이션 적용, `PublishManager` SSL 우회 제거 및 Android 표준 TLS 검증 적용
+- 7개 언어 HTML 사용 설명서(Notion 연동 절차 최신화, 다중 기기 계정 공유 및 GitHub APK 직접 설치 시 Play Protect 안내 Q&A) 및 `strings.xml` 동기화
+
+## 6. v1.8.0 변경 내역
 
 - 폰 터치 모드와 Samsung DeX / 외부 디스플레이 / 하드웨어 키보드 모드 간 하단 `quickBar` 자동 분리(`semDesktopModeEnabled`, `displayId != DEFAULT_DISPLAY`, `HARDKEYBOARDHIDDEN_NO`) 및 `onConfigurationChanged` 즉시 재빌드
 - 통합 저장 라우팅(`Ctrl+S` / 저장 버튼): 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`) 지원
 - Notion 연결 및 발행 UX 개선: 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화
 
-## 6. v1.7.1 변경 내역
+## 7. v1.7.1 변경 내역
 
 - Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정
 - '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)

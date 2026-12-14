@@ -65,8 +65,8 @@
 <ol>
   <li>Open <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), tap <code>+ New connection</code> → choose <code>API token</code> → <code>Create connection</code>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the <strong>Internal Integration Secret</strong> (<code>ntn_...</code> or <code>secret_...</code>).</li>
   <li>Leave <code>Developer tools</code>, open a regular Notion parent page, and add your connection via <code>••• &gt; Connections</code> at the top right. (Note: In Samsung Internet, switch to <strong>Mobile view</strong> to see the menu; Chrome works in both mobile and desktop modes.)</li>
-  <li>Return to TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to pick your parent page (or paste a Notion page URL to auto-extract the 32-character Page ID).</li>
-  <li>Tap <strong>[Test Notion Connection]</strong> to verify the connection.</li>
+  <li>Return to TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
+  <li>Tap <strong>[Test Notion Connection]</strong> to verify. When publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>), you can switch the <strong>Target Parent Page</strong> dropdown to publish directly under the root page or any subfolder.</li>
 </ol>
 
 <hr>
@@ -85,6 +85,10 @@
   A. Preview adapts to the file extension: <code>.md</code> renders full Markdown headings, tables, and code blocks, while <code>.json</code> and <code>.txt</code> render clean, readable preformatted/code previews.</li>
   <li><strong>Q. Is any of my text or data sent to external servers?</strong><br>
   A. No. TextEdit is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  <li><strong>Q. How do I use the same GitHub / Notion / WordPress account across multiple devices (phone, tablet, pad)?</strong><br>
+  A. For security, saved tokens and passwords are encrypted with Android KeyStore and cannot be viewed or copied back out of the app. When adding a new device, issue a separate device token/password from each service (GitHub Personal Access Tokens, Notion Connections, or WordPress User Profile Application Passwords) and enter it on that device. External publishing uses a manual Import/Publish workflow rather than background auto-sync.</li>
+  <li><strong>Q. Why does Google Play Protect show an "Unsafe app / Unrecognized developer" warning when installing the APK?</strong><br>
+  A. Because the APK downloaded directly from GitHub Releases is sideloaded outside the Google Play Store, Play Protect may prompt for unrecognized signing certificates. TextEdit is 100% open-source, ad-free, and tracker-free, using only standard Android TLS and KeyStore encryption — you can safely tap <strong>More details → Install anyway</strong>.</li>
 </ol>
 </body>
 </html>

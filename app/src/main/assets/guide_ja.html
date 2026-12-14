@@ -58,8 +58,8 @@
 <ol>
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>）を開き、右側の青い <code>+ New connection</code> → <code>API token</code> を選択 → <code>Create connection</code> をクリックして、<strong>Read/Update/Insert</strong> 権限を確認のうえ <strong>Internal Integration Secret</strong>（<code>ntn_...</code> または <code>secret_...</code>）をコピーします。</li>
   <li><code>Developer tools</code> 画面を出て通常の Notion ページへ移動し、右上 <code>••• &gt; Connections</code> から作成した接続を追加します。（※ Samsung ブラウザでは<strong>「モバイル版」</strong>表示でタップする必要があります。Chrome はモバイル／デスクトップ両対応です。）</li>
-  <li>TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）へ戻るとクリップボードからトークンが自動入力されます。続いて <strong>[接続済みページを選択]</strong> を押して親ページを指定します（Notion ページ URL を貼り付けて Page ID を自動抽出することもできます）。</li>
-  <li><strong>[Notion 接続テスト]</strong> を押して最終確認を行います。</li>
+  <li>TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）へ戻ると（未保存時はクリップボードからトークンを自動入力）、<strong>[接続済みページを選択]</strong> でルート親ページを指定でき、必要に応じて <strong>[デフォルトフォルダを作成]</strong> で基本サブフォルダを一括作成できます。</li>
+  <li><strong>[Notion 接続テスト]</strong> で確認後、公開ダイアログ（<kbd>Ctrl</kbd>+<kbd>P</kbd>）の <strong>[親ページを選択]</strong> ドロップダウンからルートまたはサブフォルダを選んで直接公開できます。</li>
 </ol>
 
 <hr>
@@ -78,6 +78,10 @@
   A. 拡張子に合わせて最適化されています。<code>.md</code> は見出し・表・コードブロックを HTML 変換し、<code>.json</code> や <code>.txt</code> は読みやすいコード/プレーン表示になります。</li>
   <li><strong>Q. 入力内容が外部サーバーに送信されることはありますか？</strong><br>
   A. いいえ。TextEdit は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信します。</li>
+  <li><strong>Q. スマホ・タブレットなど複数端末で同じ GitHub / Notion / WordPress アカウントを使うには？</strong><br>
+  A. セキュリティ保護のため、保存済みのトークンやパスワードは Android KeyStore で暗号化され、アプリから再表示・コピーできません。新しい端末を追加する際は、各サービス（GitHub Tokens / Notion Connections / WordPress プロフィールのアプリケーションパスワード）で端末ごとに新しいトークン・パスワードを発行して入力してください。外部公開は自動同期ではなく手動インポート／公開方式です。</li>
+  <li><strong>Q. GitHub から直接 APK をインストールする際に Google Play プロテクトの警告が出る理由は？</strong><br>
+  A. Google Play ストアを経由せず APK を直接インストールする場合、未登録の開発者署名に対して警告が表示されることがあります。TextEdit は広告・追跡なしの 100% オープンソースであり、標準 TLS と KeyStore 暗号化のみを使用しているため、<strong>詳細 → インストールする</strong>から安全に導入できます。</li>
 </ol>
 </body>
 </html>

@@ -773,42 +773,56 @@ class FullFeatureVerificationTest {
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = false,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertFalse(
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = false,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_UNDEFINED
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO,
+                smallestScreenWidthDp = 411
+            )
+        )
+        assertFalse(
+            MainActivity.isDexOrHardwareKeyboardMode(
+                isSamsungDex = false,
+                displayId = Display.DEFAULT_DISPLAY,
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_UNDEFINED,
+                smallestScreenWidthDp = 800
             )
         )
         assertFalse(
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = false,
                 displayId = null,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertTrue(
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = true,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertTrue(
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = false,
                 displayId = 2,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertTrue(
             MainActivity.isDexOrHardwareKeyboardMode(
                 isSamsungDex = false,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO,
+                smallestScreenWidthDp = 800
             )
         )
 
@@ -817,7 +831,8 @@ class FullFeatureVerificationTest {
             MainActivity.resolveQuickBarMode(
                 isSamsungDex = false,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO,
+                smallestScreenWidthDp = 411
             )
         )
         assertEquals(
@@ -825,7 +840,8 @@ class FullFeatureVerificationTest {
             MainActivity.resolveQuickBarMode(
                 isSamsungDex = true,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertEquals(
@@ -833,7 +849,8 @@ class FullFeatureVerificationTest {
             MainActivity.resolveQuickBarMode(
                 isSamsungDex = false,
                 displayId = 2,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_YES,
+                smallestScreenWidthDp = 411
             )
         )
         assertEquals(
@@ -841,34 +858,74 @@ class FullFeatureVerificationTest {
             MainActivity.resolveQuickBarMode(
                 isSamsungDex = false,
                 displayId = Display.DEFAULT_DISPLAY,
-                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO
+                hardKeyboardHidden = Configuration.HARDKEYBOARDHIDDEN_NO,
+                smallestScreenWidthDp = 800
             )
         )
 
-        val phoneSpecs = MainActivity.buildQuickBarSpecs(MainActivity.Companion.QuickBarMode.PHONE_TOUCH)
-        val phoneActions = phoneSpecs.map { it.action }
-        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_UP))
-        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_DOWN))
-        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_LEFT))
-        assertFalse(phoneActions.contains(MainActivity.Companion.QuickBarAction.ARROW_RIGHT))
+        val phonePage1Specs = MainActivity.buildQuickBarSpecs(
+            MainActivity.Companion.QuickBarMode.PHONE_TOUCH,
+            isPhoneCursorPage = false
+        )
+        val phonePage1Actions = phonePage1Specs.map { it.action }
         assertEquals(
             listOf(
+                MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE,
                 MainActivity.Companion.QuickBarAction.SAVE,
                 MainActivity.Companion.QuickBarAction.UNDO,
                 MainActivity.Companion.QuickBarAction.REDO,
-                MainActivity.Companion.QuickBarAction.INDENT,
+                MainActivity.Companion.QuickBarAction.SELECT_MODE,
+                MainActivity.Companion.QuickBarAction.COPY,
+                MainActivity.Companion.QuickBarAction.PASTE,
+                MainActivity.Companion.QuickBarAction.BOOKMARK,
+                MainActivity.Companion.QuickBarAction.SCRAP_MODE,
                 MainActivity.Companion.QuickBarAction.FIND,
                 MainActivity.Companion.QuickBarAction.PREVIEW,
                 MainActivity.Companion.QuickBarAction.PUBLISH
             ),
-            phoneActions.take(7)
+            phonePage1Actions
         )
-        val phoneSymbols = phoneSpecs.drop(7).map { it.symbol }
-        assertEquals(listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*"), phoneSymbols)
+        assertFalse(phonePage1Actions.contains(MainActivity.Companion.QuickBarAction.ARROW_UP))
+        assertFalse(phonePage1Actions.contains(MainActivity.Companion.QuickBarAction.ARROW_DOWN))
+        assertFalse(phonePage1Actions.contains(MainActivity.Companion.QuickBarAction.ARROW_LEFT))
+        assertFalse(phonePage1Actions.contains(MainActivity.Companion.QuickBarAction.ARROW_RIGHT))
 
-        val desktopSpecs = MainActivity.buildQuickBarSpecs(MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD)
-        assertNotEquals(phoneSpecs, desktopSpecs)
+        val phonePage2Specs = MainActivity.buildQuickBarSpecs(
+            MainActivity.Companion.QuickBarMode.PHONE_TOUCH,
+            isPhoneCursorPage = true
+        )
+        assertNotEquals(phonePage1Specs, phonePage2Specs)
+        val phonePage2Actions = phonePage2Specs.map { it.action }
+        assertEquals(
+            listOf(
+                MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE,
+                MainActivity.Companion.QuickBarAction.ARROW_LEFT,
+                MainActivity.Companion.QuickBarAction.ARROW_DOWN,
+                MainActivity.Companion.QuickBarAction.ARROW_UP,
+                MainActivity.Companion.QuickBarAction.ARROW_RIGHT,
+                MainActivity.Companion.QuickBarAction.TAB,
+                MainActivity.Companion.QuickBarAction.ESC,
+                MainActivity.Companion.QuickBarAction.HOME,
+                MainActivity.Companion.QuickBarAction.END,
+                MainActivity.Companion.QuickBarAction.INSERT_SYMBOL,
+                MainActivity.Companion.QuickBarAction.INSERT_SYMBOL,
+                MainActivity.Companion.QuickBarAction.INSERT_SYMBOL
+            ),
+            phonePage2Actions
+        )
+        val phonePage2Symbols = phonePage2Specs
+            .filter { it.action == MainActivity.Companion.QuickBarAction.INSERT_SYMBOL }
+            .map { it.symbol }
+        assertEquals(listOf("\u0060", "#", "-"), phonePage2Symbols)
+
+        val desktopSpecs = MainActivity.buildQuickBarSpecs(
+            MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD,
+            isPhoneCursorPage = true
+        )
+        assertNotEquals(phonePage1Specs, desktopSpecs)
+        assertNotEquals(phonePage2Specs, desktopSpecs)
         val desktopActions = desktopSpecs.map { it.action }
+        assertFalse(desktopActions.contains(MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE))
         assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.TAB))
         assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ESC))
         assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.HOME))
@@ -879,5 +936,114 @@ class FullFeatureVerificationTest {
         assertTrue(desktopActions.contains(MainActivity.Companion.QuickBarAction.ARROW_RIGHT))
         val desktopSymbols = desktopSpecs.filter { it.action == MainActivity.Companion.QuickBarAction.INSERT_SYMBOL }.map { it.symbol }
         assertEquals(listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*"), desktopSymbols)
+    }
+
+    @Test
+    fun notionPagesSortAsParentChildTreeAndCreateMissingFoldersOnly() {
+        val searchJson = """
+            {
+              "object": "list",
+              "results": [
+                {
+                  "object": "page",
+                  "id": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+                  "last_edited_time": "2026-12-10T10:00:00.000Z",
+                  "parent": {"type": "page_id", "page_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"},
+                  "properties": {"title": {"type": "title", "title": [{"plain_text": "세부 메모"}]}}
+                },
+                {
+                  "object": "page",
+                  "id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+                  "last_edited_time": "2026-12-10T09:00:00.000Z",
+                  "parent": {"type": "page_id", "page_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+                  "properties": {"title": {"type": "title", "title": [{"plain_text": "단순 메모"}]}}
+                },
+                {
+                  "object": "page",
+                  "id": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+                  "last_edited_time": "2026-12-10T08:00:00.000Z",
+                  "parent": {"type": "page_id", "page_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"},
+                  "properties": {"title": {"type": "title", "title": [{"plain_text": "할 일"}]}}
+                },
+                {
+                  "object": "page",
+                  "id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                  "last_edited_time": "2026-12-10T07:00:00.000Z",
+                  "parent": {"type": "workspace", "workspace": true},
+                  "properties": {"title": {"type": "title", "title": [{"plain_text": "내 워크스페이스 루트"}]}}
+                }
+              ]
+            }
+        """.trimIndent()
+
+        val sorted = PublishManager.parseNotionSearchPagesJson(searchJson)
+        assertEquals(4, sorted.size)
+        assertEquals("내 워크스페이스 루트", sorted[0].title)
+        assertEquals(0, sorted[0].depth)
+        assertEquals("내 워크스페이스 루트", PublishManager.formatNotionPageTreeLabel(sorted[0], includeDate = false))
+
+        assertEquals("단순 메모", sorted[1].title)
+        assertEquals(1, sorted[1].depth)
+        assertEquals("\u2514 단순 메모", PublishManager.formatNotionPageTreeLabel(sorted[1], includeDate = false))
+        assertEquals("\u2514 단순 메모 (2026-12-10)", PublishManager.formatNotionPageTreeLabel(sorted[1], includeDate = true))
+
+        assertEquals("세부 메모", sorted[2].title)
+        assertEquals(2, sorted[2].depth)
+        assertEquals("  \u2514 세부 메모", PublishManager.formatNotionPageTreeLabel(sorted[2], includeDate = false))
+
+        assertEquals("할 일", sorted[3].title)
+        assertEquals(1, sorted[3].depth)
+        assertEquals("\u2514 할 일", PublishManager.formatNotionPageTreeLabel(sorted[3], includeDate = false))
+
+        val postedTitles = mutableListOf<String>()
+        val folderOutcome = PublishManager.createMissingNotionFoldersWithExecutor(
+            rootParentPageId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            folderTitles = listOf("단순 메모", "할 일", "쇼핑 리스트", "위시리스트")
+        ) { method, url, payload ->
+            when {
+                method == "GET" && url.contains("/blocks/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/children") ->
+                    200 to """{"results":[{"type":"child_page","child_page":{"title":"단순 메모"}},{"type":"child_page","child_page":{"title":"할 일"}}],"has_more":false,"next_cursor":null}"""
+                method == "POST" && url == "https://api.notion.com/v1/pages" -> {
+                    val title = org.json.JSONObject(payload!!)
+                        .getJSONObject("properties")
+                        .getJSONObject("title")
+                        .getJSONArray("title")
+                        .getJSONObject(0)
+                        .getJSONObject("text")
+                        .getString("content")
+                    postedTitles.add(title)
+                    200 to """{"id":"11111111-1111-1111-1111-111111111111"}"""
+                }
+                else -> 500 to "unexpected $method $url"
+            }
+        }
+        assertTrue(folderOutcome.success)
+        assertEquals(listOf("쇼핑 리스트", "위시리스트"), folderOutcome.data?.createdTitles)
+        assertEquals(listOf("단순 메모", "할 일"), folderOutcome.data?.skippedTitles)
+        assertEquals(listOf("쇼핑 리스트", "위시리스트"), postedTitles)
+    }
+
+    @Test
+    fun blankSecretInputPreservesExistingTokenAndNonBlankOverwrites() {
+        assertEquals(
+            "ntn_existing_secret_token",
+            EditorSettings.resolveUpdatedSecret("ntn_existing_secret_token", "")
+        )
+        assertEquals(
+            "ntn_existing_secret_token",
+            EditorSettings.resolveUpdatedSecret("ntn_existing_secret_token", "   ")
+        )
+        assertEquals(
+            "ntn_brand_new_token",
+            EditorSettings.resolveUpdatedSecret("ntn_existing_secret_token", "  ntn_brand_new_token  ")
+        )
+        assertEquals(
+            "ghp_first_token",
+            EditorSettings.resolveUpdatedSecret("", "ghp_first_token")
+        )
+        assertEquals(
+            "",
+            EditorSettings.resolveUpdatedSecret("", "   ")
+        )
     }
 }

@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 Buscar</string>
     <string name="quick_preview">👀 Visualizar</string>
     <string name="quick_publish">🚀 Publicar</string>
+    <string name="hint_secret_saved">•••••••• (Salvo)</string>
+    <string name="publish_notion_parent_label">Página pai de destino</string>
+    <string name="publish_notion_parent_default">Página pai salva (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">Página pai não definida (configure nas Contas)</string>
+    <string name="btn_notion_create_default_folders">Criar pastas padrão (Notas rápidas / Tarefas / Lista de compras / Lista de desejos)</string>
+    <string name="notion_default_folder_notes">Notas rápidas</string>
+    <string name="notion_default_folder_todo">Tarefas</string>
+    <string name="notion_default_folder_shopping">Lista de compras</string>
+    <string name="notion_default_folder_wishlist">Lista de desejos</string>
+    <string name="toast_notion_parent_required">Selecione ou informe o ID da página pai do Notion primeiro.</string>
+    <string name="msg_notion_creating_folders">Criando pastas padrão no Notion…</string>
+    <string name="toast_notion_folders_created">%1$d pasta(s) padrão criada(s) (%2$d já existente(s)).</string>
+    <string name="toast_notion_folders_already_exist">Todas as pastas padrão já existem.</string>
+    <string name="msg_notion_create_folders_failed">Falha ao criar as pastas padrão.\n%1$s</string>
 </resources>

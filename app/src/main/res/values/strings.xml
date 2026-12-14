@@ -427,4 +427,18 @@
     <string name="quick_find">🔍 Find</string>
     <string name="quick_preview">👀 Preview</string>
     <string name="quick_publish">🚀 Publish</string>
+    <string name="hint_secret_saved">•••••••• (Saved)</string>
+    <string name="publish_notion_parent_label">Target Parent Page</string>
+    <string name="publish_notion_parent_default">Saved Parent Page (%1$s…)</string>
+    <string name="publish_notion_parent_not_set">Parent page not set (configure in Account Settings)</string>
+    <string name="btn_notion_create_default_folders">Create Default Folders (Quick Notes / To-Do / Shopping List / Wishlist)</string>
+    <string name="notion_default_folder_notes">Quick Notes</string>
+    <string name="notion_default_folder_todo">To-Do</string>
+    <string name="notion_default_folder_shopping">Shopping List</string>
+    <string name="notion_default_folder_wishlist">Wishlist</string>
+    <string name="toast_notion_parent_required">Please select or enter a Notion Parent Page ID first.</string>
+    <string name="msg_notion_creating_folders">Creating default Notion folders…</string>
+    <string name="toast_notion_folders_created">Created %1$d default folder(s) (skipped %2$d existing).</string>
+    <string name="toast_notion_folders_already_exist">All default folders already exist.</string>
+    <string name="msg_notion_create_folders_failed">Failed to create default folders.\n%1$s</string>
 </resources>

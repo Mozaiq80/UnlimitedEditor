@@ -133,6 +133,7 @@ class MainActivity : AppCompatActivity() {
     private var btnSelectMode: TextView? = null
     private val quickBarButtons = ArrayList<TextView>()
     private var currentQuickBarMode: QuickBarMode? = null
+    private var isPhoneQuickBarCursorPage: Boolean = false
 
     private val flatButtons = ArrayList<TextView>()
     private val tabs: ArrayList<TabSession> get() = EditorSessionStore.tabs
@@ -633,7 +634,8 @@ class MainActivity : AppCompatActivity() {
         return isDexOrHardwareKeyboardMode(
             isSamsungDex = isSamsungDexMode(config),
             displayId = currentDisplayId(),
-            hardKeyboardHidden = config.hardKeyboardHidden
+            hardKeyboardHidden = config.hardKeyboardHidden,
+            smallestScreenWidthDp = config.smallestScreenWidthDp
         )
     }
 
@@ -657,9 +659,21 @@ class MainActivity : AppCompatActivity() {
         btnScrapMode = null
 
         val isPhoneTouch = (targetMode == QuickBarMode.PHONE_TOUCH)
-        val specs = buildQuickBarSpecs(targetMode)
+        val specs = buildQuickBarSpecs(targetMode, isPhoneQuickBarCursorPage)
         for (spec in specs) {
             val btn = when (spec.action) {
+                QuickBarAction.TOGGLE_PHONE_PAGE -> {
+                    val label = if (isPhoneQuickBarCursorPage) "\u26A1" else "\u2328"
+                    makeFlatBtn(label, 13f, bold = true) {
+                        isPhoneQuickBarCursorPage = !isPhoneQuickBarCursorPage
+                        quickBar.post {
+                            rebuildQuickBar(resources.configuration, force = true)
+                            if (::quickScroll.isInitialized) {
+                                quickScroll.scrollTo(0, 0)
+                            }
+                        }
+                    }
+                }
                 QuickBarAction.SAVE -> makeFlatBtn(getString(R.string.quick_save), 12.5f) { saveCurrentTab() }
                 QuickBarAction.UNDO -> {
                     val label = if (isPhoneTouch) getString(R.string.quick_phone_undo) else getString(R.string.quick_undo)
@@ -672,9 +686,6 @@ class MainActivity : AppCompatActivity() {
                     makeFlatBtn(label, 12.5f) {
                         if (!editorView.redo()) Toast.makeText(this, getString(R.string.toast_nothing_to_redo), Toast.LENGTH_SHORT).show()
                     }
-                }
-                QuickBarAction.INDENT -> makeFlatBtn(getString(R.string.quick_indent), 12.5f) {
-                    editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
                 }
                 QuickBarAction.FIND -> makeFlatBtn(getString(R.string.quick_find), 12.5f) {
                     showFindReplaceDialog()
@@ -1348,9 +1359,9 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.hint_wp_user)
             setText(EditorSettings.wpUsername)
         }
+        val hasSavedWpPass = EditorSettings.wpAppPassword.isNotEmpty()
         val wpPass = EditText(this).apply {
-            hint = getString(R.string.hint_wp_app_pass)
-            setText(EditorSettings.wpAppPassword)
+            hint = if (hasSavedWpPass) getString(R.string.hint_secret_saved) else getString(R.string.hint_wp_app_pass)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         container.addView(wpUrl)
@@ -1366,9 +1377,9 @@ class MainActivity : AppCompatActivity() {
             hint = getString(R.string.hint_gh_branch)
             setText(EditorSettings.ghBranch)
         }
+        val hasSavedGhToken = EditorSettings.ghToken.isNotEmpty()
         val ghToken = EditText(this).apply {
-            hint = getString(R.string.hint_gh_token)
-            setText(EditorSettings.ghToken)
+            hint = if (hasSavedGhToken) getString(R.string.hint_secret_saved) else getString(R.string.hint_gh_token)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val ghPostsDir = EditText(this).apply {
@@ -1447,9 +1458,9 @@ class MainActivity : AppCompatActivity() {
         notionGuideCard.addView(notionGuideBodyTv)
         container.addView(notionGuideCard)
 
+        val hasSavedNotionToken = EditorSettings.notionToken.isNotEmpty()
         val notionToken = EditText(this).apply {
-            hint = getString(R.string.hint_notion_token)
-            setText(EditorSettings.notionToken)
+            hint = if (hasSavedNotionToken) getString(R.string.hint_secret_saved) else getString(R.string.hint_notion_token)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         val notionPageId = EditText(this).apply {
@@ -1487,7 +1498,11 @@ class MainActivity : AppCompatActivity() {
         notionBtnRow.addView(btnSelectNotionPage)
 
         btnSelectNotionPage.setOnClickListener {
-            val currentToken = notionToken.text.toString().trim()
+            val currentToken = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.notionToken,
+                notionToken.text.toString(),
+                trimInput = true
+            ).trim()
             if (currentToken.isEmpty()) {
                 Toast.makeText(this, getString(R.string.toast_notion_token_required), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
@@ -1535,8 +1550,7 @@ class MainActivity : AppCompatActivity() {
                         return@withContext
                     }
                     val labels = pages.map { page ->
-                        val datePart = page.lastEditedTime.take(10)
-                        if (datePart.isNotEmpty()) "${page.title} ($datePart)" else page.title
+                        PublishManager.formatNotionPageTreeLabel(page, includeDate = true)
                     }.toTypedArray()
                     AlertDialog.Builder(this@MainActivity)
                         .setTitle(getString(R.string.dialog_notion_select_parent_title))
@@ -1559,10 +1573,87 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val btnCreateDefaultFolders = Button(this).apply {
+            text = getString(R.string.btn_notion_create_default_folders)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener {
+                val currentToken = EditorSettings.resolveUpdatedSecret(
+                    EditorSettings.notionToken,
+                    notionToken.text.toString(),
+                    trimInput = true
+                ).trim()
+                if (currentToken.isEmpty()) {
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_notion_token_required), Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val rootId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
+                if (rootId.isEmpty()) {
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_notion_parent_required), Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                val defaultFolders = listOf(
+                    getString(R.string.notion_default_folder_notes),
+                    getString(R.string.notion_default_folder_todo),
+                    getString(R.string.notion_default_folder_shopping),
+                    getString(R.string.notion_default_folder_wishlist)
+                )
+                val loadingDialog = AlertDialog.Builder(this@MainActivity)
+                    .setMessage(getString(R.string.msg_notion_creating_folders))
+                    .setCancelable(false)
+                    .show()
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = PublishManager.createMissingNotionFolders(currentToken, rootId, defaultFolders)
+                    withContext(Dispatchers.Main) {
+                        if (loadingDialog.isShowing) {
+                            try {
+                                loadingDialog.dismiss()
+                            } catch (_: Exception) {
+                            }
+                        }
+                        if (isFinishing || isDestroyed) return@withContext
+                        if (!res.success) {
+                            val isAuthError = res.httpStatusCode == 401
+                            val errTitle = if (isAuthError) {
+                                getString(R.string.dialog_notion_auth_error_title)
+                            } else {
+                                getString(R.string.btn_notion_create_default_folders)
+                            }
+                            val errMsg = if (isAuthError) {
+                                getString(R.string.msg_notion_error_401)
+                            } else {
+                                getString(R.string.msg_notion_create_folders_failed, res.errorMessage ?: "Unknown error")
+                            }
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle(errTitle)
+                                .setMessage(errMsg)
+                                .setPositiveButton(getString(R.string.btn_ok), null)
+                                .show()
+                            return@withContext
+                        }
+                        val folderRes = res.data ?: return@withContext
+                        val msg = if (folderRes.createdTitles.isEmpty()) {
+                            getString(R.string.toast_notion_folders_already_exist)
+                        } else {
+                            getString(
+                                R.string.toast_notion_folders_created,
+                                folderRes.createdTitles.size,
+                                folderRes.skippedTitles.size
+                            )
+                        }
+                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
         container.addView(notionToken)
         container.addView(notionBtnRow)
         container.addView(notionPageId)
         container.addView(notionSelectedPageTv)
+        container.addView(btnCreateDefaultFolders)
         addCaption(getString(R.string.caption_notion_guide))
 
         scroll.addView(container)
@@ -1573,15 +1664,27 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton("저장") { _, _ ->
                 EditorSettings.wpSiteUrl = wpUrl.text.toString().trim()
                 EditorSettings.wpUsername = wpUser.text.toString().trim()
-                EditorSettings.wpAppPassword = wpPass.text.toString().trim()
+                EditorSettings.wpAppPassword = EditorSettings.resolveUpdatedSecret(
+                    EditorSettings.wpAppPassword,
+                    wpPass.text.toString(),
+                    trimInput = true
+                )
 
                 EditorSettings.ghOwnerRepo = ghRepo.text.toString().trim()
                 EditorSettings.ghBranch = ghBranch.text.toString().trim().ifEmpty { "main" }
-                EditorSettings.ghToken = ghToken.text.toString().trim()
+                EditorSettings.ghToken = EditorSettings.resolveUpdatedSecret(
+                    EditorSettings.ghToken,
+                    ghToken.text.toString(),
+                    trimInput = true
+                )
                 EditorSettings.ghPostsDir = ghPostsDir.text.toString().trim()
                 EditorSettings.ghImagesDir = ghImagesDir.text.toString().trim()
 
-                EditorSettings.notionToken = notionToken.text.toString().trim()
+                EditorSettings.notionToken = EditorSettings.resolveUpdatedSecret(
+                    EditorSettings.notionToken,
+                    notionToken.text.toString(),
+                    trimInput = true
+                )
                 EditorSettings.notionParentPageId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
 
                 EditorSettings.save(this)
@@ -1604,7 +1707,7 @@ class MainActivity : AppCompatActivity() {
             val isNotionToken = (clipText.startsWith("ntn_") || clipText.startsWith("secret_")) &&
                 !clipText.any { it.isWhitespace() }
             if (isNotionToken) {
-                if (notionToken.text.toString().trim().isEmpty()) {
+                if (!hasSavedNotionToken && EditorSettings.notionToken.trim().isEmpty() && notionToken.text.toString().trim().isEmpty()) {
                     notionToken.setText(clipText)
                     lastHandledNotionClip = clipText
                     Toast.makeText(this, getString(R.string.toast_notion_token_autofilled), Toast.LENGTH_LONG).show()
@@ -1662,6 +1765,61 @@ class MainActivity : AppCompatActivity() {
         val titleInput = EditText(this).apply {
             hint = "게시글 제목"
             setText(defaultTitle)
+        }
+
+        val notionParentContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 6, 0, 4)
+            visibility = View.GONE
+        }
+        val notionParentLabel = TextView(this).apply {
+            text = getString(R.string.publish_notion_parent_label)
+            textSize = 12f
+            setTextColor(Color.GRAY)
+        }
+        val notionParentSpinner = Spinner(this)
+        notionParentContainer.addView(notionParentLabel)
+        notionParentContainer.addView(notionParentSpinner)
+
+        var notionParentPages: List<NotionPageSummary> = emptyList()
+        var notionParentLoadedToken: String? = null
+        var selectedNotionParentId: String = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId)
+
+        fun populateNotionParentSpinner(pages: List<NotionPageSummary>, fallbackLabel: String? = null) {
+            notionParentPages = pages
+            val items = if (pages.isNotEmpty()) {
+                pages.map { PublishManager.formatNotionPageTreeLabel(it, includeDate = false) }
+            } else {
+                listOf(
+                    fallbackLabel ?: if (selectedNotionParentId.isNotEmpty()) {
+                        getString(R.string.publish_notion_parent_default, selectedNotionParentId.take(8))
+                    } else {
+                        getString(R.string.publish_notion_parent_not_set)
+                    }
+                )
+            }
+            notionParentSpinner.adapter = ArrayAdapter(
+                this@MainActivity,
+                android.R.layout.simple_spinner_dropdown_item,
+                items
+            )
+            if (pages.isNotEmpty()) {
+                val matchIdx = pages.indexOfFirst {
+                    PublishManager.normalizeNotionPageId(it.id) == selectedNotionParentId
+                }
+                val targetIdx = if (matchIdx >= 0) matchIdx else 0
+                notionParentSpinner.setSelection(targetIdx)
+                selectedNotionParentId = PublishManager.normalizeNotionPageId(pages[targetIdx].id)
+            }
+        }
+
+        notionParentSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                notionParentPages.getOrNull(position)?.let { chosen ->
+                    selectedNotionParentId = PublishManager.normalizeNotionPageId(chosen.id)
+                }
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
         val notionModeGroup = RadioGroup(this).apply {
@@ -1736,6 +1894,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(targetSpinner)
         layout.addView(TextView(this).apply { text = "게시글 제목"; textSize = 12f; setTextColor(Color.GRAY); setPadding(0, 10, 0, 0) })
         layout.addView(titleInput)
+        layout.addView(notionParentContainer)
         layout.addView(notionModeGroup)
         layout.addView(statusGroup)
         layout.addView(infoTv)
@@ -1749,8 +1908,39 @@ class MainActivity : AppCompatActivity() {
             .setNegativeButton("닫기", null)
             .create()
 
+        fun loadNotionParentPagesIfNeeded(force: Boolean = false) {
+            val token = EditorSettings.notionToken.trim()
+            if (token.isEmpty()) {
+                notionParentLoadedToken = null
+                populateNotionParentSpinner(emptyList(), getString(R.string.publish_notion_parent_not_set))
+                return
+            }
+            if (!force && notionParentLoadedToken == token && notionParentPages.isNotEmpty()) {
+                return
+            }
+            populateNotionParentSpinner(emptyList(), getString(R.string.msg_notion_loading_pages))
+            lifecycleScope.launch(Dispatchers.IO) {
+                val res = PublishManager.listNotionPages(token)
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
+                    if (res.success && !res.data.isNullOrEmpty()) {
+                        notionParentLoadedToken = token
+                        populateNotionParentSpinner(res.data)
+                    } else {
+                        populateNotionParentSpinner(emptyList())
+                    }
+                }
+            }
+        }
+
         btnAccountCfg.setOnClickListener {
-            showPublishAccountsDialog()
+            showPublishAccountsDialog {
+                selectedNotionParentId = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId)
+                val currentTarget = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition)
+                if (currentTarget == PublishTargetType.NOTION) {
+                    loadNotionParentPagesIfNeeded(force = true)
+                }
+            }
         }
 
         fun updateActionButtonsForTarget(pos: Int) {
@@ -1758,6 +1948,10 @@ class MainActivity : AppCompatActivity() {
             statusGroup.visibility = if (targetType == PublishTargetType.WORDPRESS) View.VISIBLE else View.GONE
             val showNotionMode = targetType == PublishTargetType.NOTION && !tab.notionPageId.isNullOrBlank()
             notionModeGroup.visibility = if (showNotionMode) View.VISIBLE else View.GONE
+            notionParentContainer.visibility = if (targetType == PublishTargetType.NOTION) View.VISIBLE else View.GONE
+            if (targetType == PublishTargetType.NOTION) {
+                loadNotionParentPagesIfNeeded(force = false)
+            }
             when (targetType) {
                 PublishTargetType.WORDPRESS -> {
                     btnAccountCfg.text = getString(R.string.publish_btn_account_wp)
@@ -1845,7 +2039,8 @@ class MainActivity : AppCompatActivity() {
                             webDavFileUrl = tab.webDavUrl,
                             remoteGitHubPath = tab.remoteGitHubPath,
                             notionPageId = tab.notionPageId,
-                            overwriteExistingNotionPage = overwriteNotion
+                            overwriteExistingNotionPage = overwriteNotion,
+                            notionParentPageIdOverride = selectedNotionParentId.ifEmpty { null }
                         )
                     ) { msg ->
                         runOnUiThread { progressTv.text = msg }
@@ -2032,8 +2227,7 @@ class MainActivity : AppCompatActivity() {
                     return@withContext
                 }
                 val labels = pages.map { page ->
-                    val datePart = page.lastEditedTime.take(10)
-                    if (datePart.isNotEmpty()) "${page.title} ($datePart)" else page.title
+                    PublishManager.formatNotionPageTreeLabel(page, includeDate = true)
                 }.toTypedArray()
 
                 AlertDialog.Builder(this@MainActivity)
@@ -4960,10 +5154,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         enum class QuickBarAction {
+            TOGGLE_PHONE_PAGE,
             SAVE,
             UNDO,
             REDO,
-            INDENT,
             FIND,
             PREVIEW,
             PUBLISH,
@@ -4989,41 +5183,67 @@ class MainActivity : AppCompatActivity() {
         )
 
         val QUICK_BAR_SYMBOLS: List<String> = listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*")
+        val PHONE_CURSOR_PAGE_SYMBOLS: List<String> = listOf("\u0060", "#", "-")
 
         fun isDexOrHardwareKeyboardMode(
             isSamsungDex: Boolean,
             displayId: Int?,
-            hardKeyboardHidden: Int
+            hardKeyboardHidden: Int,
+            smallestScreenWidthDp: Int = 0
         ): Boolean {
             val isExternalDisplay = displayId != null && displayId != Display.DEFAULT_DISPLAY
-            val hasHardKeyboard = hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
-            return isSamsungDex || isExternalDisplay || hasHardKeyboard
+            val hasTabletHardwareKeyboard =
+                hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO && smallestScreenWidthDp >= 600
+            return isSamsungDex || isExternalDisplay || hasTabletHardwareKeyboard
         }
 
         fun resolveQuickBarMode(
             isSamsungDex: Boolean,
             displayId: Int?,
-            hardKeyboardHidden: Int
+            hardKeyboardHidden: Int,
+            smallestScreenWidthDp: Int = 0
         ): QuickBarMode {
-            return if (isDexOrHardwareKeyboardMode(isSamsungDex, displayId, hardKeyboardHidden)) {
+            return if (isDexOrHardwareKeyboardMode(isSamsungDex, displayId, hardKeyboardHidden, smallestScreenWidthDp)) {
                 QuickBarMode.DESKTOP_KEYBOARD
             } else {
                 QuickBarMode.PHONE_TOUCH
             }
         }
 
-        fun buildQuickBarSpecs(mode: QuickBarMode): List<QuickBarItemSpec> {
+        fun buildQuickBarSpecs(
+            mode: QuickBarMode,
+            isPhoneCursorPage: Boolean = false
+        ): List<QuickBarItemSpec> {
             val symbolSpecs = QUICK_BAR_SYMBOLS.map { QuickBarItemSpec(QuickBarAction.INSERT_SYMBOL, it) }
             return when (mode) {
-                QuickBarMode.PHONE_TOUCH -> listOf(
-                    QuickBarItemSpec(QuickBarAction.SAVE),
-                    QuickBarItemSpec(QuickBarAction.UNDO),
-                    QuickBarItemSpec(QuickBarAction.REDO),
-                    QuickBarItemSpec(QuickBarAction.INDENT),
-                    QuickBarItemSpec(QuickBarAction.FIND),
-                    QuickBarItemSpec(QuickBarAction.PREVIEW),
-                    QuickBarItemSpec(QuickBarAction.PUBLISH)
-                ) + symbolSpecs
+                QuickBarMode.PHONE_TOUCH -> if (!isPhoneCursorPage) {
+                    listOf(
+                        QuickBarItemSpec(QuickBarAction.TOGGLE_PHONE_PAGE),
+                        QuickBarItemSpec(QuickBarAction.SAVE),
+                        QuickBarItemSpec(QuickBarAction.UNDO),
+                        QuickBarItemSpec(QuickBarAction.REDO),
+                        QuickBarItemSpec(QuickBarAction.SELECT_MODE),
+                        QuickBarItemSpec(QuickBarAction.COPY),
+                        QuickBarItemSpec(QuickBarAction.PASTE),
+                        QuickBarItemSpec(QuickBarAction.BOOKMARK),
+                        QuickBarItemSpec(QuickBarAction.SCRAP_MODE),
+                        QuickBarItemSpec(QuickBarAction.FIND),
+                        QuickBarItemSpec(QuickBarAction.PREVIEW),
+                        QuickBarItemSpec(QuickBarAction.PUBLISH)
+                    )
+                } else {
+                    listOf(
+                        QuickBarItemSpec(QuickBarAction.TOGGLE_PHONE_PAGE),
+                        QuickBarItemSpec(QuickBarAction.ARROW_LEFT),
+                        QuickBarItemSpec(QuickBarAction.ARROW_DOWN),
+                        QuickBarItemSpec(QuickBarAction.ARROW_UP),
+                        QuickBarItemSpec(QuickBarAction.ARROW_RIGHT),
+                        QuickBarItemSpec(QuickBarAction.TAB),
+                        QuickBarItemSpec(QuickBarAction.ESC),
+                        QuickBarItemSpec(QuickBarAction.HOME),
+                        QuickBarItemSpec(QuickBarAction.END)
+                    ) + PHONE_CURSOR_PAGE_SYMBOLS.map { QuickBarItemSpec(QuickBarAction.INSERT_SYMBOL, it) }
+                }
                 QuickBarMode.DESKTOP_KEYBOARD -> listOf(
                     QuickBarItemSpec(QuickBarAction.UNDO),
                     QuickBarItemSpec(QuickBarAction.REDO),

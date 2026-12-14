@@ -14,16 +14,9 @@ import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
-import java.security.SecureRandom
-import java.security.cert.X509Certificate
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import javax.net.ssl.HostnameVerifier
-import javax.net.ssl.HttpsURLConnection
-import javax.net.ssl.SSLContext
-import javax.net.ssl.TrustManager
-import javax.net.ssl.X509TrustManager
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -48,7 +41,8 @@ data class PublishRequest(
     val webDavFileUrl: String?,
     val remoteGitHubPath: String? = null,
     val notionPageId: String? = null,
-    val overwriteExistingNotionPage: Boolean = false
+    val overwriteExistingNotionPage: Boolean = false,
+    val notionParentPageIdOverride: String? = null
 )
 
 data class PublishOutcome(
@@ -70,7 +64,14 @@ data class GitHubContentItem(
 data class NotionPageSummary(
     val id: String,
     val title: String,
-    val lastEditedTime: String
+    val lastEditedTime: String,
+    val parentPageId: String? = null,
+    val depth: Int = 0
+)
+
+data class NotionDefaultFoldersResult(
+    val createdTitles: List<String>,
+    val skippedTitles: List<String>
 )
 
 data class RemoteFetchResult<T>(
@@ -83,19 +84,6 @@ data class RemoteFetchResult<T>(
 object PublishManager {
 
     private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 TextEdit/1.0"
-
-    private val permissiveSslSocketFactory by lazy {
-        val trustAll = arrayOf<TrustManager>(object : X509TrustManager {
-            override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) {}
-            override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {}
-            override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
-        })
-        SSLContext.getInstance("TLS").apply {
-            init(null, trustAll, SecureRandom())
-        }.socketFactory
-    }
-
-    private val permissiveHostnameVerifier = HostnameVerifier { _, _ -> true }
 
     private fun formatExceptionDetail(e: Throwable): String {
         val sb = StringBuilder()
@@ -296,10 +284,6 @@ object PublishManager {
         while (redirects < 5) {
             val url = URL(currentUrl)
             val conn = (url.openConnection() as HttpURLConnection).apply {
-                if (this is HttpsURLConnection) {
-                    sslSocketFactory = permissiveSslSocketFactory
-                    hostnameVerifier = permissiveHostnameVerifier
-                }
                 instanceFollowRedirects = false
                 requestMethod = method
                 connectTimeout = 20_000
@@ -851,7 +835,9 @@ object PublishManager {
         onProgress: (String) -> Unit
     ): PublishOutcome {
         val token = EditorSettings.notionToken.trim()
-        val parentId = normalizeNotionPageId(EditorSettings.notionParentPageId)
+        val parentId = normalizeNotionPageId(
+            req.notionParentPageIdOverride?.takeIf { it.isNotBlank() } ?: EditorSettings.notionParentPageId
+        )
         val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
         return publishToNotionWithExecutor(
             req = req,
@@ -1086,6 +1072,13 @@ object PublishManager {
             val id = pageObj.optString("id", "")
             if (id.isEmpty()) continue
             val lastEdited = pageObj.optString("last_edited_time", "")
+            val parentObj = pageObj.optJSONObject("parent")
+            val rawParentId = if (parentObj != null && !parentObj.isNull("page_id")) {
+                parentObj.optString("page_id", "")
+            } else {
+                ""
+            }
+            val parentPageId = normalizeNotionPageId(rawParentId).ifEmpty { null }
             var title = ""
             val props = pageObj.optJSONObject("properties")
             if (props != null) {
@@ -1114,9 +1107,68 @@ object PublishManager {
                     }
                 }
             }
-            pages.add(NotionPageSummary(id = id, title = title.ifEmpty { "Untitled" }, lastEditedTime = lastEdited))
+            pages.add(
+                NotionPageSummary(
+                    id = id,
+                    title = title.ifEmpty { "Untitled" },
+                    lastEditedTime = lastEdited,
+                    parentPageId = parentPageId
+                )
+            )
         }
-        return pages
+        return sortNotionPagesAsTree(pages)
+    }
+
+    fun sortNotionPagesAsTree(pages: List<NotionPageSummary>): List<NotionPageSummary> {
+        if (pages.isEmpty()) return emptyList()
+        val byNormalizedId = LinkedHashMap<String, NotionPageSummary>(pages.size)
+        for (page in pages) {
+            val key = normalizeNotionPageId(page.id)
+            if (!byNormalizedId.containsKey(key)) {
+                byNormalizedId[key] = page
+            }
+        }
+        val roots = ArrayList<NotionPageSummary>()
+        val childrenByParent = HashMap<String, ArrayList<NotionPageSummary>>()
+        for ((normId, page) in byNormalizedId) {
+            val normParent = page.parentPageId?.let { normalizeNotionPageId(it) }?.ifEmpty { null }
+            if (normParent != null && normParent != normId && byNormalizedId.containsKey(normParent)) {
+                childrenByParent.getOrPut(normParent) { ArrayList() }.add(page)
+            } else {
+                roots.add(page)
+            }
+        }
+
+        val ordered = ArrayList<NotionPageSummary>(byNormalizedId.size)
+        val visited = HashSet<String>(byNormalizedId.size)
+        fun visit(page: NotionPageSummary, depth: Int) {
+            val normId = normalizeNotionPageId(page.id)
+            if (!visited.add(normId)) return
+            ordered.add(page.copy(depth = depth))
+            val children = childrenByParent[normId] ?: return
+            for (child in children) {
+                visit(child, depth + 1)
+            }
+        }
+        for (root in roots) {
+            visit(root, 0)
+        }
+        for ((normId, page) in byNormalizedId) {
+            if (!visited.contains(normId)) {
+                visit(page, 0)
+            }
+        }
+        return ordered
+    }
+
+    fun formatNotionPageTreeLabel(page: NotionPageSummary, includeDate: Boolean = false): String {
+        val prefix = if (page.depth > 0) "  ".repeat(page.depth - 1) + "\u2514 " else ""
+        val datePart = if (includeDate) page.lastEditedTime.take(10) else ""
+        return if (datePart.isNotEmpty()) {
+            "$prefix${page.title} ($datePart)"
+        } else {
+            "$prefix${page.title}"
+        }
     }
 
     fun notionBlocksToMarkdown(rawJson: String): String {
@@ -1177,7 +1229,7 @@ object PublishManager {
             val payload = JSONObject().apply {
                 put("filter", JSONObject().put("value", "page").put("property", "object"))
                 put("sort", JSONObject().put("direction", "descending").put("timestamp", "last_edited_time"))
-                put("page_size", 50)
+                put("page_size", 100)
             }.toString().toByteArray(Charsets.UTF_8)
             val (code, body, _) = executeRequest(
                 "POST",
@@ -1234,6 +1286,119 @@ object PublishManager {
                 pages++
             }
             RemoteFetchResult(true, notionBlocksToMarkdown(combined.toString()))
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+        }
+    }
+
+    internal fun createMissingNotionFoldersWithExecutor(
+        rootParentPageId: String,
+        folderTitles: List<String>,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<NotionDefaultFoldersResult> {
+        val cleanRootId = normalizeNotionPageId(rootParentPageId)
+        if (cleanRootId.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "Notion parent Page ID is not configured.")
+        }
+        val existingChildTitles = HashSet<String>()
+        var cursor: String? = null
+        var pageCount = 0
+        while (pageCount < 20) {
+            val url = buildString {
+                append("https://api.notion.com/v1/blocks/$cleanRootId/children?page_size=100")
+                val cur = cursor
+                if (!cur.isNullOrEmpty()) {
+                    append("&start_cursor=").append(WebDavClient.encodeSegment(cur))
+                }
+            }
+            val (code, body) = executor("GET", url, null)
+            if (code !in 200..299) {
+                return RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}", httpStatusCode = code)
+            }
+            val obj = JSONObject(body)
+            val results = obj.optJSONArray("results")
+            if (results != null) {
+                for (i in 0 until results.length()) {
+                    val blk = results.optJSONObject(i) ?: continue
+                    if (blk.optBoolean("archived", false) || blk.optBoolean("in_trash", false)) continue
+                    if (blk.optString("type", "") == "child_page") {
+                        val title = blk.optJSONObject("child_page")?.optString("title", "")?.trim().orEmpty()
+                        if (title.isNotEmpty()) {
+                            existingChildTitles.add(title.lowercase(Locale.ROOT))
+                        }
+                    }
+                }
+            }
+            val hasMore = obj.optBoolean("has_more", false)
+            val nextCursor = if (obj.isNull("next_cursor")) "" else obj.optString("next_cursor", "")
+            if (!hasMore || nextCursor.isEmpty()) break
+            cursor = nextCursor
+            pageCount++
+        }
+
+        val created = ArrayList<String>()
+        val skipped = ArrayList<String>()
+        for (rawTitle in folderTitles) {
+            val title = rawTitle.trim()
+            if (title.isEmpty()) continue
+            val normalizedKey = title.lowercase(Locale.ROOT)
+            if (existingChildTitles.contains(normalizedKey)) {
+                skipped.add(title)
+                continue
+            }
+            val payload = JSONObject().apply {
+                put("parent", JSONObject().put("page_id", cleanRootId))
+                put(
+                    "properties",
+                    JSONObject().put(
+                        "title",
+                        JSONObject().put(
+                            "title",
+                            JSONArray().put(
+                                JSONObject().put("text", JSONObject().put("content", title))
+                            )
+                        )
+                    )
+                )
+            }.toString()
+            val (postCode, postBody) = executor("POST", "https://api.notion.com/v1/pages", payload)
+            if (postCode !in 200..299) {
+                return RemoteFetchResult(false, errorMessage = "Notion API HTTP $postCode: ${postBody.take(180)}", httpStatusCode = postCode)
+            }
+            existingChildTitles.add(normalizedKey)
+            created.add(title)
+        }
+        return RemoteFetchResult(true, NotionDefaultFoldersResult(createdTitles = created, skippedTitles = skipped))
+    }
+
+    fun createMissingNotionFolders(
+        token: String,
+        rootParentPageId: String,
+        folderTitles: List<String>
+    ): RemoteFetchResult<NotionDefaultFoldersResult> {
+        val cleanToken = token.trim()
+        if (cleanToken.isEmpty()) {
+            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+        }
+        val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
+        return try {
+            createMissingNotionFoldersWithExecutor(
+                rootParentPageId = rootParentPageId,
+                folderTitles = folderTitles
+            ) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else "application/json"
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $cleanToken",
+                    bodyBytes,
+                    contentType,
+                    null,
+                    headers
+                )
+                code to body
+            }
         } catch (e: Exception) {
             RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
         }

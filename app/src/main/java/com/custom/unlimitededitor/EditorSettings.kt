@@ -21,6 +21,9 @@ object EditorSettings {
     const val MIN_FONT_SIZE_SP: Float = 11f
     const val MAX_FONT_SIZE_SP: Float = 36f
     const val DEFAULT_FONT_SIZE_SP: Float = 16f
+    const val DIFF_MINIMAP_CENTER: Int = 0
+    const val DIFF_MINIMAP_LEFT: Int = 1
+    const val DIFF_MINIMAP_HIDDEN: Int = 2
 
     var themeIndex: Int = 0
     var fontFamilyIndex: Int = 1 // 0: Sans, 1: Monospace, 2: Serif
@@ -49,6 +52,7 @@ object EditorSettings {
     var appLanguage: String = "system"
     var appLockEnabled: Boolean = false
     var dexImeTipShown: Boolean = false
+    var diffMinimapPosition: Int = DIFF_MINIMAP_CENTER
 
     var webDavBaseUrl: String = ""
     var webDavUsername: String = ""
@@ -103,6 +107,8 @@ object EditorSettings {
         appLanguage = p.getString("appLanguage", "system") ?: "system"
         appLockEnabled = p.getBoolean("appLockEnabled", false)
         dexImeTipShown = p.getBoolean("dexImeTipShown", false)
+        diffMinimapPosition = p.getInt("diffMinimapPosition", DIFF_MINIMAP_CENTER)
+            .coerceIn(DIFF_MINIMAP_CENTER, DIFF_MINIMAP_HIDDEN)
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
@@ -161,6 +167,7 @@ object EditorSettings {
             .putString("appLanguage", appLanguage)
             .putBoolean("appLockEnabled", appLockEnabled)
             .putBoolean("dexImeTipShown", dexImeTipShown)
+            .putInt("diffMinimapPosition", diffMinimapPosition.coerceIn(DIFF_MINIMAP_CENTER, DIFF_MINIMAP_HIDDEN))
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
             .putString("webDavPassword", encryptSecret(webDavPassword))
@@ -237,6 +244,12 @@ object EditorSettings {
     fun resolveUpdatedSecret(existingValue: String, userInput: String, trimInput: Boolean = true): String {
         val candidate = if (trimInput) userInput.trim() else userInput
         return if (candidate.isEmpty()) existingValue else candidate
+    }
+
+    fun nextDiffMinimapPosition(current: Int): Int = when (current) {
+        DIFF_MINIMAP_CENTER -> DIFF_MINIMAP_LEFT
+        DIFF_MINIMAP_LEFT -> DIFF_MINIMAP_HIDDEN
+        else -> DIFF_MINIMAP_CENTER
     }
 
     fun getTypeface(): Typeface = when (fontFamilyIndex) {

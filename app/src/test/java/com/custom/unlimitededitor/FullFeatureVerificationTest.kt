@@ -3,6 +3,7 @@ package com.custom.unlimitededitor
 import android.content.res.Configuration
 import android.view.Display
 import android.view.KeyEvent
+import android.view.inputmethod.EditorInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -445,8 +446,18 @@ class FullFeatureVerificationTest {
         )
         assertEquals(0, createdIdx)
         assertEquals(1, emptyTabs.size)
-        assertEquals("제목없음.md", emptyTabs[0].title)
+        assertEquals("Untitled.md", emptyTabs[0].title)
         assertEquals(SyntaxHighlighter.Lang.MARKDOWN, emptyTabs[0].syntaxLangOverride)
+
+        val localizedTabs = mutableListOf<TabSession>()
+        val localizedIdx = MainActivity.createTabForSelectedLanguage(
+            tabs = localizedTabs,
+            currentTabIndex = -1,
+            chosenLang = SyntaxHighlighter.Lang.MARKDOWN,
+            untitledBaseName = "제목없음"
+        )
+        assertEquals(0, localizedIdx)
+        assertEquals("제목없음.md", localizedTabs[0].title)
 
         val expectedExtensions = mapOf(
             SyntaxHighlighter.Lang.MARKDOWN to "md",
@@ -545,23 +556,12 @@ class FullFeatureVerificationTest {
     }
 
     @Test
-    fun f6AndF10FocusCycleWorksWithAndWithoutQuickBar() {
+    fun f10FocusCycleTogglesBetweenEditorAndMenuBar() {
         assertEquals(FocusRegion.MENU, FocusCycle.nextForF10(FocusRegion.EDITOR))
         assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.MENU))
         assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.QUICK))
         assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.STATUS))
         assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF10(FocusRegion.OTHER))
-
-        val allRegions = setOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.QUICK, FocusRegion.STATUS)
-        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.EDITOR, allRegions))
-        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(FocusRegion.MENU, allRegions))
-        assertEquals(FocusRegion.STATUS, FocusCycle.nextForF6(FocusRegion.QUICK, allRegions))
-        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.STATUS, allRegions))
-
-        val noQuickRegions = setOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.STATUS)
-        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.EDITOR, noQuickRegions))
-        assertEquals(FocusRegion.STATUS, FocusCycle.nextForF6(FocusRegion.MENU, noQuickRegions))
-        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.STATUS, noQuickRegions))
     }
 
     @Test
@@ -868,6 +868,7 @@ class FullFeatureVerificationTest {
             isPhoneCursorPage = false
         )
         val phonePage1Actions = phonePage1Specs.map { it.action }
+        assertEquals(11, phonePage1Actions.size)
         assertEquals(
             listOf(
                 MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE,
@@ -877,7 +878,6 @@ class FullFeatureVerificationTest {
                 MainActivity.Companion.QuickBarAction.SELECT_MODE,
                 MainActivity.Companion.QuickBarAction.COPY,
                 MainActivity.Companion.QuickBarAction.PASTE,
-                MainActivity.Companion.QuickBarAction.BOOKMARK,
                 MainActivity.Companion.QuickBarAction.SCRAP_MODE,
                 MainActivity.Companion.QuickBarAction.FIND,
                 MainActivity.Companion.QuickBarAction.PREVIEW,
@@ -896,17 +896,18 @@ class FullFeatureVerificationTest {
         )
         assertNotEquals(phonePage1Specs, phonePage2Specs)
         val phonePage2Actions = phonePage2Specs.map { it.action }
+        assertEquals(12, phonePage2Actions.size)
         assertEquals(
             listOf(
                 MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE,
-                MainActivity.Companion.QuickBarAction.ARROW_LEFT,
-                MainActivity.Companion.QuickBarAction.ARROW_DOWN,
-                MainActivity.Companion.QuickBarAction.ARROW_UP,
-                MainActivity.Companion.QuickBarAction.ARROW_RIGHT,
-                MainActivity.Companion.QuickBarAction.TAB,
-                MainActivity.Companion.QuickBarAction.ESC,
                 MainActivity.Companion.QuickBarAction.HOME,
                 MainActivity.Companion.QuickBarAction.END,
+                MainActivity.Companion.QuickBarAction.ARROW_LEFT,
+                MainActivity.Companion.QuickBarAction.ARROW_RIGHT,
+                MainActivity.Companion.QuickBarAction.ARROW_UP,
+                MainActivity.Companion.QuickBarAction.ARROW_DOWN,
+                MainActivity.Companion.QuickBarAction.TAB,
+                MainActivity.Companion.QuickBarAction.ESC,
                 MainActivity.Companion.QuickBarAction.INSERT_SYMBOL,
                 MainActivity.Companion.QuickBarAction.INSERT_SYMBOL,
                 MainActivity.Companion.QuickBarAction.INSERT_SYMBOL
@@ -1045,5 +1046,474 @@ class FullFeatureVerificationTest {
             "",
             EditorSettings.resolveUpdatedSecret("", "   ")
         )
+    }
+
+    @Test
+    fun diffInlineRangeHighlightsOnlyChangedSegmentBetweenCommonPrefixAndSuffix() {
+        val left = "val totalCount = 100 items"
+        val right = "val totalCount = 250 items"
+        val leftRange = DiffEngine.computeInlineDiffRange(left, right)
+        val rightRange = DiffEngine.computeInlineDiffRange(right, left)
+        assertNotNull(leftRange)
+        assertNotNull(rightRange)
+        assertEquals("10", left.substring(leftRange!!.start, leftRange.endExclusive))
+        assertEquals("25", right.substring(rightRange!!.start, rightRange.endExclusive))
+
+        // Insertion only on right side: left has no changed span, right highlights inserted middle
+        val base = "hello world"
+        val inserted = "hello kotlin world"
+        assertNull(DiffEngine.computeInlineDiffRange(base, inserted))
+        val insRange = DiffEngine.computeInlineDiffRange(inserted, base)
+        assertNotNull(insRange)
+        assertEquals("kotlin ", inserted.substring(insRange!!.start, insRange.endExclusive))
+
+        // Identical or empty source produces null; non-empty vs empty highlights entire source
+        assertNull(DiffEngine.computeInlineDiffRange("same", "same"))
+        assertNull(DiffEngine.computeInlineDiffRange("", "abc"))
+        val wholeRange = DiffEngine.computeInlineDiffRange("abc", "")
+        assertEquals(DiffEngine.InlineDiffRange(0, 3), wholeRange)
+    }
+
+    @Test
+    fun diffIgnoreWhitespaceAndBlankLinesFilterIgnoredRowsFromBlocksAndMerge() {
+        val leftWs = listOf("alpha", "  val x = 1  ", "beta", "oldLine")
+        val rightWs = listOf("alpha", "\tval   x=1", "beta", "newLine")
+
+        val strictResult = DiffEngine.compare(leftWs, rightWs)
+        assertEquals(2, strictResult.blockStartRowIndices.size)
+        assertEquals(0, strictResult.ignoredCount)
+
+        val ignoreWsResult = DiffEngine.compare(
+            leftWs,
+            rightWs,
+            options = DiffEngine.DiffOptions(ignoreWhitespace = true)
+        )
+        assertEquals(1, ignoreWsResult.blockStartRowIndices.size)
+        assertEquals(1, ignoreWsResult.changedCount)
+        assertEquals(1, ignoreWsResult.ignoredCount)
+        val ignoredWsRow = ignoreWsResult.rows.first { it.type == DiffEngine.RowType.IGNORED }
+        assertEquals("  val x = 1  ", ignoredWsRow.leftText)
+        assertEquals("\tval   x=1", ignoredWsRow.rightText)
+        assertEquals(-1, ignoredWsRow.blockId)
+
+        // Merge with ignoreWhitespace preserves whitespace-only line and merges only real diff block
+        val wsBlocks = DiffEngine.computeDiffBlocks(ignoreWsResult)
+        assertEquals(1, wsBlocks.size)
+        val mergedLeft = DiffEngine.applyBlockToLeft(leftWs, rightWs, wsBlocks[0])
+        assertEquals(listOf("alpha", "  val x = 1  ", "beta", "newLine"), mergedLeft)
+        assertTrue(
+            DiffEngine.compare(
+                mergedLeft,
+                rightWs,
+                options = DiffEngine.DiffOptions(ignoreWhitespace = true)
+            ).blockStartRowIndices.isEmpty()
+        )
+
+        // Ignore blank lines excludes blank-only insertions/deletions from diff blocks
+        val leftBlank = listOf("header", "", "   ", "body", "footer")
+        val rightBlank = listOf("header", "body", "", "footer")
+        val strictBlank = DiffEngine.compare(leftBlank, rightBlank)
+        assertFalse(strictBlank.blockStartRowIndices.isEmpty())
+
+        val ignoreBlank = DiffEngine.compare(
+            leftBlank,
+            rightBlank,
+            options = DiffEngine.DiffOptions(ignoreBlankLines = true)
+        )
+        assertTrue(ignoreBlank.blockStartRowIndices.isEmpty())
+        assertEquals(0, ignoreBlank.changedCount)
+        assertEquals(0, ignoreBlank.addedCount)
+        assertEquals(0, ignoreBlank.deletedCount)
+        assertEquals(3, ignoreBlank.ignoredCount)
+        assertTrue(ignoreBlank.rows.filter { it.type == DiffEngine.RowType.IGNORED }.all { it.blockId == -1 })
+    }
+
+    @Test
+    fun diffAlignsSimilarLinesInsideMultiLineBlockWithPaddingRows() {
+        val left = listOf(
+            "header",
+            "val user = loadUser(id)",
+            "val total = price * count",
+            "footer"
+        )
+        val right = listOf(
+            "header",
+            "// validate input first",
+            "val user = loadUser(userId)",
+            "val total = price * qty",
+            "footer"
+        )
+
+        val pairs = DiffEngine.alignSimilarLines(
+            leftLines = left.subList(1, 3),
+            rightLines = right.subList(1, 4)
+        )
+        assertEquals(listOf(null to 0, 0 to 1, 1 to 2), pairs)
+
+        val diff = DiffEngine.compare(left, right)
+        assertEquals(1, diff.blockStartRowIndices.size)
+        val blockRows = diff.rows.filter { it.blockId == 0 }
+        assertEquals(3, blockRows.size)
+
+        assertEquals(DiffEngine.RowType.ADD, blockRows[0].type)
+        assertEquals("", blockRows[0].leftText)
+        assertEquals("// validate input first", blockRows[0].rightText)
+
+        assertEquals(DiffEngine.RowType.CHANGED, blockRows[1].type)
+        assertEquals("val user = loadUser(id)", blockRows[1].leftText)
+        assertEquals("val user = loadUser(userId)", blockRows[1].rightText)
+
+        assertEquals(DiffEngine.RowType.CHANGED, blockRows[2].type)
+        assertEquals("val total = price * count", blockRows[2].leftText)
+        assertEquals("val total = price * qty", blockRows[2].rightText)
+    }
+
+    @Test
+    fun diffMinimapMapsYCoordinateToTargetRowAndCyclesPositionSetting() {
+        assertEquals(0, DiffEngine.mapMinimapYToRowIndex(0f, 500f, 100))
+        assertEquals(0, DiffEngine.mapMinimapYToRowIndex(-25f, 500f, 100))
+        assertEquals(50, DiffEngine.mapMinimapYToRowIndex(250f, 500f, 100))
+        assertEquals(99, DiffEngine.mapMinimapYToRowIndex(500f, 500f, 100))
+        assertEquals(99, DiffEngine.mapMinimapYToRowIndex(620f, 500f, 100))
+        assertEquals(0, DiffEngine.mapMinimapYToRowIndex(100f, 500f, 0))
+        assertEquals(0, DiffEngine.mapMinimapYToRowIndex(100f, 0f, 100))
+
+        assertEquals(
+            EditorSettings.DIFF_MINIMAP_LEFT,
+            EditorSettings.nextDiffMinimapPosition(EditorSettings.DIFF_MINIMAP_CENTER)
+        )
+        assertEquals(
+            EditorSettings.DIFF_MINIMAP_HIDDEN,
+            EditorSettings.nextDiffMinimapPosition(EditorSettings.DIFF_MINIMAP_LEFT)
+        )
+        assertEquals(
+            EditorSettings.DIFF_MINIMAP_CENTER,
+            EditorSettings.nextDiffMinimapPosition(EditorSettings.DIFF_MINIMAP_HIDDEN)
+        )
+    }
+
+    @Test
+    fun escapeAndBackActionsCloseOverlaysAndNeverExitMainScreenOnEscape() {
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.IGNORE_LOCKED,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = true,
+                hasActiveDiff = true,
+                hasActivePopup = true,
+                hasActiveDialog = true,
+                isSidebarVisible = true,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.CLOSE_DIFF,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = true,
+                hasActivePopup = true,
+                hasActiveDialog = true,
+                isSidebarVisible = true,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.CLOSE_POPUP,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = false,
+                hasActivePopup = true,
+                hasActiveDialog = true,
+                isSidebarVisible = true,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.CLOSE_DIALOG,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = false,
+                hasActivePopup = false,
+                hasActiveDialog = true,
+                isSidebarVisible = true,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.CLOSE_SIDEBAR,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = false,
+                hasActivePopup = false,
+                hasActiveDialog = false,
+                isSidebarVisible = true,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.CLEAR_SELECTION,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = false,
+                hasActivePopup = false,
+                hasActiveDialog = false,
+                isSidebarVisible = false,
+                hasEditorSelection = true
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.EscapeBackAction.STAY_IN_EDITOR,
+            MainActivity.resolveEscapeOrBackAction(
+                isAppLocked = false,
+                hasActiveDiff = false,
+                hasActivePopup = false,
+                hasActiveDialog = false,
+                isSidebarVisible = false,
+                hasEditorSelection = false
+            )
+        )
+    }
+
+    @Test
+    fun jumpDialogEnterSubmitsImmediatelyAndParsesLineAndColumn() {
+        assertEquals(MainActivity.Companion.JumpTarget(42, 1), MainActivity.parseJumpTarget("42", ""))
+        assertEquals(MainActivity.Companion.JumpTarget(15, 8), MainActivity.parseJumpTarget(" 15 ", " 8 "))
+        assertNull(MainActivity.parseJumpTarget("", "3"))
+        assertNull(MainActivity.parseJumpTarget("abc", "1"))
+
+        assertTrue(MainActivity.isJumpSubmitKey(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_DOWN))
+        assertTrue(MainActivity.isJumpSubmitKey(KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.ACTION_DOWN))
+        assertFalse(MainActivity.isJumpSubmitKey(KeyEvent.KEYCODE_ENTER, KeyEvent.ACTION_UP))
+        assertFalse(MainActivity.isJumpSubmitKey(KeyEvent.KEYCODE_ESCAPE, KeyEvent.ACTION_DOWN))
+
+        assertTrue(MainActivity.isJumpSubmitEditorAction(EditorInfo.IME_ACTION_GO, null))
+        assertTrue(MainActivity.isJumpSubmitEditorAction(EditorInfo.IME_ACTION_DONE, null))
+        assertFalse(MainActivity.isJumpSubmitEditorAction(EditorInfo.IME_ACTION_NEXT, null))
+    }
+
+    @Test
+    fun f10FocusRoundTripPreservesEditorThemeBackgroundColor() {
+        val afterFirstF10 = FocusCycle.nextForF10(FocusRegion.EDITOR)
+        assertEquals(FocusRegion.MENU, afterFirstF10)
+        val afterSecondF10 = FocusCycle.nextForF10(afterFirstF10)
+        assertEquals(FocusRegion.EDITOR, afterSecondF10)
+
+        assertFalse(LargeTextEditorView.isDefaultFocusHighlightAllowedOnEditor())
+
+        val themeBackgrounds = listOf(
+            0xFFFFFFFF.toInt(), // Jota Light
+            0xFFF4FAF8.toInt(), // Mint Paper
+            0xFFFBF7EE.toInt(), // Sepia
+            0xFF16181D.toInt(), // Dark
+            0xFFFFFFFF.toInt(), // E-Ink
+            0xFFDEDEDE.toInt()  // Console Chrome
+        )
+        for (bg in themeBackgrounds) {
+            assertEquals(bg, LargeTextEditorView.resolveEditorBackgroundColor(bg, isFocused = false))
+            assertEquals(bg, LargeTextEditorView.resolveEditorBackgroundColor(bg, isFocused = true))
+        }
+    }
+
+    @Test
+    fun gfmTableStrikethroughCalloutFrontmatterMermaidAndMathConvertCorrectly() {
+        val sample = """
+            ---
+            title: Colab Report
+            author: Alice
+            ---
+            # Summary
+
+            ~~deprecated~~ **active** and `**not_bold**` at https://example.com/docs.
+
+            - [x] Done task
+            - [ ] Pending task
+
+            | Name | Score | Rate |
+            |:---|:---:|---:|
+            | Alice | 95 | 99% |
+
+            > [!NOTE] Custom Note
+            > Important details here.
+
+            > [!WARNING]
+            > Watch out for edge cases.
+
+            ```mermaid
+            graph TD
+            A-->B
+            ```
+        """.trimIndent()
+
+        val htmlBody = MarkdownConverter.toHtml(sample)
+        assertTrue(htmlBody.contains("""<div class="frontmatter">"""))
+        assertTrue(htmlBody.contains("""<th>title</th><td>Colab Report</td>"""))
+        assertTrue(htmlBody.contains("""<del>deprecated</del>"""))
+        assertTrue(htmlBody.contains("""<strong>active</strong>"""))
+        assertTrue(htmlBody.contains("""<code>**not_bold**</code>"""))
+        assertFalse(htmlBody.contains("""<strong>not_bold</strong>"""))
+        assertTrue(htmlBody.contains("""<a href="https://example.com/docs" target="_blank" rel="noopener">https://example.com/docs</a>."""))
+        assertTrue(htmlBody.contains("""<input type="checkbox" disabled checked /> Done task"""))
+        assertTrue(htmlBody.contains("""<table>"""))
+        assertTrue(htmlBody.contains("""<th style="text-align:left;">Name</th>"""))
+        assertTrue(htmlBody.contains("""<th style="text-align:center;">Score</th>"""))
+        assertTrue(htmlBody.contains("""<th style="text-align:right;">Rate</th>"""))
+        assertTrue(htmlBody.contains("""<td style="text-align:center;">95</td>"""))
+        assertTrue(htmlBody.contains("""<div class="callout callout-note">"""))
+        assertTrue(htmlBody.contains("""<div class="callout-title">Custom Note</div>"""))
+        assertTrue(htmlBody.contains("""<div class="callout callout-warning">"""))
+        assertTrue(htmlBody.contains("""<div class="mermaid">"""))
+        assertTrue(htmlBody.contains("""A--&gt;B"""))
+
+        val mermaidPreview = MarkdownConverter.toPreviewHtml(sample, isDarkTheme = false)
+        assertTrue(MarkdownConverter.previewHtmlNeedsJavaScript(mermaidPreview))
+        assertTrue(mermaidPreview.contains("mermaid.min.js"))
+        assertFalse(mermaidPreview.contains("katex.min.js"))
+
+        // Plain markdown without mermaid/math disables JS and emits no script tags
+        val plainMd = "# Title\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n~~old~~"
+        val plainPreview = MarkdownConverter.toPreviewHtml(plainMd, isDarkTheme = true)
+        assertFalse(MarkdownConverter.previewHtmlNeedsJavaScript(plainPreview))
+        assertFalse(plainPreview.contains("<script"))
+
+        // Code/plain preview never enables JS
+        assertFalse(MarkdownConverter.previewHtmlNeedsJavaScript(MarkdownConverter.toPlainPreviewHtml("${'$'}x=1${'$'}", false)))
+        assertFalse(MarkdownConverter.previewHtmlNeedsJavaScript(MarkdownConverter.toCodePreviewHtml("val x = \"$$\"", false)))
+
+        // LaTeX math (inline and block) enables KaTeX without italicizing * inside math
+        val mathMd = "Inline ${'$'}a * b + c${'$'} and block:\n\n$$\n\\sum_{i=1}^n x_i\n$$"
+        val mathPreview = MarkdownConverter.toPreviewHtml(mathMd, isDarkTheme = false)
+        assertTrue(MarkdownConverter.previewHtmlNeedsJavaScript(mathPreview))
+        assertTrue(mathPreview.contains("katex.min.js"))
+        assertFalse(mathPreview.contains("mermaid.min.js"))
+        assertFalse(mathPreview.contains("<em>"))
+    }
+
+    @Test
+    fun i18nResourceIdsAndLocalizedUntitledHelpersWork() {
+        val themeResIds = listOf(
+            R.string.theme_jota_light,
+            R.string.theme_mint_paper,
+            R.string.theme_sepia,
+            R.string.theme_dark,
+            R.string.theme_eink,
+            R.string.theme_console_chrome
+        )
+        assertTrue(themeResIds.all { it != 0 })
+        assertEquals(6, themeResIds.toSet().size)
+        assertTrue(EditorTheme::class.java.declaredMethods.any { it.name == "getLabelResId" })
+        assertFalse(EditorTheme::class.java.declaredMethods.any { it.name == "getLabel" })
+
+        val publishResIds = PublishTargetType.values().map { it.labelResId }
+        assertTrue(publishResIds.all { it != 0 })
+        assertEquals(PublishTargetType.values().size, publishResIds.toSet().size)
+
+        assertEquals(
+            "제목 없음",
+            MarkdownConverter.extractTitle(listOf("plain body"), ".txt", untitledFallback = "제목 없음")
+        )
+        assertEquals(
+            "Heading Title",
+            MarkdownConverter.extractTitle(listOf("# Heading Title", "body"), ".txt", untitledFallback = "제목 없음")
+        )
+
+        val localizedUntitled = listOf(
+            "제목없음.txt",
+            "제목 없음_2.txt",
+            "Untitled.txt",
+            "Sin_título.txt",
+            "Sem_título.txt",
+            "未命名.txt",
+            "無題.txt"
+        )
+        for (title in localizedUntitled) {
+            assertTrue("Expected untitled match for $title", MainActivity.isDefaultOrExtensionlessTabTitle(title))
+        }
+        assertFalse(MainActivity.isDefaultOrExtensionlessTabTitle("meeting_notes.md"))
+    }
+
+    @Test
+    fun pinchZoomFontSizeCalculationClampsAndIgnoresSubPixelJitter() {
+        val zoomedIn = LargeTextEditorView.computePinchScaledFontSizeSp(
+            currentFontSizeSp = 16f,
+            scaleFactor = 1.25f,
+            scaledDensity = 2.5f
+        )
+        assertEquals(20f, zoomedIn!!, 0.001f)
+
+        val zoomedOut = LargeTextEditorView.computePinchScaledFontSizeSp(
+            currentFontSizeSp = 20f,
+            scaleFactor = 0.8f,
+            scaledDensity = 2.5f
+        )
+        assertEquals(16f, zoomedOut!!, 0.001f)
+
+        val clampedMax = LargeTextEditorView.computePinchScaledFontSizeSp(
+            currentFontSizeSp = 30f,
+            scaleFactor = 2.0f,
+            scaledDensity = 2.0f
+        )
+        assertEquals(EditorSettings.MAX_FONT_SIZE_SP, clampedMax!!, 0.001f)
+
+        val clampedMin = LargeTextEditorView.computePinchScaledFontSizeSp(
+            currentFontSizeSp = 14f,
+            scaleFactor = 0.5f,
+            scaledDensity = 2.0f
+        )
+        assertEquals(EditorSettings.MIN_FONT_SIZE_SP, clampedMin!!, 0.001f)
+
+        assertNull(
+            LargeTextEditorView.computePinchScaledFontSizeSp(
+                currentFontSizeSp = 16f,
+                scaleFactor = 1.01f,
+                scaledDensity = 2.0f
+            )
+        )
+        assertNull(LargeTextEditorView.computePinchScaledFontSizeSp(16f, 0f, 2.0f))
+        assertNull(LargeTextEditorView.computePinchScaledFontSizeSp(16f, -1.2f, 2.0f))
+        assertNull(LargeTextEditorView.computePinchScaledFontSizeSp(16f, Float.NaN, 2.0f))
+    }
+
+    @Test
+    fun sidebarExplorerSupportsFourModesAndRemoteDuplicateChecks() {
+        assertEquals(
+            listOf(
+                FileExplorerSidebar.Mode.SAF,
+                FileExplorerSidebar.Mode.WEBDAV,
+                FileExplorerSidebar.Mode.GITHUB,
+                FileExplorerSidebar.Mode.NOTION
+            ),
+            FileExplorerSidebar.ALL_MODES
+        )
+        for (mode in FileExplorerSidebar.Mode.values()) {
+            assertEquals(mode, FileExplorerSidebar.resolveModeStateAfterSwitch(mode))
+        }
+        assertEquals("posts", FileExplorerSidebar.resolveGitHubParentPath("posts/2026"))
+        assertEquals("", FileExplorerSidebar.resolveGitHubParentPath("posts"))
+        assertFalse(FileExplorerSidebar.isGitHubConfigured("", "ghp_123"))
+        assertFalse(FileExplorerSidebar.isGitHubConfigured("user/repo", "  "))
+        assertTrue(FileExplorerSidebar.isGitHubConfigured("user/repo", "ghp_123"))
+        assertFalse(FileExplorerSidebar.isNotionConfigured("  "))
+        assertTrue(FileExplorerSidebar.isNotionConfigured("ntn_abc"))
+
+        val tabs = listOf(
+            TabSession(title = "hello.md", remoteGitHubPath = "notes/hello.md", isModified = false),
+            TabSession(
+                title = "plan.md",
+                notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+                isModified = true
+            )
+        )
+        val ghSwitch = MainActivity.checkDuplicateGitHubPath(tabs, "/notes/hello.md")
+        assertEquals(MainActivity.DuplicateOpenAction.SWITCH_EXISTING, ghSwitch.action)
+        assertEquals(0, ghSwitch.existingIndex)
+
+        val ghNew = MainActivity.checkDuplicateGitHubPath(tabs, "notes/other.md")
+        assertEquals(MainActivity.DuplicateOpenAction.OPEN_NEW, ghNew.action)
+
+        val notionModified = MainActivity.checkDuplicateNotionPageId(tabs, "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90")
+        assertEquals(MainActivity.DuplicateOpenAction.PROMPT_MODIFIED, notionModified.action)
+        assertEquals(1, notionModified.existingIndex)
+
+        val notionNew = MainActivity.checkDuplicateNotionPageId(tabs, "11112222333344445555666677778888")
+        assertEquals(MainActivity.DuplicateOpenAction.OPEN_NEW, notionNew.action)
     }
 }

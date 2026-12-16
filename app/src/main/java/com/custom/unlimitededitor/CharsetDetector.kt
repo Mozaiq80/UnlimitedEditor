@@ -1,5 +1,6 @@
 package com.custom.unlimitededitor
 
+import android.content.Context
 import java.nio.ByteBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -13,28 +14,41 @@ data class DetectedEncoding(
 
 object CharsetDetector {
 
-    private val candidateEncodings = listOf(
-        "UTF-8" to "UTF-8",
-        "UTF-16LE" to "UTF-16LE",
-        "UTF-16BE" to "UTF-16BE",
-        "UTF-32LE" to "UTF-32LE",
-        "UTF-32BE" to "UTF-32BE",
-        "EUC-KR" to "EUC-KR",
-        "MS949 (한글 확장)" to "x-windows-949",
-        "Shift_JIS (일본어)" to "Shift_JIS",
-        "GBK (중국어 간체)" to "GBK",
-        "Big5 (중국어 번체)" to "Big5",
-        "Windows-1252" to "windows-1252",
-        "ISO-8859-1" to "ISO-8859-1"
+    private data class EncodingCandidate(
+        val canonicalName: String,
+        val labelResId: Int? = null,
+        val staticLabel: String = canonicalName
     )
 
-    val supportedEncodings: List<Pair<String, String>> by lazy {
-        candidateEncodings.filter { (_, name) ->
+    private val candidateEncodings = listOf(
+        EncodingCandidate("UTF-8"),
+        EncodingCandidate("UTF-16LE"),
+        EncodingCandidate("UTF-16BE"),
+        EncodingCandidate("UTF-32LE"),
+        EncodingCandidate("UTF-32BE"),
+        EncodingCandidate("EUC-KR"),
+        EncodingCandidate("x-windows-949", labelResId = R.string.encoding_ms949),
+        EncodingCandidate("Shift_JIS", labelResId = R.string.encoding_shift_jis),
+        EncodingCandidate("GBK", labelResId = R.string.encoding_gbk),
+        EncodingCandidate("Big5", labelResId = R.string.encoding_big5),
+        EncodingCandidate("windows-1252", staticLabel = "Windows-1252"),
+        EncodingCandidate("ISO-8859-1")
+    )
+
+    private val supportedCandidates: List<EncodingCandidate> by lazy {
+        candidateEncodings.filter { candidate ->
             try {
-                Charset.isSupported(name)
+                Charset.isSupported(candidate.canonicalName)
             } catch (_: Exception) {
                 false
             }
+        }
+    }
+
+    fun getSupportedEncodings(context: Context): List<Pair<String, String>> {
+        return supportedCandidates.map { candidate ->
+            val label = candidate.labelResId?.let { context.getString(it) } ?: candidate.staticLabel
+            label to candidate.canonicalName
         }
     }
 

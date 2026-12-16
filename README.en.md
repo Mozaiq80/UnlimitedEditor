@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.1
+# TextEdit (T.E. / UnlimitedEditor) v1.8.3
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -27,12 +27,12 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Command Palette (`Ctrl+K`):** VS Code-style modal search with real-time keyword/shortcut filtering, `↑/↓` + `Enter` execution, and shortcut badges
 - **Interactive Status Bar:** Displays `[Ln/Col | Encoding | LF/CRLF | Syntax | Theme]` with click-to-configure popups and responsive compact mode on narrow screens
 - **Empty State Quick Launcher:** Clean theme-aware start screen when no tabs are open (New File, Open SAF, Open WebDAV, Recent Files)
-- **Collapsible File Explorer Sidebar (`Ctrl+B`):** Browse local SAF folders and WebDAV trees; side-by-side on DeX/tablets and overlay drawer on narrow screens
+- **Collapsible 4-Mode File Explorer Sidebar (`Ctrl+B`):** Browse local SAF folders, WebDAV trees, GitHub repositories, and hierarchical Notion page trees with `[Open Account Settings]` CTA when unconfigured; side-by-side on DeX/tablets and overlay drawer on narrow screens
 
 ### 3. Search & Diff
 - **Regex Search/Replace (`Ctrl+F` / `Ctrl+H`):** Supports `$1`/`$2` capture group replacement
 - **Line Filtering & Extract to New Tab (`Ctrl+Shift+F`):** Filter matching lines into a new tab
-- **Side-by-Side Diff & Merge (`DiffEngine`):** `Ctrl+D` to compare, `Up`/`Down` block navigation, `Alt+Left`/`Right` merge, `Ctrl+Z`/`Y` undo/redo
+- **Side-by-Side Diff & Merge (`DiffEngine`):** `Ctrl+D` to compare with inline diff highlighting, similar-line alignment, Ignore Whitespace / Ignore Blank Lines toggles, vertical location minimap (`Center` / `Left` / `Hide`), `Up`/`Down` block navigation, `Alt+Left`/`Right` merge, `Ctrl+Z`/`Y` undo/redo
 
 ### 4. Files, Sessions, WebDAV & Publishing
 - **Notepad++-style Session Restoration:** Persistent open tabs, unsaved drafts (`session_drafts`), cursor, and scroll state
@@ -51,14 +51,16 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Biometric / Device PIN App Lock (`BiometricPrompt`):**
   - Protects restored tabs and drafts on launch and resume with a lock overlay (toggleable in Settings)
   - Includes system picker (SAF/Photo Picker) return handling and `ACTION_SCREEN_OFF` security invalidation
-- **Samsung DeX & Hardware Keyboard Shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `F10`, `F6`, `F1`, and more
+- **Samsung DeX & Hardware Keyboard Shortcuts:** `Ctrl+Arrows`, `Ctrl+Shift+Arrows`, `Ctrl+Backspace/Delete`, `F10`, `F1`, and more
 
 ---
 
-## Version History (v1.0.0 ~ v1.8.1)
+## Version History (v1.0.0 ~ v1.8.3)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.8.3** | • **4-Mode Sidebar Explorer (`Ctrl+B`):** Added `GitHub` and `Notion` remote browsing tabs alongside `SAF` (`Local`) and `WebDAV`, with top refresh (`↻`), `[Open Account Settings]` CTA when unconfigured, duplicate-tab prevention, and `Ctrl+S` origin binding<br>• **Two-Finger Pinch Zoom (`LargeTextEditorView`):** Added `ScaleGestureDetector`-based proportional font scaling (clamped to min/max bounds, `< 1px` jitter filtering, `EditorSettings` persistence, and full preservation of single-finger scroll, tap, and selection)<br>• **Slim Phone Touch `quickBar`:** Compacted phone horizontal padding/margins (`12sp`) with localized `contentDescription` on every button (Page 1 `[⌨]`: 11 slim action buttons; Page 2 `[⚡]`: `Home`, `End`, `←→↑↓` prioritized + `Tab`, `Esc`, `` ` ``, `#`, `-`)<br>• **Full 8-File i18n Extraction & 7-Language Sync:** Extracted all remaining hardcoded UI strings across 8 core Kotlin files (0 hardcoded Korean UI strings), synced **591 keys** across all 7 `strings.xml` locales and HTML user guides, cleaned up duplicate status bar refresh in `switchToTab()`, and added unit tests |
+| **v1.8.2** | • **Inline Diff Highlighting:** Highlights only the actual changed segment between common prefix and common suffix on modified (`CHANGED`) lines with a deeper `BackgroundColorSpan`<br>• **Ignore Whitespace & Ignore Blank Lines Toggles:** Adds toolbar toggles in the Diff viewer to normalize whitespace or blank-line differences, rendering ignored rows in muted gray (`IGNORED`) and excluding them from block counts, `↑/↓` navigation, and merge operations<br>• **Align Similar Lines inside Diff Blocks:** Aligns high-similarity left/right lines (common prefix/suffix + LCS ratio) onto the same horizontal row within multi-line diff hunks using blank padding rows<br>• **Vertical Diff Location Minimap (`DiffLocationMinimapView`) & Position Toggle:** Draws a `16dp` vertical minimap showing modified (yellow), added (green), deleted (red), active block (blue outline), and live viewport overlay with instant touch/drag scrubbing, plus a toolbar toggle (`Center` → `Left` → `Hide`) persisted in `EditorSettings`<br>• **7-Language Sync & Unit Tests:** Synced 7-language `strings.xml` and HTML user guides and added unit tests covering inline ranges, whitespace/blank-line ignoring, similar-line alignment, and minimap Y-to-row mapping |
 | **v1.8.1** | • **1-Row 2-Page Phone Touch Quick Bar Toggle:** Keeps single-row height on phones with a one-tap `[⌨]` (core actions) ↔ `[⚡]` (arrows, `Tab`/`Esc`/`Home`/`End`, `` ` ``/`#`/`-`) toggle and `smallestScreenWidthDp < 600` phone-mode guard against false hardware-keyboard triggers<br>• **Notion Parent-Child Tree & Target Parent Selection:** Maps `parent.page_id` into an indented (`└ `) hierarchy across import, page picker, and publish target dropdown; adds a Target Parent Page spinner in Publish (`Ctrl+P`)<br>• **Notion Default Category Folders:** Adds a one-tap button in Notion settings to create missing starter folders (`Quick Notes`, `To-Do`, `Shopping List`, `Wishlist`) without duplicating existing child pages<br>• **Credential Security, KeyStore Encryption & Standard TLS:** Masks GitHub/Notion tokens and WordPress App Password with empty-field + `•••••••• (Saved)` hint to block plaintext copying, preserves saved secrets on blank save, limits Notion clipboard auto-fill to unset tokens, encrypts stored tokens/passwords (including WebDAV) using Android `KeyStore` (`AES/GCM/NoPadding`) with automatic legacy plaintext migration, and removes permissive SSL bypass in `PublishManager` in favor of Android standard TLS verification<br>• **7-Language User Guides & Strings Sync:** Updated Notion setup flow and added multi-device token & Play Protect sideloading Q&A across all 7 HTML guides and synced `strings.xml` |
 | **v1.8.0** | • **Phone Touch vs. Samsung DeX Quick Bar (`quickBar`) Mode Separation:** Accurately detects Samsung DeX (`semDesktopModeEnabled`), external displays (`displayId != DEFAULT_DISPLAY`), and active hardware keyboards (`HARDKEYBOARDHIDDEN_NO`) without false positives on standard phones or `scrcpy` mirroring, with immediate rebuild on `onConfigurationChanged`<br>• **Phone Touch Quick Bar Layout:** Excludes arrow keys and surfaces `[💾 Save]`, `[↩ Undo]`, `[↪ Redo]`, `[⇥ Indent]`, `[🔍 Find]`, `[👀 Preview]`, `[🚀 Publish]` followed by Markdown/code symbols (`#`, `-`, `` ` ``, `[`, `]`, `(`, `)`, `{`, `}`, `*`)<br>• **Unified Save Routing (`Ctrl+S` / Save button):** Routes saves consistently by tab origin priority (`SAF → WebDAV → GitHub → Notion → Save As`)<br>• **Notion Connection & Publishing UX Overhaul:** Added 4-step connection guide, clipboard auto-fill for tokens and Page ID URLs, connected page picker, update existing page (chunked PATCH >100 blocks & 404 fallback) vs. create new page selector, automatic `.md` rename on first publish, and synced 7-language strings & HTML guides |
 | **v1.7.1** | • Fixed Command Palette (`Ctrl + K`) shortcut/label entries for Markdown Preview (`Ctrl + Shift + P`) and External Publish (`Ctrl + P`)<br>• Unified version display in About & Support dialog (`TextEdit vX.Y.Z (BuildN)`)<br>• Implemented `F6` / `F10` UI region focus cycling with visual focus highlights (removed `Esc` focus navigation tip)<br>• Fixed `Ctrl + Shift + K` fenced code block wrapping undo (`Ctrl + Z`) to restore original text and selection range atomically<br>• Added `F8` / `Esc` close shortcut support in Diff viewer (`Ctrl + D`) with editor focus restoration<br>• Added `Y2K` theme documentation across 7-language `strings.xml`, HTML user guides, and `FEATURES.md` |
@@ -96,8 +98,8 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.1-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.1-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.3-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.3-release.apk`
 
 ---
 

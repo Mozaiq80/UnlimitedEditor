@@ -178,7 +178,6 @@
     <string name="shortcut_help_body">[탐색 및 DeX 포커스]
  F1 : 단축키 일람 보기
  F10 : 본문 &lt;-&gt; 상단 메뉴 바 전환
- F6 : 본문 -&gt; 메뉴 바 -&gt; 하단 바 -&gt; 상태바 순환
  Ctrl + , : 환경설정 열기
 
 [파일, 탭 및 클라우드]
@@ -244,7 +243,6 @@
     <string name="sc_desc_publish">외부 발행 (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">현재 줄 북마크 토글</string>
     <string name="sc_desc_bookmark">다음 / 이전 책갈피 이동</string>
-    <string name="sc_desc_dex_focus">UI 영역 순환 포커스 (에디터→메뉴→빠른바→상태바)</string>
     <string name="sc_desc_focus_menu">에디터 ↔ 메뉴바 포커스 전환</string>
     <string name="sc_desc_help">단축키 일람 보기</string>
     <string name="app_lock_title">앱 잠금</string>
@@ -441,4 +439,238 @@
     <string name="toast_notion_folders_created">기본 폴더 %1$d개 생성 완료 (기존 %2$d개 건너뜀).</string>
     <string name="toast_notion_folders_already_exist">기본 폴더가 이미 모두 존재합니다.</string>
     <string name="msg_notion_create_folders_failed">기본 폴더 생성에 실패했습니다.\n%1$s</string>
+    <string name="diff_ignore_whitespace">공백 무시</string>
+    <string name="diff_ignore_blank_lines">빈 줄 무시</string>
+    <string name="diff_minimap_center">미니맵: 가운데</string>
+    <string name="diff_minimap_left">미니맵: 좌측</string>
+    <string name="diff_minimap_hidden">미니맵: 숨김</string>
+    <string name="diff_ignored_count">무시 %1$d</string>
+    <string name="diff_minimap_desc">차이 위치 미니맵</string>
+
+    <!-- Encoding Labels -->
+    <string name="encoding_ms949">MS949 (한글 확장)</string>
+    <string name="encoding_shift_jis">Shift_JIS (일본어)</string>
+    <string name="encoding_gbk">GBK (중국어 간체)</string>
+    <string name="encoding_big5">Big5 (중국어 번체)</string>
+
+    <!-- Editor & Stats -->
+    <string name="editor_empty_line">(빈 줄)</string>
+    <string name="editor_stats_summary">논리 줄 수: %1$,d줄\n표시 줄 수: %2$,d줄\n단어 수: %3$,d단어\n전체 글자 수(공백 포함): %4$,d자\n글자 수(공백 제외): %5$,d자\n선택 글자 수: %6$,d자\n북마크 수: %7$d개\n인코딩 / 개행: %8$s / %9$s\n구문 강조 모드: %10$s</string>
+
+    <!-- WebDAV & Markdown -->
+    <string name="err_webdav_upload_http">업로드 실패 HTTP %1$d (%2$s)</string>
+    <string name="err_webdav_server_response">서버 응답 오류: %1$s</string>
+    <string name="doc_untitled_title">제목 없음</string>
+
+    <!-- Diff Viewer -->
+    <string name="diff_line_none">없음</string>
+    <string name="diff_line_single">%1$d줄</string>
+    <string name="diff_line_range">%1$d~%2$d줄</string>
+    <string name="diff_block_line_range">(좌 %1$s / 우 %2$s)</string>
+    <string name="diff_no_diff">차이 없음</string>
+    <string name="diff_selected_block">▶ 선택 블록 %1$d/%2$d%3$s</string>
+    <string name="diff_truncated_top_3000">[상위 3,000줄]</string>
+    <string name="diff_summary_bar">%1$s  |  변경 %2$d  추가 %3$d  삭제 %4$d%5$s%6$s   |   ↑↓ 이동 / Alt+←→ 병합 / Ctrl+Z 취소</string>
+    <string name="diff_files_identical">두 파일의 내용이 완전히 동일합니다.</string>
+    <string name="diff_active_block_banner">▶ 현재 선택된 차이 블록 #%1$d%2$s   [Alt+← 좌측반영 | Alt+→ 우측반영]</string>
+    <string name="diff_toast_no_undo">취소할 병합 작업이 없습니다.</string>
+    <string name="diff_toast_undone">병합 실행 취소 (Ctrl+Z)</string>
+    <string name="diff_toast_no_redo">다시 실행할 병합 작업이 없습니다.</string>
+    <string name="diff_toast_redone">병합 다시 실행 (Ctrl+Y)</string>
+    <string name="diff_toast_external_readonly">외부 비교 파일은 읽기 전용입니다. 좌측 탭으로만 가져올 수 있습니다.</string>
+    <string name="diff_toast_merged_left">선택한 차이점을 좌측 파일에 반영했습니다.</string>
+    <string name="diff_toast_merged_right">선택한 차이점을 우측 파일에 반영했습니다.</string>
+    <string name="diff_btn_prev">▲ 이전 차이</string>
+    <string name="diff_btn_next">▼ 다음 차이</string>
+    <string name="diff_btn_only_diff">차이만 보기</string>
+    <string name="diff_btn_show_all">전체 보기</string>
+    <string name="diff_btn_merge_left">◀ 좌측에 반영</string>
+    <string name="diff_btn_merge_right">우측에 반영 ▶</string>
+    <string name="diff_header_left">좌측(기준): %1$s</string>
+    <string name="diff_header_right">우측(비교): %1$s</string>
+
+    <!-- PublishManager -->
+    <string name="publish_target_wordpress">워드프레스 (WordPress - 이미지 자동 업로드)</string>
+    <string name="publish_target_github">GitHub 블로그 (.md + 이미지 저장소 커밋)</string>
+    <string name="publish_target_notion">Notion (노션 상위 페이지에 하위 문서 생성)</string>
+    <string name="publish_err_cause">원인: %1$s</string>
+    <string name="publish_err_no_message">(메시지 없음)</string>
+    <string name="publish_wp_config_required">워드프레스 사이트 주소, 아이디, 애플리케이션 비밀번호를 먼저 설정하세요.</string>
+    <string name="publish_dns_failed">DNS 실패(%1$s): %2$s</string>
+    <string name="publish_wp_conn_success">연결 성공! 계정: %1$s\n%2$s\n경로: %3$s</string>
+    <string name="publish_http_response_diag">HTTP %1$d [%2$s]\n응답: %3$s</string>
+    <string name="publish_wp_conn_failed">연결 실패 (%1$s)\n%2$s</string>
+    <string name="publish_wp_access_failed">접속 실패 [%1$s]\n%2$s\n%3$s</string>
+    <string name="publish_gh_config_required">GitHub 저장소(owner/repo)와 Personal Access Token을 먼저 설정하세요.</string>
+    <string name="publish_gh_conn_success">GitHub 연결 성공! 저장소: %1$s</string>
+    <string name="publish_gh_conn_failed">GitHub 연결 실패 (HTTP %1$d)\n응답: %2$s</string>
+    <string name="publish_gh_access_failed">GitHub 접속 실패 [%1$s]\n%2$s</string>
+    <string name="publish_notion_config_required">Notion Integration Token과 상위 Page ID를 먼저 설정하세요.</string>
+    <string name="publish_notion_auth_failed">Notion 토큰 인증 실패 (HTTP %1$d)\n응답: %2$s</string>
+    <string name="publish_notion_conn_success">Notion 연결 성공!\n통합: %1$s\n대상 페이지 접근 권한 확인됨</string>
+    <string name="publish_notion_page_access_failed">Notion 페이지 접근 실패 (HTTP %1$d)\n대상 페이지 우측 상단 ••• &gt; Connections에서 통합을 연결했는지 확인하세요.\n응답: %2$s</string>
+    <string name="publish_notion_access_failed">Notion 접속 실패\n%1$s</string>
+    <string name="publish_err_too_many_redirects">리다이렉트 횟수 초과: %1$s</string>
+    <string name="publish_err_cannot_read_image">이미지 파일을 읽을 수 없습니다: %1$s</string>
+    <string name="publish_progress_optimizing_image">이미지 최적화 중 (%1$d/%2$d)...</string>
+    <string name="publish_progress_uploading_image">이미지 업로드 중 (%1$d/%2$d, %3$dKB)...</string>
+    <string name="publish_wp_media_upload_failed">미디어 업로드 실패 -&gt; %1$s</string>
+    <string name="publish_wp_sending_post">워드프레스 본문 전송 중 (%1$s)...</string>
+    <string name="publish_wp_post_failed">글 게시 실패 -&gt; %1$s</string>
+    <string name="publish_wp_status_draft">임시글(Draft)</string>
+    <string name="publish_wp_status_publish">공개 글(Publish)</string>
+    <string name="publish_wp_image_note">(이미지 %1$d장 업로드 포함)</string>
+    <string name="publish_wp_complete">워드프레스 %1$s 등록 완료!%2$s</string>
+    <string name="publish_gh_committing_image">GitHub 이미지 커밋 중 (%1$d/%2$d)...</string>
+    <string name="publish_gh_committing_post">GitHub 마크다운 포스트 커밋 중...</string>
+    <string name="publish_gh_image_note">(이미지 %1$d장 포함)</string>
+    <string name="publish_gh_complete">GitHub 커밋 완료: %1$s%2$s</string>
+    <string name="publish_gh_api_error">GitHub API 오류 (HTTP %1$d): %2$s</string>
+    <string name="publish_gh_raw_download_error">GitHub 원본 다운로드 오류 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_writing_blocks">Notion 본문 블록 기록 중 (%1$d/%2$d)...</string>
+    <string name="publish_notion_api_error">Notion API 오류 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_fallback_creating">기존 Notion 페이지를 찾을 수 없어 새 페이지로 생성 중...</string>
+    <string name="publish_notion_creating_page">Notion 페이지 블록 변환 및 생성 중...</string>
+    <string name="publish_notion_fallback_created">기존 Notion 페이지가 삭제되어 새 페이지로 생성했습니다.</string>
+    <string name="publish_notion_created">Notion 새 페이지 생성 완료!</string>
+    <string name="publish_notion_updating_title">기존 Notion 페이지 제목 업데이트 중...</string>
+    <string name="publish_notion_clearing_blocks">기존 Notion 페이지 블록 정리 중...</string>
+    <string name="publish_notion_deleting_blocks">기존 Notion 블록 삭제 중 (%1$d/%2$d)...</string>
+    <string name="publish_notion_delete_block_error">Notion 블록 삭제 오류 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_updated">Notion 기존 페이지 업데이트 완료!</string>
+    <string name="publish_html_converting">HTML 서식 변환 및 클립보드 복사 중...</string>
+    <string name="publish_html_copied">서식 포함 HTML이 클립보드에 복사되었습니다. 블로그 에디터에 그대로 붙여넣으세요.</string>
+    <string name="err_remote_file_unavailable">파일 내용을 불러올 수 없습니다.</string>
+
+    <!-- MainActivity UI & Dialogs -->
+    <string name="publish_sec_wordpress">1. 워드프레스 (WordPress REST API)</string>
+    <string name="publish_sec_github">2. GitHub 블로그 (Jekyll / Hugo / Astro)</string>
+    <string name="publish_sec_notion">3. Notion (노션 API)</string>
+    <string name="publish_accounts_title">외부 발행 계정 설정</string>
+    <string name="toast_publish_accounts_saved">발행 계정 정보가 저장되었습니다.</string>
+    <string name="publish_post_title_hint">게시글 제목</string>
+    <string name="publish_mode_draft">임시저장 (Draft)</string>
+    <string name="publish_mode_publish">즉시발행 (Publish)</string>
+    <string name="publish_detected_images">감지된 마크다운 이미지: %1$d개 (발행 시 자동 업로드 및 경로 치환)</string>
+    <string name="publish_target_platform_label">발행 대상 플랫폼</string>
+    <string name="publish_dialog_title">외부 발행 / 게시 (%1$s)</string>
+    <string name="publish_btn_execute">발행 실행</string>
+    <string name="publish_preparing">발행 준비 중...</string>
+    <string name="toast_publish_url_copied">게시 완료! URL이 클립보드에 복사되었습니다.</string>
+    <string name="err_unknown">알 수 없는 오류</string>
+
+    <string name="webdav_btn_save_connect">저장 및 연결</string>
+    <string name="webdav_btn_up">⬆ 상위</string>
+    <string name="webdav_btn_server_cfg">서버설정</string>
+    <string name="webdav_remote_filename_hint">저장할 원격 파일명 (예: memo.txt)</string>
+    <string name="webdav_loading_list">목록 불러오는 중...</string>
+    <string name="webdav_dialog_upload_title">WebDAV 폴더에 업로드</string>
+    <string name="webdav_dialog_open_title">WebDAV 파일 열기</string>
+    <string name="webdav_btn_save_here">현재 폴더에 저장</string>
+    <string name="toast_enter_filename">파일명을 입력하세요.</string>
+    <string name="webdav_loading">불러오는 중...</string>
+    <string name="webdav_folder_file_count">폴더 %1$d개, 파일 %2$d개</string>
+    <string name="webdav_empty_folder">(비어 있는 폴더입니다)</string>
+    <string name="webdav_conn_error">연결 오류: %1$s</string>
+    <string name="status_webdav_downloading">WebDAV 다운로드 중...</string>
+    <string name="toast_webdav_open_success">WebDAV 열기 완료: %1$s</string>
+    <string name="status_webdav_open_failed">WebDAV 열기 실패</string>
+    <string name="toast_webdav_download_error">WebDAV 다운로드 오류: %1$s</string>
+    <string name="status_webdav_uploading">WebDAV 업로드 중...</string>
+    <string name="status_webdav_saved">WebDAV 저장 완료 (%1$s)</string>
+    <string name="toast_webdav_save_success">NAS 저장 완료: %1$s</string>
+    <string name="status_webdav_save_failed">WebDAV 저장 실패</string>
+    <string name="toast_webdav_upload_error">WebDAV 업로드 오류: %1$s</string>
+
+    <string name="encoding_dialog_title">인코딩 선택 / 다시 열기</string>
+    <string name="encoding_btn_reopen">이 인코딩으로 다시 열기</string>
+    <string name="encoding_btn_save_only">저장 인코딩만 변경</string>
+    <string name="toast_save_encoding_changed">저장 인코딩 변경: %1$s</string>
+    <string name="toast_new_doc_encoding_changed">새 문서는 저장 인코딩만 변경되었습니다: %1$s</string>
+    <string name="status_reopening_encoding">%1$s로 다시 여는 중...</string>
+    <string name="err_cannot_open_file_stream">파일 스트림을 열 수 없습니다.</string>
+    <string name="toast_reopened_encoding">%1$s로 다시 열었습니다.</string>
+    <string name="toast_reopen_failed">다시 열기 실패: %1$s</string>
+    <string name="status_loading_file">파일 읽는 중...</string>
+    <string name="status_saved_with_encoding">저장 완료 (%1$s)</string>
+    <string name="toast_file_saved">%1$s 저장 완료</string>
+    <string name="toast_save_failed_try_save_as">저장 실패: 다른 이름으로 저장을 시도하세요.</string>
+
+    <string name="menu_tools_font_increase">글자 크게 (Ctrl++)</string>
+    <string name="menu_tools_font_decrease">글자 작게 (Ctrl+-)</string>
+    <string name="tab_untitled_numbered">제목없음_%1$d.txt</string>
+    <string name="dialog_unsaved_title">저장하지 않은 변경사항</string>
+    <string name="dialog_unsaved_close_msg">\'%1$s\' 파일에 수정된 내용이 있습니다. 닫기 전에 저장할까요?</string>
+    <string name="btn_save_and_close">저장 후 닫기</string>
+    <string name="btn_dont_save">저장 안 함</string>
+    <string name="dialog_exit_title">TextEdit 종료</string>
+    <string name="dialog_exit_unsaved_msg">저장하지 않은 수정 파일이 %1$d개 있습니다.\n저장하지 않고 종료할까요?</string>
+    <string name="btn_exit_without_saving">저장하지 않고 종료</string>
+
+    <string name="toast_no_bookmarks">등록된 북마크가 없습니다.</string>
+    <string name="toast_bookmark_jumped">북마크 이동: %1$d줄</string>
+    <string name="toast_no_bookmarks_hint">등록된 북마크가 없습니다. 줄번호 영역을 터치하면 추가됩니다.</string>
+    <string name="bookmark_list_item">%1$d줄: %2$s</string>
+    <string name="dialog_bookmarks_title">북마크 목록 (선택 시 이동)</string>
+    <string name="toast_no_recent_files">최근 열어본 파일 기록이 없습니다.</string>
+    <string name="compare_with_open_tab">열린 탭과 비교/병합: %1$s</string>
+    <string name="compare_with_external_file">기기에서 다른 파일 불러와 비교...</string>
+    <string name="dialog_compare_title">기준 파일(%1$s)과 비교할 대상</string>
+    <string name="status_comparing">비교 분석 중...</string>
+
+    <string name="find_input_hint">찾을 단어 또는 정규식 패턴 (예: \\d{3}-\\d{4})</string>
+    <string name="replace_input_hint">바꿀 단어 (정규식 시 $1, $2 그룹 치환 가능)</string>
+    <string name="find_opt_regex">정규식(Regex) 사용</string>
+    <string name="find_opt_case_sensitive">대소문자 구분</string>
+    <string name="err_invalid_regex">정규식 문법 오류가 있습니다.</string>
+    <string name="find_status_not_found">찾을 수 없습니다.</string>
+    <string name="replace_status_not_found">바꿀 대상을 찾을 수 없습니다.</string>
+    <string name="replace_status_count">%1$d건 변경되었습니다.</string>
+    <string name="filter_input_hint">필터 패턴 (예: ERROR|WARN 또는 키워드)</string>
+    <string name="filter_btn_run">필터 실행</string>
+    <string name="filter_opt_regex">정규식</string>
+    <string name="filter_opt_case">대소문자</string>
+    <string name="filter_opt_invert">불일치 줄만(제외)</string>
+    <string name="filter_initial_hint">패턴을 입력하고 [필터 실행]을 누르세요. (항목 터치 시 해당 줄로 이동)</string>
+    <string name="dialog_filter_title">줄 필터링 (%1$s)</string>
+    <string name="filter_btn_extract_tab">새 탭으로 추출</string>
+    <string name="toast_filter_no_results">추출할 필터 결과가 없습니다.</string>
+    <string name="filter_result_filename">%1$s_필터결과.txt</string>
+    <string name="toast_filter_extracted">%1$d줄을 새 탭으로 추출했습니다.</string>
+    <string name="filter_status_enter_pattern">검색할 패턴을 입력하세요.</string>
+    <string name="filter_preview_limit_suffix">(상위 %1$d줄만 미리보기 표시, 새 탭 추출 시 전체 반영)</string>
+    <string name="filter_status_match_count">전체 %1$d줄 중 %2$d줄 일치%3$s</string>
+    <string name="goto_line_hint">이동할 줄 번호 (1 ~ %1$d)</string>
+    <string name="goto_col_hint">이동할 칸 번호 (선택사항, 기본 1)</string>
+    <string name="dialog_goto_title">줄 / 칸 번호 이동</string>
+    <string name="btn_goto">이동</string>
+
+    <!-- Sidebar GitHub / Notion Tabs -->
+    <string name="explorer_tab_local_short">로컬</string>
+    <string name="explorer_tab_github">GitHub</string>
+    <string name="explorer_tab_notion">Notion</string>
+    <string name="explorer_no_github">GitHub 미설정</string>
+    <string name="explorer_config_github_hint">원격 파일을 탐색하려면 GitHub 저장소와 Personal Access Token을 설정하세요.</string>
+    <string name="explorer_no_notion">Notion 미설정</string>
+    <string name="explorer_config_notion_hint">연결된 페이지를 탐색하려면 Notion 통합 토큰을 설정하세요.</string>
+    <string name="explorer_btn_open_account_settings">계정 설정 열기</string>
+    <string name="explorer_btn_refresh">새로고침</string>
+    <string name="explorer_parent_dir">상위</string>
+    <string name="explorer_notion_pages_header">Notion (%1$d)</string>
+
+    <!-- Slim Phone QuickBar -->
+    <string name="quick_slim_save">저장</string>
+    <string name="quick_slim_undo">↶</string>
+    <string name="quick_slim_redo">↷</string>
+    <string name="quick_slim_select">선택</string>
+    <string name="quick_slim_select_on">선*</string>
+    <string name="quick_slim_copy">복사</string>
+    <string name="quick_slim_paste">붙여</string>
+    <string name="quick_slim_scrap">스크</string>
+    <string name="quick_slim_scrap_on">스*</string>
+    <string name="quick_slim_find">찾기</string>
+    <string name="quick_slim_preview">미리</string>
+    <string name="quick_slim_publish">발행</string>
+    <string name="quick_cd_page_actions">작업 도구 페이지로 전환</string>
+    <string name="quick_cd_page_cursor">커서 및 기호 키 페이지로 전환</string>
 </resources>

@@ -20,10 +20,10 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-enum class PublishTargetType(val label: String) {
-    WORDPRESS("워드프레스 (WordPress - 이미지 자동 업로드)"),
-    GITHUB("GitHub 블로그 (.md + 이미지 저장소 커밋)"),
-    NOTION("Notion (노션 상위 페이지에 하위 문서 생성)")
+enum class PublishTargetType(val labelResId: Int) {
+    WORDPRESS(R.string.publish_target_wordpress),
+    GITHUB(R.string.publish_target_github),
+    NOTION(R.string.publish_target_notion)
 }
 
 data class ResolvedImageData(
@@ -85,13 +85,26 @@ object PublishManager {
 
     private const val USER_AGENT = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 TextEdit/1.0"
 
-    private fun formatExceptionDetail(e: Throwable): String {
+    private fun tr(context: Context?, resId: Int, fallback: String, vararg args: Any): String {
+        return if (context != null) {
+            if (args.isEmpty()) context.getString(resId) else context.getString(resId, *args)
+        } else {
+            if (args.isEmpty()) fallback else String.format(Locale.US, fallback, *args)
+        }
+    }
+
+    private fun formatExceptionDetail(e: Throwable, context: Context? = null): String {
         val sb = StringBuilder()
         var cur: Throwable? = e
         var depth = 0
+        val noMsg = tr(context, R.string.publish_err_no_message, "(no message)")
         while (cur != null && depth < 4) {
-            if (depth > 0) sb.append("\n원인: ")
-            sb.append("${cur.javaClass.simpleName}: ${cur.message ?: "(메시지 없음)"}")
+            val line = "${cur.javaClass.simpleName}: ${cur.message ?: noMsg}"
+            if (depth > 0) {
+                sb.append("\n").append(tr(context, R.string.publish_err_cause, "Cause: %1\$s", line))
+            } else {
+                sb.append(line)
+            }
             cur = cur.cause
             depth++
         }
@@ -107,10 +120,10 @@ object PublishManager {
             when (req.target) {
                 PublishTargetType.WORDPRESS -> publishToWordPress(context, req, onProgress)
                 PublishTargetType.GITHUB -> publishToGitHub(context, req, onProgress)
-                PublishTargetType.NOTION -> publishToNotion(req, onProgress)
+                PublishTargetType.NOTION -> publishToNotion(context, req, onProgress)
             }
         } catch (e: Exception) {
-            PublishOutcome(false, formatExceptionDetail(e))
+            PublishOutcome(false, formatExceptionDetail(e, context))
         }
     }
 
@@ -124,12 +137,12 @@ object PublishManager {
         return s.trimEnd('/')
     }
 
-    fun testWordPressConnection(): PublishOutcome {
+    fun testWordPressConnection(context: Context): PublishOutcome {
         val siteUrl = normalizeWordPressRoot(EditorSettings.wpSiteUrl)
         val user = EditorSettings.wpUsername.trim()
         val appPass = EditorSettings.wpAppPassword.trim()
         if (siteUrl.isEmpty() || user.isEmpty() || appPass.isEmpty()) {
-            return PublishOutcome(false, "워드프레스 사이트 주소, 아이디, 애플리케이션 비밀번호를 먼저 입력하세요.")
+            return PublishOutcome(false, context.getString(R.string.publish_wp_config_required))
         }
         val authHeader = basicAuth(user, appPass)
         var resolvedIpInfo = ""
@@ -139,7 +152,7 @@ object PublishManager {
                 val addrs = InetAddress.getAllByName(host).joinToString(", ") { it.hostAddress ?: "" }
                 "DNS($host -> $addrs)"
             } catch (dnsEx: Exception) {
-                "DNS 실패($host): ${dnsEx.message}"
+                context.getString(R.string.publish_dns_failed, host, dnsEx.message ?: "")
             }
 
             val candidates = listOf(
@@ -148,25 +161,36 @@ object PublishManager {
             )
             var lastDiag = ""
             for (ep in candidates) {
-                val (code, body, finalUrl) = executeRequest("GET", ep, authHeader, null, "application/json", null)
+                val (code, body, finalUrl) = executeRequest("GET", ep, authHeader, null, "application/json", null, context = context)
                 if (code in 200..299) {
                     val name = try { JSONObject(body).optString("name", user) } catch (_: Exception) { user }
-                    return PublishOutcome(true, "연결 성공! 계정: $name\n$resolvedIpInfo\n경로: $finalUrl")
+                    return PublishOutcome(
+                        true,
+                        context.getString(R.string.publish_wp_conn_success, name, resolvedIpInfo, finalUrl)
+                    )
                 }
-                lastDiag = "HTTP $code [$ep]\n응답: ${body.take(180)}"
+                lastDiag = context.getString(R.string.publish_http_response_diag, code, ep, body.take(180))
                 if (code != 404) break
             }
-            PublishOutcome(false, "연결 실패 ($resolvedIpInfo)\n$lastDiag")
+            PublishOutcome(false, context.getString(R.string.publish_wp_conn_failed, resolvedIpInfo, lastDiag))
         } catch (e: Exception) {
-            PublishOutcome(false, "접속 실패 [$siteUrl]\n$resolvedIpInfo\n${formatExceptionDetail(e)}")
+            PublishOutcome(
+                false,
+                context.getString(
+                    R.string.publish_wp_access_failed,
+                    siteUrl,
+                    resolvedIpInfo,
+                    formatExceptionDetail(e, context)
+                )
+            )
         }
     }
 
-    fun testGitHubConnection(): PublishOutcome {
+    fun testGitHubConnection(context: Context): PublishOutcome {
         val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
         val token = EditorSettings.ghToken.trim()
         if (repo.isEmpty() || token.isEmpty()) {
-            return PublishOutcome(false, "GitHub 저장소(owner/repo)와 Personal Access Token을 먼저 입력하세요.")
+            return PublishOutcome(false, context.getString(R.string.publish_gh_config_required))
         }
         return try {
             val (code, body, _) = executeRequest(
@@ -175,16 +199,20 @@ object PublishManager {
                 "Bearer $token",
                 null,
                 "application/json",
-                null
+                null,
+                context = context
             )
             if (code in 200..299) {
                 val fullName = try { JSONObject(body).optString("full_name", repo) } catch (_: Exception) { repo }
-                PublishOutcome(true, "GitHub 연결 성공! 저장소: $fullName")
+                PublishOutcome(true, context.getString(R.string.publish_gh_conn_success, fullName))
             } else {
-                PublishOutcome(false, "GitHub 연결 실패 (HTTP $code)\n응답: ${body.take(180)}")
+                PublishOutcome(false, context.getString(R.string.publish_gh_conn_failed, code, body.take(180)))
             }
         } catch (e: Exception) {
-            PublishOutcome(false, "GitHub 접속 실패 [$repo]\n${formatExceptionDetail(e)}")
+            PublishOutcome(
+                false,
+                context.getString(R.string.publish_gh_access_failed, repo, formatExceptionDetail(e, context))
+            )
         }
     }
 
@@ -230,11 +258,11 @@ object PublishManager {
         return trimmed
     }
 
-    fun testNotionConnection(): PublishOutcome {
+    fun testNotionConnection(context: Context): PublishOutcome {
         val token = EditorSettings.notionToken.trim()
         val parentId = normalizeNotionPageId(EditorSettings.notionParentPageId)
         if (token.isEmpty() || parentId.isEmpty()) {
-            return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 입력하세요.")
+            return PublishOutcome(false, context.getString(R.string.publish_notion_config_required))
         }
         val notionHeaders = mapOf("Notion-Version" to "2022-06-28")
         return try {
@@ -245,10 +273,14 @@ object PublishManager {
                 null,
                 "application/json",
                 null,
-                notionHeaders
+                notionHeaders,
+                context = context
             )
             if (meCode !in 200..299) {
-                return PublishOutcome(false, "Notion 토큰 인증 실패 (HTTP $meCode)\n응답: ${meBody.take(180)}")
+                return PublishOutcome(
+                    false,
+                    context.getString(R.string.publish_notion_auth_failed, meCode, meBody.take(180))
+                )
             }
             val botName = try { JSONObject(meBody).optString("name", "Integration") } catch (_: Exception) { "Integration" }
             val (pageCode, pageBody, _) = executeRequest(
@@ -258,15 +290,22 @@ object PublishManager {
                 null,
                 "application/json",
                 null,
-                notionHeaders
+                notionHeaders,
+                context = context
             )
             if (pageCode in 200..299) {
-                PublishOutcome(true, "Notion 연결 성공!\n통합: $botName\n대상 페이지 접근 권한 확인됨")
+                PublishOutcome(true, context.getString(R.string.publish_notion_conn_success, botName))
             } else {
-                PublishOutcome(false, "Notion 페이지 접근 실패 (HTTP $pageCode)\n대상 페이지 우측 상단 ••• > Connections에서 통합을 연결했는지 확인하세요.\n응답: ${pageBody.take(140)}")
+                PublishOutcome(
+                    false,
+                    context.getString(R.string.publish_notion_page_access_failed, pageCode, pageBody.take(140))
+                )
             }
         } catch (e: Exception) {
-            PublishOutcome(false, "Notion 접속 실패\n${formatExceptionDetail(e)}")
+            PublishOutcome(
+                false,
+                context.getString(R.string.publish_notion_access_failed, formatExceptionDetail(e, context))
+            )
         }
     }
 
@@ -277,7 +316,8 @@ object PublishManager {
         bodyBytes: ByteArray?,
         contentType: String?,
         contentDisposition: String?,
-        extraHeaders: Map<String, String> = emptyMap()
+        extraHeaders: Map<String, String> = emptyMap(),
+        context: Context? = null
     ): Triple<Int, String, String> {
         var currentUrl = urlString
         var redirects = 0
@@ -319,7 +359,9 @@ object PublishManager {
                 conn.disconnect()
             }
         }
-        throw IllegalStateException("리다이렉트 횟수 초과: $currentUrl")
+        throw IllegalStateException(
+            tr(context, R.string.publish_err_too_many_redirects, "Too many redirects: %1\$s", currentUrl)
+        )
     }
 
     private fun optimizeImageForWeb(raw: ResolvedImageData): ResolvedImageData {
@@ -382,7 +424,7 @@ object PublishManager {
             }
             val mime = context.contentResolver.getType(uri) ?: guessMimeFromName(name)
             val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("이미지 파일을 읽을 수 없습니다: $name")
+                ?: throw IllegalStateException(context.getString(R.string.publish_err_cannot_read_image, name))
             return optimizeImageForWeb(ResolvedImageData(name, mime, bytes))
         }
 
@@ -426,7 +468,7 @@ object PublishManager {
         val user = EditorSettings.wpUsername.trim()
         val appPass = EditorSettings.wpAppPassword.trim()
         if (siteUrl.isEmpty() || user.isEmpty() || appPass.isEmpty()) {
-            return PublishOutcome(false, "워드프레스 사이트 주소, 아이디, 애플리케이션 비밀번호를 먼저 설정하세요.")
+            return PublishOutcome(false, context.getString(R.string.publish_wp_config_required))
         }
 
         val authHeader = basicAuth(user, appPass)
@@ -443,11 +485,11 @@ object PublishManager {
                 continue
             }
 
-            onProgress("이미지 최적화 중 (${idx + 1}/${images.size})...")
+            onProgress(context.getString(R.string.publish_progress_optimizing_image, idx + 1, images.size))
             val resolved = resolveLocalImage(context, imgRef.path, req.webDavFileUrl) ?: continue
 
             val kb = max(1, resolved.bytes.size / 1024)
-            onProgress("이미지 업로드 중 (${idx + 1}/${images.size}, ${kb}KB)...")
+            onProgress(context.getString(R.string.publish_progress_uploading_image, idx + 1, images.size, kb))
 
             val asciiSafeName = resolved.fileName.replace(Regex("""[^a-zA-Z0-9._-]"""), "_")
             val disp = """attachment; filename="$asciiSafeName""""
@@ -457,7 +499,7 @@ object PublishManager {
             var mediaOk = false
             var lastErr = ""
             for (ep in mediaEndpoints) {
-                val (code, body, _) = executeRequest("POST", ep, authHeader, resolved.bytes, resolved.mimeType, disp)
+                val (code, body, _) = executeRequest("POST", ep, authHeader, resolved.bytes, resolved.mimeType, disp, context = context)
                 if (code in 200..299) {
                     respJsonStr = body
                     mediaOk = true
@@ -467,7 +509,7 @@ object PublishManager {
                 if (code != 404) break
             }
             if (!mediaOk) {
-                throw IllegalStateException("미디어 업로드 실패 -> $lastErr")
+                throw IllegalStateException(context.getString(R.string.publish_wp_media_upload_failed, lastErr))
             }
 
             val sourceUrl = JSONObject(respJsonStr).optString("source_url", "")
@@ -478,7 +520,7 @@ object PublishManager {
             }
         }
 
-        onProgress("워드프레스 본문 전송 중 ($siteUrl)...")
+        onProgress(context.getString(R.string.publish_wp_sending_post, siteUrl))
         val htmlBody = MarkdownConverter.toHtml(processedMd)
         val payload = JSONObject().apply {
             put("title", req.title)
@@ -491,7 +533,7 @@ object PublishManager {
         var postOk = false
         var lastPostErr = ""
         for (ep in postEndpoints) {
-            val (code, body, _) = executeRequest("POST", ep, authHeader, payload, "application/json; charset=utf-8", null)
+            val (code, body, _) = executeRequest("POST", ep, authHeader, payload, "application/json; charset=utf-8", null, context = context)
             if (code in 200..299) {
                 postResp = body
                 postOk = true
@@ -501,14 +543,14 @@ object PublishManager {
             if (code != 404) break
         }
         if (!postOk) {
-            throw IllegalStateException("글 게시 실패 -> $lastPostErr")
+            throw IllegalStateException(context.getString(R.string.publish_wp_post_failed, lastPostErr))
         }
 
         val postObj = JSONObject(postResp)
         val link = postObj.optString("link", "")
-        val statusLabel = if (req.isDraft) "임시글(Draft)" else "공개 글(Publish)"
-        val imgNote = if (uploadedCount > 0) " (이미지 ${uploadedCount}장 업로드 포함)" else ""
-        return PublishOutcome(true, "워드프레스 $statusLabel 등록 완료!$imgNote", link.ifEmpty { null })
+        val statusLabel = context.getString(if (req.isDraft) R.string.publish_wp_status_draft else R.string.publish_wp_status_publish)
+        val imgNote = if (uploadedCount > 0) " " + context.getString(R.string.publish_wp_image_note, uploadedCount) else ""
+        return PublishOutcome(true, context.getString(R.string.publish_wp_complete, statusLabel, imgNote), link.ifEmpty { null })
     }
 
     private fun publishToGitHub(
@@ -523,7 +565,7 @@ object PublishManager {
         val imagesDir = EditorSettings.ghImagesDir.trim().trim('/')
 
         if (repo.isEmpty() || token.isEmpty()) {
-            return PublishOutcome(false, "GitHub 저장소(owner/repo)와 Personal Access Token을 먼저 설정하세요.")
+            return PublishOutcome(false, context.getString(R.string.publish_gh_config_required))
         }
 
         var processedMd = req.rawMarkdown
@@ -533,17 +575,17 @@ object PublishManager {
 
         for ((idx, imgRef) in images.withIndex()) {
             if (imgRef.path.startsWith("http://", true) || imgRef.path.startsWith("https://", true)) continue
-            onProgress("GitHub 이미지 커밋 중 (${idx + 1}/${images.size})...")
+            onProgress(context.getString(R.string.publish_gh_committing_image, idx + 1, images.size))
             val resolved = resolveLocalImage(context, imgRef.path, req.webDavFileUrl) ?: continue
             val safeName = "${dateStamp}_" + resolved.fileName.replace(Regex("""[^a-zA-Z0-9._-]"""), "_")
             val repoImgPath = if (imagesDir.isEmpty()) safeName else "$imagesDir/$safeName"
 
-            putGitHubFile(repo, branch, token, repoImgPath, resolved.bytes, "Upload image $safeName")
+            putGitHubFile(repo, branch, token, repoImgPath, resolved.bytes, "Upload image $safeName", context = context)
             processedMd = processedMd.replace(imgRef.path, "/$repoImgPath")
             uploadedImgCount++
         }
 
-        onProgress("GitHub 마크다운 포스트 커밋 중...")
+        onProgress(context.getString(R.string.publish_gh_committing_post))
         val now = Date()
         val datePrefix = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(now)
         val timeSuffix = SimpleDateFormat("HHmmss", Locale.US).format(now)
@@ -554,7 +596,7 @@ object PublishManager {
             timeSuffix = timeSuffix,
             remoteGitHubPath = req.remoteGitHubPath
         ) { candidate ->
-            fetchGitHubFileSha(repo, branch, token, candidate) != null
+            fetchGitHubFileSha(repo, branch, token, candidate, context) != null
         }
 
         val respJson = putGitHubFile(
@@ -564,11 +606,12 @@ object PublishManager {
             repoPostPath,
             processedMd.toByteArray(Charsets.UTF_8),
             "Publish post: ${req.title}",
-            allowOverwrite = allowOverwrite
+            allowOverwrite = allowOverwrite,
+            context = context
         )
         val htmlUrl = JSONObject(respJson).optJSONObject("content")?.optString("html_url", "") ?: ""
-        val imgNote = if (uploadedImgCount > 0) " (이미지 ${uploadedImgCount}장 포함)" else ""
-        return PublishOutcome(true, "GitHub 커밋 완료: $repoPostPath$imgNote", htmlUrl.ifEmpty { null })
+        val imgNote = if (uploadedImgCount > 0) " " + context.getString(R.string.publish_gh_image_note, uploadedImgCount) else ""
+        return PublishOutcome(true, context.getString(R.string.publish_gh_complete, repoPostPath, imgNote), htmlUrl.ifEmpty { null })
     }
 
     fun buildGitHubPostPath(
@@ -602,11 +645,12 @@ object PublishManager {
         repo: String,
         branch: String,
         token: String,
-        repoPath: String
+        repoPath: String,
+        context: Context? = null
     ): String? {
         val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
         val apiUrl = "https://api.github.com/repos/$repo/contents/$encodedPath?ref=$branch"
-        val (getCode, getBody, _) = executeRequest("GET", apiUrl, "Bearer $token", null, null, null)
+        val (getCode, getBody, _) = executeRequest("GET", apiUrl, "Bearer $token", null, null, null, context = context)
         return if (getCode == 200) {
             JSONObject(getBody).optString("sha", "").ifEmpty { null }
         } else {
@@ -621,13 +665,14 @@ object PublishManager {
         repoPath: String,
         contentBytes: ByteArray,
         commitMessage: String,
-        allowOverwrite: Boolean = true
+        allowOverwrite: Boolean = true,
+        context: Context? = null
     ): String {
         val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
         val auth = "Bearer $token"
 
         val existingSha = if (allowOverwrite) {
-            fetchGitHubFileSha(repo, branch, token, repoPath)
+            fetchGitHubFileSha(repo, branch, token, repoPath, context)
         } else {
             null
         }
@@ -641,9 +686,11 @@ object PublishManager {
         }
         val payload = bodyObj.toString().toByteArray(Charsets.UTF_8)
 
-        val (putCode, putResp, _) = executeRequest("PUT", putUrl, auth, payload, "application/json; charset=utf-8", null)
+        val (putCode, putResp, _) = executeRequest("PUT", putUrl, auth, payload, "application/json; charset=utf-8", null, context = context)
         if (putCode !in 200..299) {
-            throw IllegalStateException("GitHub API 오류 (HTTP $putCode): ${putResp.take(150)}")
+            throw IllegalStateException(
+                tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", putCode, putResp.take(150))
+            )
         }
         return putResp
     }
@@ -673,12 +720,16 @@ object PublishManager {
         token: String,
         parentId: String,
         onProgress: (String) -> Unit,
+        context: Context? = null,
         executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
     ): PublishOutcome {
         val cleanToken = token.trim()
         val cleanParentId = normalizeNotionPageId(parentId)
         if (cleanToken.isEmpty()) {
-            return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 설정하세요.")
+            return PublishOutcome(
+                false,
+                tr(context, R.string.publish_notion_config_required, "Please configure Notion Integration Token and parent Page ID first.")
+            )
         }
 
         val blockList = MarkdownConverter.toNotionBlockList(req.rawMarkdown)
@@ -698,7 +749,15 @@ object PublishManager {
 
         fun appendChunks(pageId: String, chunksToAppend: List<JSONArray>, startChunkIndex: Int) {
             for (idx in startChunkIndex until chunksToAppend.size) {
-                onProgress("Notion 본문 블록 기록 중 (${idx + 1}/${chunksToAppend.size})...")
+                onProgress(
+                    tr(
+                        context,
+                        R.string.publish_notion_writing_blocks,
+                        "Writing Notion blocks (%1\$d/%2\$d)...",
+                        idx + 1,
+                        chunksToAppend.size
+                    )
+                )
                 val chunkPayload = JSONObject().put("children", chunksToAppend[idx]).toString()
                 val (appendCode, appendBody) = executor(
                     "PATCH",
@@ -706,18 +765,32 @@ object PublishManager {
                     chunkPayload
                 )
                 if (appendCode !in 200..299) {
-                    throw IllegalStateException("Notion API 오류 (HTTP $appendCode): ${appendBody.take(160)}")
+                    throw IllegalStateException(
+                        tr(
+                            context,
+                            R.string.publish_notion_api_error,
+                            "Notion API error (HTTP %1\$d): %2\$s",
+                            appendCode,
+                            appendBody.take(160)
+                        )
+                    )
                 }
             }
         }
 
         fun createNewPage(isFallbackAfter404: Boolean): PublishOutcome {
             if (cleanParentId.isEmpty()) {
-                return PublishOutcome(false, "Notion Integration Token과 상위 Page ID를 먼저 설정하세요.")
+                return PublishOutcome(
+                    false,
+                    tr(context, R.string.publish_notion_config_required, "Please configure Notion Integration Token and parent Page ID first.")
+                )
             }
             onProgress(
-                if (isFallbackAfter404) "기존 Notion 페이지를 찾을 수 없어 새 페이지로 생성 중..."
-                else "Notion 페이지 블록 변환 및 생성 중..."
+                if (isFallbackAfter404) {
+                    tr(context, R.string.publish_notion_fallback_creating, "Existing Notion page not found; creating a new page...")
+                } else {
+                    tr(context, R.string.publish_notion_creating_page, "Converting blocks and creating Notion page...")
+                }
             )
             val firstChunk = chunks.firstOrNull() ?: JSONArray()
             val payloadObj = JSONObject().apply {
@@ -729,7 +802,9 @@ object PublishManager {
             }
             val (code, body) = executor("POST", "https://api.notion.com/v1/pages", payloadObj.toString())
             if (code !in 200..299) {
-                throw IllegalStateException("Notion API 오류 (HTTP $code): ${body.take(160)}")
+                throw IllegalStateException(
+                    tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(160))
+                )
             }
             val respObj = JSONObject(body)
             val createdId = normalizeNotionPageId(respObj.optString("id", ""))
@@ -738,9 +813,9 @@ object PublishManager {
                 appendChunks(createdId, chunks, startChunkIndex = 1)
             }
             val msg = if (isFallbackAfter404) {
-                "기존 Notion 페이지가 삭제되어 새 페이지로 생성했습니다."
+                tr(context, R.string.publish_notion_fallback_created, "Existing Notion page was deleted; created a new page instead.")
             } else {
-                "Notion 새 페이지 생성 완료!"
+                tr(context, R.string.publish_notion_created, "New Notion page created!")
             }
             return PublishOutcome(
                 success = true,
@@ -755,7 +830,7 @@ object PublishManager {
             return createNewPage(isFallbackAfter404 = false)
         }
 
-        onProgress("기존 Notion 페이지 제목 업데이트 중...")
+        onProgress(tr(context, R.string.publish_notion_updating_title, "Updating existing Notion page title..."))
         val patchTitlePayload = JSONObject().put("properties", buildTitleProperties()).toString()
         val (patchCode, patchBody) = executor(
             "PATCH",
@@ -766,13 +841,15 @@ object PublishManager {
             return createNewPage(isFallbackAfter404 = true)
         }
         if (patchCode !in 200..299) {
-            throw IllegalStateException("Notion API 오류 (HTTP $patchCode): ${patchBody.take(160)}")
+            throw IllegalStateException(
+                tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", patchCode, patchBody.take(160))
+            )
         }
         val patchObj = try { JSONObject(patchBody) } catch (_: Exception) { JSONObject() }
         val updatedPageId = normalizeNotionPageId(patchObj.optString("id", existingPageId)).ifEmpty { existingPageId }
         val pageUrl = patchObj.optString("url", "")
 
-        onProgress("기존 Notion 페이지 블록 정리 중...")
+        onProgress(tr(context, R.string.publish_notion_clearing_blocks, "Clearing existing Notion page blocks..."))
         val existingBlockIds = ArrayList<String>()
         var cursor: String? = null
         var pageCount = 0
@@ -789,7 +866,9 @@ object PublishManager {
                 return createNewPage(isFallbackAfter404 = true)
             }
             if (getCode !in 200..299) {
-                throw IllegalStateException("Notion API 오류 (HTTP $getCode): ${getBody.take(160)}")
+                throw IllegalStateException(
+                    tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", getCode, getBody.take(160))
+                )
             }
             val obj = JSONObject(getBody)
             val results = obj.optJSONArray("results")
@@ -810,11 +889,27 @@ object PublishManager {
 
         for ((idx, blkId) in existingBlockIds.withIndex()) {
             if (idx % 10 == 0) {
-                onProgress("기존 Notion 블록 삭제 중 (${idx + 1}/${existingBlockIds.size})...")
+                onProgress(
+                    tr(
+                        context,
+                        R.string.publish_notion_deleting_blocks,
+                        "Deleting existing Notion blocks (%1\$d/%2\$d)...",
+                        idx + 1,
+                        existingBlockIds.size
+                    )
+                )
             }
             val (delCode, delBody) = executor("DELETE", "https://api.notion.com/v1/blocks/$blkId", null)
             if (delCode != 404 && delCode !in 200..299) {
-                throw IllegalStateException("Notion 블록 삭제 오류 (HTTP $delCode): ${delBody.take(160)}")
+                throw IllegalStateException(
+                    tr(
+                        context,
+                        R.string.publish_notion_delete_block_error,
+                        "Notion block delete error (HTTP %1\$d): %2\$s",
+                        delCode,
+                        delBody.take(160)
+                    )
+                )
             }
         }
 
@@ -824,13 +919,14 @@ object PublishManager {
 
         return PublishOutcome(
             success = true,
-            message = "Notion 기존 페이지 업데이트 완료!",
+            message = tr(context, R.string.publish_notion_updated, "Existing Notion page updated!"),
             publishedUrl = pageUrl.ifEmpty { null },
             notionPageId = updatedPageId
         )
     }
 
     private fun publishToNotion(
+        context: Context,
         req: PublishRequest,
         onProgress: (String) -> Unit
     ): PublishOutcome {
@@ -843,7 +939,8 @@ object PublishManager {
             req = req,
             token = token,
             parentId = parentId,
-            onProgress = onProgress
+            onProgress = onProgress,
+            context = context
         ) { method, url, payloadJson ->
             val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
             val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else "application/json"
@@ -854,7 +951,8 @@ object PublishManager {
                 bodyBytes,
                 contentType,
                 null,
-                headers
+                headers,
+                context = context
             )
             code to body
         }
@@ -865,11 +963,11 @@ object PublishManager {
         req: PublishRequest,
         onProgress: (String) -> Unit
     ): PublishOutcome {
-        onProgress("HTML 서식 변환 및 클립보드 복사 중...")
+        onProgress(context.getString(R.string.publish_html_converting))
         val htmlBody = "<h1>${req.title}</h1>\n" + MarkdownConverter.toHtml(req.rawMarkdown)
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newHtmlText(req.title, req.rawMarkdown, htmlBody))
-        return PublishOutcome(true, "서식 포함 HTML이 클립보드에 복사되었습니다. 네이버 블로그티스토리 에디터에 그대로 붙여넣으세요.")
+        return PublishOutcome(true, context.getString(R.string.publish_html_copied))
     }
 
     fun decodeBase64ToUtf8(encoded: String): String {
@@ -933,12 +1031,15 @@ object PublishManager {
         )
     }
 
-    fun listGitHubContents(path: String? = null): RemoteFetchResult<List<GitHubContentItem>> {
+    fun listGitHubContents(path: String? = null, context: Context? = null): RemoteFetchResult<List<GitHubContentItem>> {
         val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
         val token = EditorSettings.ghToken.trim()
         val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
         if (repo.isEmpty() || token.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "GitHub repository and token are not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_github_not_configured, "Please configure GitHub repository and token first.")
+            )
         }
 
         fun fetchDir(targetPath: String): Triple<Int, String, String> {
@@ -955,7 +1056,8 @@ object PublishManager {
                 null,
                 null,
                 null,
-                mapOf("Accept" to "application/vnd.github+json")
+                mapOf("Accept" to "application/vnd.github+json"),
+                context = context
             )
         }
 
@@ -970,19 +1072,25 @@ object PublishManager {
             if (code in 200..299) {
                 RemoteFetchResult(true, parseGitHubContentsJson(body))
             } else {
-                RemoteFetchResult(false, errorMessage = "GitHub API HTTP $code: ${body.take(180)}")
+                RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", code, body.take(180))
+                )
             }
         } catch (e: Exception) {
-            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
         }
     }
 
-    fun downloadGitHubFile(item: GitHubContentItem): RemoteFetchResult<String> {
+    fun downloadGitHubFile(item: GitHubContentItem, context: Context? = null): RemoteFetchResult<String> {
         val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
         val token = EditorSettings.ghToken.trim()
         val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
         if (repo.isEmpty() || token.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "GitHub repository and token are not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_github_not_configured, "Please configure GitHub repository and token first.")
+            )
         }
         return try {
             val encodedPath = item.path.trim('/').split('/').filter { it.isNotEmpty() }
@@ -995,10 +1103,14 @@ object PublishManager {
                 null,
                 null,
                 null,
-                mapOf("Accept" to "application/vnd.github+json")
+                mapOf("Accept" to "application/vnd.github+json"),
+                context = context
             )
             if (code !in 200..299) {
-                return RemoteFetchResult(false, errorMessage = "GitHub API HTTP $code: ${body.take(180)}")
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", code, body.take(180))
+                )
             }
             val obj = JSONObject(body)
             val encoding = obj.optString("encoding", "")
@@ -1019,16 +1131,23 @@ object PublishManager {
                     null,
                     null,
                     null,
-                    mapOf("Accept" to "*/*")
+                    mapOf("Accept" to "*/*"),
+                    context = context
                 )
                 if (rawCode in 200..299) {
                     return RemoteFetchResult(true, rawBody)
                 }
-                return RemoteFetchResult(false, errorMessage = "GitHub raw download HTTP $rawCode: ${rawBody.take(180)}")
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_gh_raw_download_error, "GitHub raw download HTTP %1\$d: %2\$s", rawCode, rawBody.take(180))
+                )
             }
-            RemoteFetchResult(false, errorMessage = "File content is unavailable.")
+            RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_remote_file_unavailable, "File content is unavailable.")
+            )
         } catch (e: Exception) {
-            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
         }
     }
 
@@ -1220,10 +1339,13 @@ object PublishManager {
         return lines.joinToString("\n")
     }
 
-    fun listNotionPages(overrideToken: String? = null): RemoteFetchResult<List<NotionPageSummary>> {
+    fun listNotionPages(overrideToken: String? = null, context: Context? = null): RemoteFetchResult<List<NotionPageSummary>> {
         val token = (overrideToken ?: EditorSettings.notionToken).trim()
         if (token.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
+            )
         }
         return try {
             val payload = JSONObject().apply {
@@ -1238,22 +1360,30 @@ object PublishManager {
                 payload,
                 "application/json; charset=utf-8",
                 null,
-                mapOf("Notion-Version" to "2022-06-28")
+                mapOf("Notion-Version" to "2022-06-28"),
+                context = context
             )
             if (code in 200..299) {
                 RemoteFetchResult(true, parseNotionSearchPagesJson(body))
             } else {
-                RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}", httpStatusCode = code)
+                RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(180)),
+                    httpStatusCode = code
+                )
             }
         } catch (e: Exception) {
-            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
         }
     }
 
-    fun downloadNotionPageAsMarkdown(pageId: String): RemoteFetchResult<String> {
+    fun downloadNotionPageAsMarkdown(pageId: String, context: Context? = null): RemoteFetchResult<String> {
         val token = EditorSettings.notionToken.trim()
         if (token.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
+            )
         }
         return try {
             val combined = JSONArray()
@@ -1268,9 +1398,12 @@ object PublishManager {
                         append("&start_cursor=").append(WebDavClient.encodeSegment(currentCursor))
                     }
                 }
-                val (code, body, _) = executeRequest("GET", url, "Bearer $token", null, "application/json", null, headers)
+                val (code, body, _) = executeRequest("GET", url, "Bearer $token", null, "application/json", null, headers, context = context)
                 if (code !in 200..299) {
-                    return RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}")
+                    return RemoteFetchResult(
+                        false,
+                        errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(180))
+                    )
                 }
                 val obj = JSONObject(body)
                 val results = obj.optJSONArray("results")
@@ -1287,18 +1420,22 @@ object PublishManager {
             }
             RemoteFetchResult(true, notionBlocksToMarkdown(combined.toString()))
         } catch (e: Exception) {
-            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
         }
     }
 
     internal fun createMissingNotionFoldersWithExecutor(
         rootParentPageId: String,
         folderTitles: List<String>,
+        context: Context? = null,
         executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
     ): RemoteFetchResult<NotionDefaultFoldersResult> {
         val cleanRootId = normalizeNotionPageId(rootParentPageId)
         if (cleanRootId.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "Notion parent Page ID is not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_parent_required, "Please select or enter a Notion Parent Page ID first.")
+            )
         }
         val existingChildTitles = HashSet<String>()
         var cursor: String? = null
@@ -1313,7 +1450,11 @@ object PublishManager {
             }
             val (code, body) = executor("GET", url, null)
             if (code !in 200..299) {
-                return RemoteFetchResult(false, errorMessage = "Notion API HTTP $code: ${body.take(180)}", httpStatusCode = code)
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(180)),
+                    httpStatusCode = code
+                )
             }
             val obj = JSONObject(body)
             val results = obj.optJSONArray("results")
@@ -1363,7 +1504,11 @@ object PublishManager {
             }.toString()
             val (postCode, postBody) = executor("POST", "https://api.notion.com/v1/pages", payload)
             if (postCode !in 200..299) {
-                return RemoteFetchResult(false, errorMessage = "Notion API HTTP $postCode: ${postBody.take(180)}", httpStatusCode = postCode)
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", postCode, postBody.take(180)),
+                    httpStatusCode = postCode
+                )
             }
             existingChildTitles.add(normalizedKey)
             created.add(title)
@@ -1374,17 +1519,22 @@ object PublishManager {
     fun createMissingNotionFolders(
         token: String,
         rootParentPageId: String,
-        folderTitles: List<String>
+        folderTitles: List<String>,
+        context: Context? = null
     ): RemoteFetchResult<NotionDefaultFoldersResult> {
         val cleanToken = token.trim()
         if (cleanToken.isEmpty()) {
-            return RemoteFetchResult(false, errorMessage = "Notion integration token is not configured.")
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
+            )
         }
         val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
         return try {
             createMissingNotionFoldersWithExecutor(
                 rootParentPageId = rootParentPageId,
-                folderTitles = folderTitles
+                folderTitles = folderTitles,
+                context = context
             ) { method, url, payloadJson ->
                 val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
                 val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else "application/json"
@@ -1395,12 +1545,13 @@ object PublishManager {
                     bodyBytes,
                     contentType,
                     null,
-                    headers
+                    headers,
+                    context = context
                 )
                 code to body
             }
         } catch (e: Exception) {
-            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e))
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
         }
     }
 }

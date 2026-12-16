@@ -5,6 +5,7 @@ import android.app.Presentation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
@@ -14,6 +15,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.OpenableColumns
 import android.text.InputType
 import android.view.Display
@@ -23,6 +25,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.view.WindowInsetsController
+import android.view.inputmethod.EditorInfo
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
@@ -107,6 +110,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var fileExplorerSidebar: FileExplorerSidebar
     private var isSidebarVisible = false
     private var activeDiffDialog: android.app.Dialog? = null
+    private var activePopupMenu: PopupMenu? = null
+    private val activeDialogs = ArrayDeque<android.app.Dialog>()
+    private var isEscapeKeyDown = false
+    private var lastEscapeEventUptimeMs = 0L
     private val fileIoExecutor = Executors.newSingleThreadExecutor()
 
     private val openTreeLauncher = registerForActivityResult(
@@ -226,7 +233,7 @@ class MainActivity : AppCompatActivity() {
             val name = resolveFileName(it).substringBeforeLast('.')
             val mdTag = "![$name]($it)"
             editorView.insertOrReplaceText(mdTag, isComposing = false)
-            Toast.makeText(this, "마크다운 이미지 태그가 삽입되었습니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_image_inserted), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -236,7 +243,7 @@ class MainActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                requestExitApp()
+                handleEscapeOrBack()
             }
         })
 
@@ -290,7 +297,7 @@ class MainActivity : AppCompatActivity() {
                     statusText.text = getString(R.string.status_line_col, line, total, col, selTag)
                 }
                 btnSelectMode?.let { selectBtn ->
-                    selectBtn.text = if (isSelectionMode) getString(R.string.quick_select_on) else getString(R.string.quick_select)
+                    selectBtn.text = selectModeButtonLabel(isSelectionMode)
                     styleFlatButton(selectBtn, isActive = isSelectionMode, isFocused = selectBtn.isFocused)
                 }
             }
@@ -376,6 +383,10 @@ class MainActivity : AppCompatActivity() {
 
         emptyStateView = buildEmptyStateView()
         editorContainer = FrameLayout(this).apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                defaultFocusHighlightEnabled = false
+            }
+            foreground = null
             addView(editorView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
             addView(emptyStateView, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
@@ -387,6 +398,9 @@ class MainActivity : AppCompatActivity() {
             onOpenSafFile = { uri, _ -> openUriInNewTab(uri) },
             onOpenWebDavConfig = { showWebDavConfigDialog { fileExplorerSidebar.refresh() } },
             onOpenWebDavFile = { url, name -> openWebDavFileInNewTab(url, name) },
+            onOpenPublishAccounts = { showPublishAccountsDialog { fileExplorerSidebar.refresh() } },
+            onOpenGitHubFile = { item -> downloadAndOpenGitHubFile(item) },
+            onOpenNotionPage = { page -> downloadAndOpenNotionPage(page) },
             onCloseSidebar = { if (isSidebarVisible) toggleSidebar() }
         ).apply {
             visibility = View.GONE
@@ -412,6 +426,10 @@ class MainActivity : AppCompatActivity() {
 
         mainContentRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                defaultFocusHighlightEnabled = false
+            }
+            foreground = null
             addView(editorContainer, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f))
         }
 
@@ -639,6 +657,22 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    private fun selectModeButtonLabel(active: Boolean): String {
+        return if (currentQuickBarMode == QuickBarMode.PHONE_TOUCH) {
+            getString(if (active) R.string.quick_slim_select_on else R.string.quick_slim_select)
+        } else {
+            getString(if (active) R.string.quick_select_on else R.string.quick_select)
+        }
+    }
+
+    private fun scrapModeButtonLabel(active: Boolean): String {
+        return if (currentQuickBarMode == QuickBarMode.PHONE_TOUCH) {
+            getString(if (active) R.string.quick_slim_scrap_on else R.string.quick_slim_scrap)
+        } else {
+            getString(if (active) R.string.quick_scrap_on else R.string.quick_scrap)
+        }
+    }
+
     private fun rebuildQuickBar(config: Configuration = resources.configuration, force: Boolean = false) {
         val targetMode = if (isDexOrHardwareKeyboardMode(config)) {
             QuickBarMode.DESKTOP_KEYBOARD
@@ -659,12 +693,20 @@ class MainActivity : AppCompatActivity() {
         btnScrapMode = null
 
         val isPhoneTouch = (targetMode == QuickBarMode.PHONE_TOUCH)
+        val btnTextSize = if (isPhoneTouch) 12f else 12.5f
+        val slimMarginPx = (2 * resources.displayMetrics.density).toInt().coerceAtLeast(2)
+        if (isPhoneTouch) {
+            quickBar.setPadding(4, 2, 4, 2)
+        }
+
         val specs = buildQuickBarSpecs(targetMode, isPhoneQuickBarCursorPage)
         for (spec in specs) {
+            var fullCd: String? = null
             val btn = when (spec.action) {
                 QuickBarAction.TOGGLE_PHONE_PAGE -> {
                     val label = if (isPhoneQuickBarCursorPage) "\u26A1" else "\u2328"
-                    makeFlatBtn(label, 13f, bold = true) {
+                    fullCd = getString(if (isPhoneQuickBarCursorPage) R.string.quick_cd_page_actions else R.string.quick_cd_page_cursor)
+                    makeFlatBtn(label, if (isPhoneTouch) 12f else 13f, bold = true) {
                         isPhoneQuickBarCursorPage = !isPhoneQuickBarCursorPage
                         quickBar.post {
                             rebuildQuickBar(resources.configuration, force = true)
@@ -674,70 +716,133 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
                 }
-                QuickBarAction.SAVE -> makeFlatBtn(getString(R.string.quick_save), 12.5f) { saveCurrentTab() }
+                QuickBarAction.SAVE -> {
+                    fullCd = getString(R.string.cmd_save)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_save else R.string.quick_save)
+                    makeFlatBtn(label, btnTextSize) { saveCurrentTab() }
+                }
                 QuickBarAction.UNDO -> {
-                    val label = if (isPhoneTouch) getString(R.string.quick_phone_undo) else getString(R.string.quick_undo)
-                    makeFlatBtn(label, 12.5f) {
+                    fullCd = getString(R.string.quick_undo)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_undo else R.string.quick_undo)
+                    makeFlatBtn(label, btnTextSize) {
                         if (!editorView.undo()) Toast.makeText(this, getString(R.string.toast_nothing_to_undo), Toast.LENGTH_SHORT).show()
                     }.also { btnUndo = it }
                 }
                 QuickBarAction.REDO -> {
-                    val label = if (isPhoneTouch) getString(R.string.quick_phone_redo) else getString(R.string.quick_redo)
-                    makeFlatBtn(label, 12.5f) {
+                    fullCd = getString(R.string.quick_redo)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_redo else R.string.quick_redo)
+                    makeFlatBtn(label, btnTextSize) {
                         if (!editorView.redo()) Toast.makeText(this, getString(R.string.toast_nothing_to_redo), Toast.LENGTH_SHORT).show()
                     }
                 }
-                QuickBarAction.FIND -> makeFlatBtn(getString(R.string.quick_find), 12.5f) {
-                    showFindReplaceDialog()
+                QuickBarAction.FIND -> {
+                    fullCd = getString(R.string.cmd_find)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_find else R.string.quick_find)
+                    makeFlatBtn(label, btnTextSize) { showFindReplaceDialog() }
                 }
-                QuickBarAction.PREVIEW -> makeFlatBtn(getString(R.string.quick_preview), 12.5f) {
-                    showMarkdownPreviewDialog()
+                QuickBarAction.PREVIEW -> {
+                    fullCd = getString(R.string.cmd_md_preview)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_preview else R.string.quick_preview)
+                    makeFlatBtn(label, btnTextSize) { showMarkdownPreviewDialog() }
                 }
-                QuickBarAction.PUBLISH -> makeFlatBtn(getString(R.string.quick_publish), 12.5f) {
-                    showPublishDialog()
+                QuickBarAction.PUBLISH -> {
+                    fullCd = getString(R.string.cmd_publish)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_publish else R.string.quick_publish)
+                    makeFlatBtn(label, btnTextSize) { showPublishDialog() }
                 }
                 QuickBarAction.SELECT_MODE -> {
+                    fullCd = getString(R.string.quick_select)
                     val selActive = ::editorView.isInitialized && editorView.isSelectionMode
-                    val label = if (selActive) getString(R.string.quick_select_on) else getString(R.string.quick_select)
-                    makeFlatBtn(label, 12.5f) { editorView.toggleSelectionMode() }.also { btnSelectMode = it }
+                    makeFlatBtn(selectModeButtonLabel(selActive), btnTextSize) {
+                        editorView.toggleSelectionMode()
+                    }.also { btnSelectMode = it }
                 }
-                QuickBarAction.COPY -> makeFlatBtn(getString(R.string.quick_copy), 12.5f) {
-                    if (editorView.copySelection()) Toast.makeText(this, getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
-                    else Toast.makeText(this, getString(R.string.toast_select_range_first), Toast.LENGTH_SHORT).show()
-                }
-                QuickBarAction.PASTE -> makeFlatBtn(getString(R.string.quick_paste), 12.5f) {
-                    editorView.pasteClipboard()
-                }
-                QuickBarAction.BOOKMARK -> makeFlatBtn(getString(R.string.quick_bookmark), 12.5f) {
-                    val added = editorView.toggleBookmarkAt()
-                    Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
-                }
-                QuickBarAction.SCRAP_MODE -> {
-                    val label = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
-                    makeFlatBtn(label, 12.5f) { toggleScrapMode() }.also { btnScrapMode = it }
-                }
-                QuickBarAction.TAB -> makeFlatBtn("Tab", 12.5f) {
-                    editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
-                }
-                QuickBarAction.ESC -> makeFlatBtn("Esc", 12.5f) {
-                    editorView.clearSelection()
-                    editorView.clearComposing()
-                    editorView.requestFocus()
-                    editorView.invalidate()
-                    btnSelectMode?.let { selectBtn ->
-                        selectBtn.text = getString(R.string.quick_select)
-                        styleFlatButton(selectBtn, isActive = false, isFocused = selectBtn.isFocused)
+                QuickBarAction.COPY -> {
+                    fullCd = getString(R.string.quick_copy)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_copy else R.string.quick_copy)
+                    makeFlatBtn(label, btnTextSize) {
+                        if (editorView.copySelection()) Toast.makeText(this, getString(R.string.toast_copied), Toast.LENGTH_SHORT).show()
+                        else Toast.makeText(this, getString(R.string.toast_select_range_first), Toast.LENGTH_SHORT).show()
                     }
                 }
-                QuickBarAction.HOME -> makeFlatBtn("Home", 12.5f) { editorView.moveCursorHomeEnd(false) }
-                QuickBarAction.END -> makeFlatBtn("End", 12.5f) { editorView.moveCursorHomeEnd(true) }
-                QuickBarAction.ARROW_UP -> makeFlatBtn("\u2191", 12.5f) { editorView.moveCursorBy(-1, 0) }
-                QuickBarAction.ARROW_DOWN -> makeFlatBtn("\u2193", 12.5f) { editorView.moveCursorBy(1, 0) }
-                QuickBarAction.ARROW_LEFT -> makeFlatBtn("\u2190", 12.5f) { editorView.moveCursorBy(0, -1) }
-                QuickBarAction.ARROW_RIGHT -> makeFlatBtn("\u2192", 12.5f) { editorView.moveCursorBy(0, 1) }
+                QuickBarAction.PASTE -> {
+                    fullCd = getString(R.string.quick_paste)
+                    val label = getString(if (isPhoneTouch) R.string.quick_slim_paste else R.string.quick_paste)
+                    makeFlatBtn(label, btnTextSize) { editorView.pasteClipboard() }
+                }
+                QuickBarAction.BOOKMARK -> {
+                    fullCd = getString(R.string.quick_bookmark)
+                    makeFlatBtn(getString(R.string.quick_bookmark), btnTextSize) {
+                        val added = editorView.toggleBookmarkAt()
+                        Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
+                    }
+                }
+                QuickBarAction.SCRAP_MODE -> {
+                    fullCd = getString(R.string.quick_scrap)
+                    makeFlatBtn(scrapModeButtonLabel(isScrapMode), btnTextSize) {
+                        toggleScrapMode()
+                    }.also { btnScrapMode = it }
+                }
+                QuickBarAction.TAB -> {
+                    fullCd = "Tab"
+                    makeFlatBtn("Tab", btnTextSize) {
+                        editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
+                    }
+                }
+                QuickBarAction.ESC -> {
+                    fullCd = "Esc"
+                    makeFlatBtn("Esc", btnTextSize) {
+                        handleEscapeOrBack()
+                        if (::editorView.isInitialized &&
+                            !isSidebarVisible &&
+                            activePopupMenu == null &&
+                            activeDiffDialog?.isShowing != true &&
+                            activeDialogs.none { it.isShowing }
+                        ) {
+                            editorView.clearComposing()
+                            editorView.requestFocus()
+                            editorView.invalidate()
+                            resetSelectModeButtonUi()
+                        }
+                    }
+                }
+                QuickBarAction.HOME -> {
+                    fullCd = "Home"
+                    makeFlatBtn("Home", btnTextSize) { editorView.moveCursorHomeEnd(false) }
+                }
+                QuickBarAction.END -> {
+                    fullCd = "End"
+                    makeFlatBtn("End", btnTextSize) { editorView.moveCursorHomeEnd(true) }
+                }
+                QuickBarAction.ARROW_UP -> {
+                    fullCd = "\u2191"
+                    makeFlatBtn("\u2191", btnTextSize) { editorView.moveCursorBy(-1, 0) }
+                }
+                QuickBarAction.ARROW_DOWN -> {
+                    fullCd = "\u2193"
+                    makeFlatBtn("\u2193", btnTextSize) { editorView.moveCursorBy(1, 0) }
+                }
+                QuickBarAction.ARROW_LEFT -> {
+                    fullCd = "\u2190"
+                    makeFlatBtn("\u2190", btnTextSize) { editorView.moveCursorBy(0, -1) }
+                }
+                QuickBarAction.ARROW_RIGHT -> {
+                    fullCd = "\u2192"
+                    makeFlatBtn("\u2192", btnTextSize) { editorView.moveCursorBy(0, 1) }
+                }
                 QuickBarAction.INSERT_SYMBOL -> {
                     val sym = spec.symbol
-                    makeFlatBtn(sym, 12.5f) { editorView.insertOrReplaceText(sym, false) }
+                    fullCd = sym
+                    makeFlatBtn(sym, btnTextSize) { editorView.insertOrReplaceText(sym, false) }
+                }
+            }
+            if (isPhoneTouch) {
+                btn.setPadding(10, 12, 10, 12)
+                btn.maxLines = 1
+                btn.isSingleLine = true
+                (btn.layoutParams as? LinearLayout.LayoutParams)?.setMargins(slimMarginPx, 2, slimMarginPx, 2)
+                if (!fullCd.isNullOrEmpty()) {
+                    btn.contentDescription = fullCd
                 }
             }
             quickBarButtons.add(btn)
@@ -780,7 +885,7 @@ class MainActivity : AppCompatActivity() {
     private fun toggleScrapMode() {
         isScrapMode = !isScrapMode
         btnScrapMode?.let { scrapBtn ->
-            scrapBtn.text = if (isScrapMode) getString(R.string.quick_scrap_on) else getString(R.string.quick_scrap)
+            scrapBtn.text = scrapModeButtonLabel(isScrapMode)
             styleFlatButton(scrapBtn, isActive = isScrapMode, isFocused = scrapBtn.isFocused)
         }
         if (isScrapMode) {
@@ -869,7 +974,7 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setMessage(getString(R.string.dex_ime_tip_banner))
             .setPositiveButton(getString(R.string.btn_ok), null)
-            .show()
+            .showManaged()
     }
 
     private fun canUseAppLock(): Boolean {
@@ -1318,7 +1423,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showManaged()
     }
 
     // --- 외부 발행 플랫폼 계정 설정 (WordPress / GitHub / Notion) ---
@@ -1349,7 +1454,7 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        addHeader("1. 워드프레스 (WordPress REST API)")
+        addHeader(getString(R.string.publish_sec_wordpress))
         val wpUrl = EditText(this).apply {
             hint = getString(R.string.hint_wp_url)
             setText(EditorSettings.wpSiteUrl)
@@ -1368,7 +1473,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(wpUser)
         container.addView(wpPass)
 
-        addHeader("2. GitHub 블로그 (Jekyll / Hugo / Astro)")
+        addHeader(getString(R.string.publish_sec_github))
         val ghRepo = EditText(this).apply {
             hint = getString(R.string.hint_gh_repo)
             setText(EditorSettings.ghOwnerRepo)
@@ -1399,7 +1504,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(ghImagesDir)
         addCaption(getString(R.string.caption_gh_images_dir))
 
-        addHeader("3. Notion (노션 API)")
+        addHeader(getString(R.string.publish_sec_notion))
         val theme = editorView.currentTheme
         val density = resources.displayMetrics.density
         val guideCardBg = if (theme == EditorTheme.CONSOLE_CHROME) theme.bg else theme.chromeBg
@@ -1531,13 +1636,13 @@ class MainActivity : AppCompatActivity() {
                         val errMsg = if (isAuthError) {
                             getString(R.string.msg_notion_error_401)
                         } else {
-                            getString(R.string.msg_notion_fetch_pages_failed, res.errorMessage ?: "Unknown error")
+                            getString(R.string.msg_notion_fetch_pages_failed, res.errorMessage ?: getString(R.string.err_unknown))
                         }
                         AlertDialog.Builder(this@MainActivity)
                             .setTitle(errTitle)
                             .setMessage(errMsg)
                             .setPositiveButton(getString(R.string.btn_ok), null)
-                            .show()
+                            .showManaged()
                         return@withContext
                     }
                     val pages = res.data.orEmpty()
@@ -1546,7 +1651,7 @@ class MainActivity : AppCompatActivity() {
                             .setTitle(getString(R.string.dialog_notion_no_pages_title))
                             .setMessage(getString(R.string.msg_notion_no_connected_pages))
                             .setPositiveButton(getString(R.string.btn_ok), null)
-                            .show()
+                            .showManaged()
                         return@withContext
                     }
                     val labels = pages.map { page ->
@@ -1568,7 +1673,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                         .setNegativeButton(getString(R.string.btn_close), null)
-                        .show()
+                        .showManaged()
                 }
             }
         }
@@ -1624,13 +1729,13 @@ class MainActivity : AppCompatActivity() {
                             val errMsg = if (isAuthError) {
                                 getString(R.string.msg_notion_error_401)
                             } else {
-                                getString(R.string.msg_notion_create_folders_failed, res.errorMessage ?: "Unknown error")
+                                getString(R.string.msg_notion_create_folders_failed, res.errorMessage ?: getString(R.string.err_unknown))
                             }
                             AlertDialog.Builder(this@MainActivity)
                                 .setTitle(errTitle)
                                 .setMessage(errMsg)
                                 .setPositiveButton(getString(R.string.btn_ok), null)
-                                .show()
+                                .showManaged()
                             return@withContext
                         }
                         val folderRes = res.data ?: return@withContext
@@ -1659,9 +1764,9 @@ class MainActivity : AppCompatActivity() {
         scroll.addView(container)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("외부 발행 계정 설정")
+            .setTitle(getString(R.string.publish_accounts_title))
             .setView(scroll)
-            .setPositiveButton("저장") { _, _ ->
+            .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
                 EditorSettings.wpSiteUrl = wpUrl.text.toString().trim()
                 EditorSettings.wpUsername = wpUser.text.toString().trim()
                 EditorSettings.wpAppPassword = EditorSettings.resolveUpdatedSecret(
@@ -1688,10 +1793,10 @@ class MainActivity : AppCompatActivity() {
                 EditorSettings.notionParentPageId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
 
                 EditorSettings.save(this)
-                Toast.makeText(this, "발행 계정 정보가 저장되었습니다.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_publish_accounts_saved), Toast.LENGTH_SHORT).show()
                 onSaved?.invoke()
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton(getString(R.string.btn_cancel), null)
             .create()
 
         var lastHandledNotionClip: String? = null
@@ -1735,20 +1840,26 @@ class MainActivity : AppCompatActivity() {
             dialog.window?.decorView?.viewTreeObserver?.addOnWindowFocusChangeListener(focusListener)
             scroll.post { tryAutoFillNotionFromClipboard() }
         }
-        dialog.setOnDismissListener {
-            activeNotionClipboardSync = null
-            val vto = dialog.window?.decorView?.viewTreeObserver
-            if (vto != null && vto.isAlive) {
-                vto.removeOnWindowFocusChangeListener(focusListener)
+        registerAndShowManagedDialog(
+            dialog,
+            onDismissExtra = {
+                activeNotionClipboardSync = null
+                val vto = dialog.window?.decorView?.viewTreeObserver
+                if (vto != null && vto.isAlive) {
+                    vto.removeOnWindowFocusChangeListener(focusListener)
+                }
             }
-        }
-        dialog.show()
+        )
     }
 
     // --- 다중 플랫폼 외부 발행 / 게시 다이얼로그 (Ctrl+P) ---
     private fun showPublishDialog() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
-        val initialState = resolvePublishDialogInitialState(tab, lastPublishTargetIdx)
+        val initialState = resolvePublishDialogInitialState(
+            tab = tab,
+            lastTargetIndex = lastPublishTargetIdx,
+            untitledFallback = getString(R.string.doc_untitled_title)
+        )
         val defaultTitle = initialState.initialTitle
 
         val layout = LinearLayout(this).apply {
@@ -1756,14 +1867,14 @@ class MainActivity : AppCompatActivity() {
             setPadding(38, 20, 38, 12)
         }
 
-        val targetOptions = PublishTargetType.values().map { it.label }
+        val targetOptions = PublishTargetType.values().map { getString(it.labelResId) }
         val targetSpinner = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targetOptions)
             setSelection(initialState.initialTargetIndex.coerceIn(0, targetOptions.lastIndex))
         }
 
         val titleInput = EditText(this).apply {
-            hint = "게시글 제목"
+            hint = getString(R.string.publish_post_title_hint)
             setText(defaultTitle)
         }
 
@@ -1844,20 +1955,20 @@ class MainActivity : AppCompatActivity() {
         }
         val rbDraft = RadioButton(this).apply {
             id = View.generateViewId()
-            text = "임시저장 (Draft)"
+            text = getString(R.string.publish_mode_draft)
             isChecked = true
             setPadding(0, 0, 24, 0)
         }
         val rbPublish = RadioButton(this).apply {
             id = View.generateViewId()
-            text = "즉시발행 (Publish)"
+            text = getString(R.string.publish_mode_publish)
         }
         statusGroup.addView(rbDraft)
         statusGroup.addView(rbPublish)
 
         val imgCount = MarkdownConverter.extractImages(tab.lines.joinToString("\n")).size
         val infoTv = TextView(this).apply {
-            text = "감지된 마크다운 이미지: ${imgCount}개 (발행 시 자동 업로드 및 경로 치환)"
+            text = getString(R.string.publish_detected_images, imgCount)
             textSize = 12f
             setTextColor(Color.parseColor("#0369A1"))
             setPadding(4, 6, 4, 10)
@@ -1875,11 +1986,11 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
         }
         val btnAccountCfg = Button(this).apply {
-            text = "계정토큰 설정"
+            text = getString(R.string.publish_btn_account_token)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnTestConn = Button(this).apply {
-            text = "WP 연결 테스트"
+            text = getString(R.string.publish_btn_test_wp)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         btnRow.addView(btnAccountCfg)
@@ -1890,9 +2001,9 @@ class MainActivity : AppCompatActivity() {
         }
         logScroll.addView(progressTv)
 
-        layout.addView(TextView(this).apply { text = "발행 대상 플랫폼"; textSize = 12f; setTextColor(Color.GRAY) })
+        layout.addView(TextView(this).apply { text = getString(R.string.publish_target_platform_label); textSize = 12f; setTextColor(Color.GRAY) })
         layout.addView(targetSpinner)
-        layout.addView(TextView(this).apply { text = "게시글 제목"; textSize = 12f; setTextColor(Color.GRAY); setPadding(0, 10, 0, 0) })
+        layout.addView(TextView(this).apply { text = getString(R.string.publish_post_title_hint); textSize = 12f; setTextColor(Color.GRAY); setPadding(0, 10, 0, 0) })
         layout.addView(titleInput)
         layout.addView(notionParentContainer)
         layout.addView(notionModeGroup)
@@ -1902,10 +2013,10 @@ class MainActivity : AppCompatActivity() {
         layout.addView(logScroll)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("외부 발행 / 게시 (${tab.title})")
+            .setTitle(getString(R.string.publish_dialog_title, tab.title))
             .setView(layout)
-            .setPositiveButton("발행 실행", null)
-            .setNegativeButton("닫기", null)
+            .setPositiveButton(getString(R.string.publish_btn_execute), null)
+            .setNegativeButton(getString(R.string.btn_close), null)
             .create()
 
         fun loadNotionParentPagesIfNeeded(force: Boolean = false) {
@@ -1986,9 +2097,9 @@ class MainActivity : AppCompatActivity() {
             }
             lifecycleScope.launch(Dispatchers.IO) {
                 val res = when (targetType) {
-                    PublishTargetType.WORDPRESS -> PublishManager.testWordPressConnection()
-                    PublishTargetType.GITHUB -> PublishManager.testGitHubConnection()
-                    PublishTargetType.NOTION -> PublishManager.testNotionConnection()
+                    PublishTargetType.WORDPRESS -> PublishManager.testWordPressConnection(this@MainActivity)
+                    PublishTargetType.GITHUB -> PublishManager.testGitHubConnection(this@MainActivity)
+                    PublishTargetType.NOTION -> PublishManager.testNotionConnection(this@MainActivity)
                 }
                 withContext(Dispatchers.Main) {
                     btnTestConn.isEnabled = true
@@ -2004,7 +2115,7 @@ class MainActivity : AppCompatActivity() {
                             .setTitle(getString(R.string.dialog_notion_auth_error_title))
                             .setMessage(getString(R.string.msg_notion_error_401))
                             .setPositiveButton(getString(R.string.btn_ok), null)
-                            .show()
+                            .showManaged()
                     }
                 }
             }
@@ -2025,7 +2136,7 @@ class MainActivity : AppCompatActivity() {
 
                 btnRun.isEnabled = false
                 progressTv.setTextColor(Color.parseColor("#0284C7"))
-                progressTv.text = "발행 준비 중..."
+                progressTv.text = getString(R.string.publish_preparing)
 
                 lifecycleScope.launch(Dispatchers.IO) {
                     val outcome = PublishManager.publish(
@@ -2071,7 +2182,7 @@ class MainActivity : AppCompatActivity() {
                                 rebuildTabBar()
                                 updateInteractiveStatusBar()
                                 saveOpenTabsState()
-                                dialog.setTitle("외부 발행 / 게시 (${tab.title})")
+                                dialog.setTitle(getString(R.string.publish_dialog_title, tab.title))
                                 rbNotionUpdate.isChecked = true
                                 updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
                             }
@@ -2080,7 +2191,7 @@ class MainActivity : AppCompatActivity() {
                             if (!outcome.publishedUrl.isNullOrEmpty()) {
                                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 cm.setPrimaryClip(ClipData.newPlainText("Published URL", outcome.publishedUrl))
-                                Toast.makeText(this@MainActivity, "게시 완료! URL이 클립보드에 복사되었습니다.", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@MainActivity, getString(R.string.toast_publish_url_copied), Toast.LENGTH_LONG).show()
                             } else {
                                 Toast.makeText(this@MainActivity, outcome.message, Toast.LENGTH_LONG).show()
                             }
@@ -2093,7 +2204,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        dialog.show()
+        registerAndShowManagedDialog(dialog)
     }
 
     private fun showRemoteImportSourceDialog() {
@@ -2113,7 +2224,7 @@ class MainActivity : AppCompatActivity() {
                 showPublishAccountsDialog()
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showManaged()
     }
 
     private fun openGitHubImportBrowser(currentPath: String? = null) {
@@ -2128,13 +2239,13 @@ class MainActivity : AppCompatActivity() {
             .show()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val res = PublishManager.listGitHubContents(currentPath)
+            val res = PublishManager.listGitHubContents(currentPath, this@MainActivity)
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 if (!res.success) {
                     Toast.makeText(
                         this@MainActivity,
-                        getString(R.string.toast_import_failed, res.errorMessage ?: "Unknown error"),
+                        getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
                         Toast.LENGTH_LONG
                     ).show()
                     return@withContext
@@ -2169,28 +2280,62 @@ class MainActivity : AppCompatActivity() {
                         actions.getOrNull(idx)?.invoke()
                     }
                     .setNegativeButton(getString(R.string.btn_close), null)
-                    .show()
+                    .showManaged()
             }
         }
     }
 
     private fun downloadAndOpenGitHubFile(item: GitHubContentItem) {
+        val dup = checkDuplicateGitHubPath(tabs, item.path)
+        when (dup.action) {
+            DuplicateOpenAction.SWITCH_EXISTING -> {
+                switchToTab(dup.existingIndex)
+                editorView.requestFocus()
+                Toast.makeText(this, getString(R.string.toast_switched_existing_tab), Toast.LENGTH_SHORT).show()
+                return
+            }
+            DuplicateOpenAction.PROMPT_MODIFIED -> {
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.dialog_duplicate_modified_title))
+                    .setMessage(getString(R.string.dialog_duplicate_modified_msg, item.name))
+                    .setPositiveButton(getString(R.string.btn_switch_existing_tab)) { _, _ ->
+                        switchToTab(dup.existingIndex)
+                        editorView.requestFocus()
+                    }
+                    .setNegativeButton(getString(R.string.btn_reload_original)) { _, _ ->
+                        loadGitHubFileWithProgress(item, replaceExistingIndex = dup.existingIndex)
+                    }
+                    .showManaged()
+                return
+            }
+            DuplicateOpenAction.OPEN_NEW -> {
+                loadGitHubFileWithProgress(item, replaceExistingIndex = -1)
+            }
+        }
+    }
+
+    private fun loadGitHubFileWithProgress(item: GitHubContentItem, replaceExistingIndex: Int) {
         val loadingDialog = AlertDialog.Builder(this)
             .setMessage(getString(R.string.msg_downloading_remote))
             .setCancelable(false)
             .show()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val res = PublishManager.downloadGitHubFile(item)
+            val res = PublishManager.downloadGitHubFile(item, this@MainActivity)
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 val text = res.data
                 if (res.success && text != null) {
-                    openImportedTextInNewTab(item.name, text, remoteGitHubPath = item.path)
+                    openImportedTextInNewTab(
+                        fileName = item.name,
+                        content = text,
+                        remoteGitHubPath = item.path,
+                        replaceExistingIndex = replaceExistingIndex
+                    )
                 } else {
                     Toast.makeText(
                         this@MainActivity,
-                        getString(R.string.toast_import_failed, res.errorMessage ?: "Unknown error"),
+                        getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -2210,13 +2355,13 @@ class MainActivity : AppCompatActivity() {
             .show()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val res = PublishManager.listNotionPages()
+            val res = PublishManager.listNotionPages(context = this@MainActivity)
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 if (!res.success) {
                     Toast.makeText(
                         this@MainActivity,
-                        getString(R.string.toast_import_failed, res.errorMessage ?: "Unknown error"),
+                        getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
                         Toast.LENGTH_LONG
                     ).show()
                     return@withContext
@@ -2236,19 +2381,48 @@ class MainActivity : AppCompatActivity() {
                         pages.getOrNull(idx)?.let { downloadAndOpenNotionPage(it) }
                     }
                     .setNegativeButton(getString(R.string.btn_close), null)
-                    .show()
+                    .showManaged()
             }
         }
     }
 
     private fun downloadAndOpenNotionPage(page: NotionPageSummary) {
+        val dup = checkDuplicateNotionPageId(tabs, page.id)
+        when (dup.action) {
+            DuplicateOpenAction.SWITCH_EXISTING -> {
+                switchToTab(dup.existingIndex)
+                editorView.requestFocus()
+                Toast.makeText(this, getString(R.string.toast_switched_existing_tab), Toast.LENGTH_SHORT).show()
+                return
+            }
+            DuplicateOpenAction.PROMPT_MODIFIED -> {
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.dialog_duplicate_modified_title))
+                    .setMessage(getString(R.string.dialog_duplicate_modified_msg, page.title))
+                    .setPositiveButton(getString(R.string.btn_switch_existing_tab)) { _, _ ->
+                        switchToTab(dup.existingIndex)
+                        editorView.requestFocus()
+                    }
+                    .setNegativeButton(getString(R.string.btn_reload_original)) { _, _ ->
+                        loadNotionPageWithProgress(page, replaceExistingIndex = dup.existingIndex)
+                    }
+                    .showManaged()
+                return
+            }
+            DuplicateOpenAction.OPEN_NEW -> {
+                loadNotionPageWithProgress(page, replaceExistingIndex = -1)
+            }
+        }
+    }
+
+    private fun loadNotionPageWithProgress(page: NotionPageSummary, replaceExistingIndex: Int) {
         val loadingDialog = AlertDialog.Builder(this)
             .setMessage(getString(R.string.msg_downloading_remote))
             .setCancelable(false)
             .show()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val res = PublishManager.downloadNotionPageAsMarkdown(page.id)
+            val res = PublishManager.downloadNotionPageAsMarkdown(page.id, this@MainActivity)
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 val markdown = res.data
@@ -2259,12 +2433,13 @@ class MainActivity : AppCompatActivity() {
                         fileName = fileName,
                         content = markdown,
                         notionPageId = PublishManager.normalizeNotionPageId(page.id),
-                        notionTitle = page.title.trim()
+                        notionTitle = page.title.trim(),
+                        replaceExistingIndex = replaceExistingIndex
                     )
                 } else {
                     Toast.makeText(
                         this@MainActivity,
-                        getString(R.string.toast_import_failed, res.errorMessage ?: "Unknown error"),
+                        getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -2277,23 +2452,47 @@ class MainActivity : AppCompatActivity() {
         content: String,
         remoteGitHubPath: String? = null,
         notionPageId: String? = null,
-        notionTitle: String? = null
+        notionTitle: String? = null,
+        replaceExistingIndex: Int = -1
     ) {
         val normalized = content.replace("\r\n", "\n").replace("\r", "\n")
         val lines = ArrayList(normalized.split('\n'))
         if (lines.isEmpty()) lines.add("")
-        tabs.add(
-            TabSession(
-                title = fileName,
-                remoteGitHubPath = remoteGitHubPath,
-                notionPageId = notionPageId?.takeIf { it.isNotBlank() },
-                notionTitle = notionTitle?.takeIf { it.isNotBlank() },
-                encoding = Charsets.UTF_8,
-                lines = lines,
-                isModified = false
+        val cleanNotionId = notionPageId?.takeIf { it.isNotBlank() }
+        val cleanNotionTitle = notionTitle?.takeIf { it.isNotBlank() }
+        val targetIndex = if (replaceExistingIndex in tabs.indices) {
+            val existing = tabs[replaceExistingIndex]
+            existing.title = fileName
+            existing.remoteGitHubPath = remoteGitHubPath
+            existing.notionPageId = cleanNotionId
+            existing.notionTitle = cleanNotionTitle
+            existing.encoding = Charsets.UTF_8
+            existing.hasBom = false
+            existing.lines.clear()
+            existing.lines.addAll(lines)
+            existing.cursorLine = 0
+            existing.cursorCol = 0
+            existing.scrollYOffset = 0f
+            existing.undoStack.clear()
+            existing.redoStack.clear()
+            existing.bookmarks.clear()
+            existing.isModified = false
+            replaceExistingIndex
+        } else {
+            tabs.add(
+                TabSession(
+                    title = fileName,
+                    remoteGitHubPath = remoteGitHubPath,
+                    notionPageId = cleanNotionId,
+                    notionTitle = cleanNotionTitle,
+                    encoding = Charsets.UTF_8,
+                    lines = lines,
+                    isModified = false
+                )
             )
-        )
-        switchToTab(tabs.size - 1)
+            tabs.size - 1
+        }
+        switchToTab(targetIndex)
         saveOpenTabsState()
         Toast.makeText(this, getString(R.string.toast_import_success, fileName), Toast.LENGTH_SHORT).show()
     }
@@ -2304,16 +2503,16 @@ class MainActivity : AppCompatActivity() {
             setPadding(40, 20, 40, 10)
         }
         val urlInput = EditText(this).apply {
-            hint = "WebDAV URL (예: https://도메인:5006/notes)"
+            hint = getString(R.string.settings_webdav_url_hint)
             setText(EditorSettings.webDavBaseUrl)
             inputType = InputType.TYPE_TEXT_VARIATION_URI
         }
         val userInput = EditText(this).apply {
-            hint = "NAS 사용자 아이디"
+            hint = getString(R.string.settings_webdav_user_hint)
             setText(EditorSettings.webDavUsername)
         }
         val passInput = EditText(this).apply {
-            hint = "NAS 비밀번호"
+            hint = getString(R.string.settings_webdav_pass_hint)
             setText(EditorSettings.webDavPassword)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
@@ -2322,17 +2521,17 @@ class MainActivity : AppCompatActivity() {
         layout.addView(passInput)
 
         AlertDialog.Builder(this)
-            .setTitle("NAS WebDAV 서버 설정")
+            .setTitle(getString(R.string.cmd_webdav_config))
             .setView(layout)
-            .setPositiveButton("저장 및 연결") { _, _ ->
+            .setPositiveButton(getString(R.string.webdav_btn_save_connect)) { _, _ ->
                 EditorSettings.webDavBaseUrl = urlInput.text.toString().trim()
                 EditorSettings.webDavUsername = userInput.text.toString().trim()
                 EditorSettings.webDavPassword = passInput.text.toString()
                 EditorSettings.save(this)
                 onSaved?.invoke()
             }
-            .setNegativeButton("취소", null)
-            .show()
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
     }
 
     private fun showWebDavBrowserDialog(isSaveMode: Boolean) {
@@ -2370,15 +2569,15 @@ class MainActivity : AppCompatActivity() {
             setTextColor(Color.parseColor("#0284C7"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val btnUpDir = Button(this).apply { text = "\u2B06 상위" }
-        val btnCfg = Button(this).apply { text = "서버설정" }
+        val btnUpDir = Button(this).apply { text = getString(R.string.webdav_btn_up) }
+        val btnCfg = Button(this).apply { text = getString(R.string.webdav_btn_server_cfg) }
         topCtrlRow.addView(pathTv)
         topCtrlRow.addView(btnUpDir)
         topCtrlRow.addView(btnCfg)
         rootLayout.addView(topCtrlRow)
 
         val saveFileNameInput = EditText(this).apply {
-            hint = "저장할 원격 파일명 (예: memo.txt)"
+            hint = getString(R.string.webdav_remote_filename_hint)
             setText(activeTab?.title ?: "")
             visibility = if (isSaveMode) View.VISIBLE else View.GONE
         }
@@ -2387,7 +2586,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val statusTv = TextView(this).apply {
-            text = "목록 불러오는 중..."
+            text = getString(R.string.webdav_loading_list)
             textSize = 12f
             setPadding(4, 8, 4, 8)
         }
@@ -2408,15 +2607,15 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(listScroll)
 
         val builder = AlertDialog.Builder(this)
-            .setTitle(if (isSaveMode) "WebDAV 폴더에 업로드" else "WebDAV 파일 열기")
+            .setTitle(getString(if (isSaveMode) R.string.webdav_dialog_upload_title else R.string.webdav_dialog_open_title))
             .setView(rootLayout)
-            .setNegativeButton("닫기", null)
+            .setNegativeButton(getString(R.string.btn_close), null)
 
         if (isSaveMode) {
-            builder.setPositiveButton("현재 폴더에 저장") { _, _ ->
+            builder.setPositiveButton(getString(R.string.webdav_btn_save_here)) { _, _ ->
                 val rawName = saveFileNameInput.text.toString().trim()
                 if (rawName.isEmpty()) {
-                    Toast.makeText(this, "파일명을 입력하세요.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.toast_enter_filename), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 val encoded = WebDavClient.encodeSegment(rawName)
@@ -2430,7 +2629,7 @@ class MainActivity : AppCompatActivity() {
         fun loadDir(targetUrl: String) {
             currentDirUrl = WebDavClient.normalizeDirUrl(targetUrl)
             pathTv.text = currentDirUrl
-            statusTv.text = "불러오는 중..."
+            statusTv.text = getString(R.string.webdav_loading)
             listContainer.removeAllViews()
 
             lifecycleScope.launch(Dispatchers.IO) {
@@ -2438,14 +2637,19 @@ class MainActivity : AppCompatActivity() {
                     val items = WebDavClient.listDirectory(
                         currentDirUrl,
                         EditorSettings.webDavUsername,
-                        EditorSettings.webDavPassword
+                        EditorSettings.webDavPassword,
+                        this@MainActivity
                     )
                     withContext(Dispatchers.Main) {
-                        statusTv.text = "폴더 ${items.count { it.isDirectory }}개, 파일 ${items.count { !it.isDirectory }}개"
+                        statusTv.text = getString(
+                            R.string.webdav_folder_file_count,
+                            items.count { it.isDirectory },
+                            items.count { !it.isDirectory }
+                        )
                         listContainer.removeAllViews()
                         if (items.isEmpty()) {
                             listContainer.addView(TextView(this@MainActivity).apply {
-                                text = "(비어 있는 폴더입니다)"
+                                text = getString(R.string.webdav_empty_folder)
                                 setPadding(16, 24, 16, 24)
                             })
                         }
@@ -2479,7 +2683,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        statusTv.text = "연결 오류: ${e.message}"
+                        statusTv.text = getString(R.string.webdav_conn_error, e.message ?: "")
                     }
                 }
             }
@@ -2500,7 +2704,7 @@ class MainActivity : AppCompatActivity() {
             showWebDavConfigDialog { showWebDavBrowserDialog(isSaveMode) }
         }
 
-        dialog.show()
+        registerAndShowManagedDialog(dialog)
         loadDir(currentDirUrl)
     }
 
@@ -2562,7 +2766,7 @@ class MainActivity : AppCompatActivity() {
                     .setNegativeButton(getString(R.string.btn_reload_original)) { _, _ ->
                         loadWebDavFileWithProgress(fileUrl, fileName, replaceExistingIndex = dup.existingIndex)
                     }
-                    .show()
+                    .showManaged()
                 return
             }
             DuplicateOpenAction.OPEN_NEW -> {
@@ -2572,7 +2776,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadWebDavFileWithProgress(fileUrl: String, fileName: String, replaceExistingIndex: Int) {
-        statusText.text = "WebDAV 다운로드 중..."
+        statusText.text = getString(R.string.status_webdav_downloading)
         val loadingDialog = showLoadingProgressDialog(getString(R.string.dialog_loading_file, fileName))
         fileIoExecutor.execute {
             try {
@@ -2605,14 +2809,14 @@ class MainActivity : AppCompatActivity() {
                     saveOpenTabsState()
                     encodingText.text = "${formatEncodingLabel(targetSession.encoding, targetSession.hasBom)} (DAV ${elapsed}ms)"
                     editorView.requestFocus()
-                    Toast.makeText(this@MainActivity, "WebDAV 열기 완료: $fileName", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_open_success, fileName), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    statusText.text = "WebDAV 열기 실패"
-                    Toast.makeText(this@MainActivity, "WebDAV 다운로드 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                    statusText.text = getString(R.string.status_webdav_open_failed)
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_download_error, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -2622,7 +2826,7 @@ class MainActivity : AppCompatActivity() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
         val charset = editorView.detectedEncoding
         val lineEnd = if (EditorSettings.useCrLf) "\r\n" else "\n"
-        statusText.text = "WebDAV 업로드 중..."
+        statusText.text = getString(R.string.status_webdav_uploading)
 
         val textBytes = editorView.getAllTextSequence().joinToString(lineEnd).toByteArray(charset)
         val bom = if (editorView.detectedHasBom) CharsetDetector.bomBytes(charset) else ByteArray(0)
@@ -2633,7 +2837,8 @@ class MainActivity : AppCompatActivity() {
                     fileUrl,
                     contentBytes,
                     EditorSettings.webDavUsername,
-                    EditorSettings.webDavPassword
+                    EditorSettings.webDavPassword,
+                    this@MainActivity
                 )
                 withContext(Dispatchers.Main) {
                     tab.webDavUrl = fileUrl
@@ -2647,13 +2852,13 @@ class MainActivity : AppCompatActivity() {
         applyEmptyStateTheme(editorView.currentTheme)
         fileExplorerSidebar.applyTheme(editorView.currentTheme)
         updateInteractiveStatusBar()
-                    statusText.text = "WebDAV 저장 완료 (${charset.name()})"
-                    Toast.makeText(this@MainActivity, "NAS 저장 완료: $fileName", Toast.LENGTH_SHORT).show()
+                    statusText.text = getString(R.string.status_webdav_saved, charset.name())
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_save_success, fileName), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    statusText.text = "WebDAV 저장 실패"
-                    Toast.makeText(this@MainActivity, "WebDAV 업로드 오류: ${e.message}", Toast.LENGTH_LONG).show()
+                    statusText.text = getString(R.string.status_webdav_save_failed)
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_upload_error, e.message ?: ""), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -2800,7 +3005,7 @@ class MainActivity : AppCompatActivity() {
                     switchToTab(savedActive.coerceIn(0, tabs.lastIndex))
                 } else {
                     val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-                    tabs.add(TabSession(title = "제목없음.txt", encoding = defaultCs))
+                    tabs.add(TabSession(title = getString(R.string.tab_untitled), encoding = defaultCs))
                     switchToTab(0)
                 }
             }
@@ -2813,7 +3018,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toggleEncoding() {
-        val encodings = CharsetDetector.supportedEncodings
+        val encodings = CharsetDetector.getSupportedEncodings(this)
         if (encodings.isEmpty()) return
 
         val currentName = editorView.detectedEncoding.name()
@@ -2825,15 +3030,15 @@ class MainActivity : AppCompatActivity() {
         val labels = encodings.map { it.first }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("인코딩 선택 / 다시 열기")
+            .setTitle(getString(R.string.encoding_dialog_title))
             .setSingleChoiceItems(labels, selectedIndex) { _, which ->
                 selectedIndex = which
             }
-            .setPositiveButton("이 인코딩으로 다시 열기") { _, _ ->
+            .setPositiveButton(getString(R.string.encoding_btn_reopen)) { _, _ ->
                 val chosenCharset = CharsetDetector.resolveCharset(encodings[selectedIndex].second)
                 reloadCurrentTabWithCharset(chosenCharset)
             }
-            .setNeutralButton("저장 인코딩만 변경") { _, _ ->
+            .setNeutralButton(getString(R.string.encoding_btn_save_only)) { _, _ ->
                 val chosenCharset = CharsetDetector.resolveCharset(encodings[selectedIndex].second)
                 editorView.detectedEncoding = chosenCharset
                 if (currentTabIndex in tabs.indices) {
@@ -2841,10 +3046,10 @@ class MainActivity : AppCompatActivity() {
                 }
                 encodingText.text = formatEncodingLabel(chosenCharset, editorView.detectedHasBom)
                 saveOpenTabsState()
-                Toast.makeText(this, "저장 인코딩 변경: ${chosenCharset.name()}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.toast_save_encoding_changed, chosenCharset.name()), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("취소", null)
-            .show()
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
     }
 
     private fun reloadCurrentTabWithCharset(charset: Charset) {
@@ -2857,11 +3062,11 @@ class MainActivity : AppCompatActivity() {
             editorView.detectedEncoding = charset
             tab.encoding = charset
             encodingText.text = formatEncodingLabel(charset, editorView.detectedHasBom)
-            Toast.makeText(this, "새 문서는 저장 인코딩만 변경되었습니다: ${charset.name()}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_new_doc_encoding_changed, charset.name()), Toast.LENGTH_SHORT).show()
             return
         }
 
-        statusText.text = "${charset.name()}로 다시 여는 중..."
+        statusText.text = getString(R.string.status_reopening_encoding, charset.name())
         val loadingDialog = showLoadingProgressDialog(getString(R.string.dialog_loading_file, tab.title))
         fileIoExecutor.execute {
             try {
@@ -2874,7 +3079,7 @@ class MainActivity : AppCompatActivity() {
                     editorView.loadFromStreamIntoSession(tab, ByteArrayInputStream(bytes), forcedCharset = charset)
                 } else if (uri != null) {
                     val stream = contentResolver.openInputStream(uri)
-                        ?: throw IllegalStateException("파일 스트림을 열 수 없습니다.")
+                        ?: throw IllegalStateException(getString(R.string.err_cannot_open_file_stream))
                     stream.use {
                         editorView.loadFromStreamIntoSession(tab, it, forcedCharset = charset)
                     }
@@ -2889,13 +3094,13 @@ class MainActivity : AppCompatActivity() {
                     fileExplorerSidebar.applyTheme(editorView.currentTheme)
                     updateInteractiveStatusBar()
                     saveOpenTabsState()
-                    Toast.makeText(this@MainActivity, "${tab.encoding.name()}로 다시 열었습니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_reopened_encoding, tab.encoding.name()), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    Toast.makeText(this@MainActivity, "다시 열기 실패: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_reopen_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -2904,21 +3109,21 @@ class MainActivity : AppCompatActivity() {
     private fun showFileDropdown(anchor: View) {
         val popup = PopupMenu(this, anchor)
         MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        popup.menu.add(1, 1, 0, "새 탭 만들기 (Ctrl+N)")
-        popup.menu.add(1, 2, 1, "기기 파일 열기 (Ctrl+O)")
+        popup.menu.add(1, 1, 0, getString(R.string.menu_file_new))
+        popup.menu.add(1, 2, 1, getString(R.string.menu_file_open))
         popup.menu.add(1, 4, 2, getString(R.string.menu_file_recent))
         popup.menu.add(1, 11, 3, getString(R.string.menu_file_reload))
 
-        popup.menu.add(2, 5, 4, "저장 (Ctrl+S)")
-        popup.menu.add(2, 6, 5, "다른 이름으로 저장 (Ctrl+Shift+S)")
+        popup.menu.add(2, 5, 4, getString(R.string.menu_file_save))
+        popup.menu.add(2, 6, 5, getString(R.string.menu_file_save_as))
 
-        popup.menu.add(3, 3, 6, "WebDAV에서 열기 / 탐색 (Ctrl+Shift+O)")
-        popup.menu.add(3, 7, 7, "WebDAV에 업로드 (Ctrl+Shift+U)")
+        popup.menu.add(3, 3, 6, getString(R.string.menu_file_open_webdav))
+        popup.menu.add(3, 7, 7, getString(R.string.menu_file_upload_webdav))
         popup.menu.add(3, 12, 8, getString(R.string.menu_file_import_remote))
-        popup.menu.add(3, 8, 9, "외부 발행 / 게시 - WPGitHubNotion (Ctrl+P)")
+        popup.menu.add(3, 8, 9, getString(R.string.menu_file_publish))
 
-        popup.menu.add(4, 9, 10, "현재 탭 닫기 (Ctrl+W)")
-        popup.menu.add(4, 10, 11, "종료 (Ctrl+Q)")
+        popup.menu.add(4, 9, 10, getString(R.string.menu_file_close_tab))
+        popup.menu.add(4, 10, 11, getString(R.string.menu_file_exit))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> createNewBlankTab()
@@ -2928,7 +3133,7 @@ class MainActivity : AppCompatActivity() {
                 4 -> showRecentFilesDialog()
                 11 -> reloadCurrentTabFromDisk()
                 5 -> saveCurrentTab()
-                6 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt")
+                6 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
                 7 -> showWebDavBrowserDialog(isSaveMode = true)
                 8 -> showPublishDialog()
                 9 -> requestCloseTab(currentTabIndex)
@@ -2936,19 +3141,19 @@ class MainActivity : AppCompatActivity() {
             }
             true
         }
-        popup.show()
+        showManagedPopup(popup)
     }
 
     private fun showEditDropdown(anchor: View) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, "실행 취소 (Ctrl+Z)")
-        popup.menu.add(0, 2, 1, "다시 실행 (Ctrl+Y)")
-        popup.menu.add(0, 3, 2, "범위 선택 모드 토글 (Ctrl+M)")
-        popup.menu.add(0, 4, 3, "전체 선택 (Ctrl+A)")
-        popup.menu.add(0, 5, 4, "복사 (Ctrl+C)")
-        popup.menu.add(0, 6, 5, "잘라내기 (Ctrl+X)")
-        popup.menu.add(0, 7, 6, "붙여넣기 (Ctrl+V)")
-        popup.menu.add(0, 8, 7, "이미지 삽입 - 사진 선택 (Ctrl+Shift+I)")
+        popup.menu.add(0, 1, 0, getString(R.string.menu_edit_undo))
+        popup.menu.add(0, 2, 1, getString(R.string.menu_edit_redo))
+        popup.menu.add(0, 3, 2, getString(R.string.menu_edit_select_mode))
+        popup.menu.add(0, 4, 3, getString(R.string.menu_edit_select_all))
+        popup.menu.add(0, 5, 4, getString(R.string.menu_edit_copy))
+        popup.menu.add(0, 6, 5, getString(R.string.menu_edit_cut))
+        popup.menu.add(0, 7, 6, getString(R.string.menu_edit_paste))
+        popup.menu.add(0, 8, 7, getString(R.string.menu_edit_insert_image))
         popup.menu.add(0, 9, 8, getString(R.string.menu_edit_line_tools))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -2964,20 +3169,20 @@ class MainActivity : AppCompatActivity() {
             }
             true
         }
-        popup.show()
+        showManagedPopup(popup)
     }
 
     private fun showNavigateDropdown(anchor: View) {
         val popup = PopupMenu(this, anchor)
         MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        popup.menu.add(1, 1, 0, "찾기 및 바꾸기 / 정규식 (Ctrl+F / Ctrl+H)")
-        popup.menu.add(1, 2, 1, "줄 필터링 - 패턴 일치 줄 추리기 (Ctrl+Shift+F)")
-        popup.menu.add(1, 3, 2, "줄 / 칸 번호 이동 (Ctrl+G)")
+        popup.menu.add(1, 1, 0, getString(R.string.menu_search_find_replace))
+        popup.menu.add(1, 2, 1, getString(R.string.menu_search_line_filter))
+        popup.menu.add(1, 3, 2, getString(R.string.menu_search_goto))
 
-        popup.menu.add(2, 4, 3, "북마크 토글 (Ctrl+B)")
-        popup.menu.add(2, 5, 4, "다음 북마크로 이동 (F2)")
-        popup.menu.add(2, 6, 5, "이전 북마크로 이동 (Shift+F2)")
-        popup.menu.add(2, 7, 6, "북마크 전체 목록 (Ctrl+Shift+B)")
+        popup.menu.add(2, 4, 3, getString(R.string.menu_bookmark_toggle))
+        popup.menu.add(2, 5, 4, getString(R.string.menu_bookmark_next))
+        popup.menu.add(2, 6, 5, getString(R.string.menu_bookmark_prev))
+        popup.menu.add(2, 7, 6, getString(R.string.menu_bookmark_list))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> showFindReplaceDialog()
@@ -2985,7 +3190,7 @@ class MainActivity : AppCompatActivity() {
                 3 -> showJumpDialog()
                 4 -> {
                     val added = editorView.toggleBookmarkAt()
-                    Toast.makeText(this, if (added) "북마크 추가됨" else "북마크 해제됨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
                 }
                 5 -> jumpToNextBookmark(forward = true)
                 6 -> jumpToNextBookmark(forward = false)
@@ -2993,7 +3198,7 @@ class MainActivity : AppCompatActivity() {
             }
             true
         }
-        popup.show()
+        showManagedPopup(popup)
     }
 
     private fun showToolsDropdown(anchor: View) {
@@ -3009,11 +3214,11 @@ class MainActivity : AppCompatActivity() {
 
         popup.menu.add(3, 7, 6, getString(R.string.menu_tools_theme))
         popup.menu.add(3, 8, 7, getString(R.string.menu_tools_line_numbers))
-        popup.menu.add(3, 9, 8, "글자 크게 (Ctrl++)")
-        popup.menu.add(3, 10, 9, "글자 작게 (Ctrl+-)")
+        popup.menu.add(3, 9, 8, getString(R.string.menu_tools_font_increase))
+        popup.menu.add(3, 10, 9, getString(R.string.menu_tools_font_decrease))
 
-        popup.menu.add(4, 2, 10, "외부 발행 계정 설정 (WP · GitHub · Notion)")
-        popup.menu.add(4, 3, 11, "WebDAV 서버 설정")
+        popup.menu.add(4, 2, 10, getString(R.string.settings_publish_accounts_btn))
+        popup.menu.add(4, 3, 11, getString(R.string.cmd_webdav_config))
         popup.menu.add(4, 11, 12, getString(R.string.menu_tools_shortcuts))
         popup.menu.add(4, 15, 13, getString(R.string.menu_tools_user_guide))
         popup.menu.add(4, 12, 14, getString(R.string.menu_tools_about))
@@ -3044,7 +3249,7 @@ class MainActivity : AppCompatActivity() {
             }
             true
         }
-        popup.show()
+        showManagedPopup(popup)
     }
 
     private fun showHtmlUserGuideDialog() {
@@ -3103,7 +3308,7 @@ class MainActivity : AppCompatActivity() {
             .setView(webView)
             .setPositiveButton(getString(R.string.btn_close), null)
             .setNeutralButton(getString(R.string.btn_open_guide_text_tab)) { _, _ -> openUserGuideTab() }
-            .show()
+            .showManaged()
     }
 
     private fun buildWelcomeGuideLines(): ArrayList<String> {
@@ -3148,7 +3353,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun createNewBlankTab() {
         val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-        val newTab = TabSession(title = "제목없음_${tabs.size + 1}.txt", encoding = defaultCs)
+        val newTab = TabSession(title = getString(R.string.tab_untitled_numbered, tabs.size + 1), encoding = defaultCs)
         tabs.add(newTab)
         switchToTab(tabs.size - 1)
     }
@@ -3163,7 +3368,6 @@ class MainActivity : AppCompatActivity() {
         editorView.bindTabSession(target)
         encodingText.text = formatEncodingLabel(target.encoding, target.hasBom)
         updateEmptyState()
-        updateInteractiveStatusBar()
         rebuildTabBar()
         applyEmptyStateTheme(editorView.currentTheme)
         fileExplorerSidebar.applyTheme(editorView.currentTheme)
@@ -3175,15 +3379,15 @@ class MainActivity : AppCompatActivity() {
         val tab = tabs[index]
         if (tab.isModified) {
             AlertDialog.Builder(this)
-                .setTitle("저장하지 않은 변경사항")
-                .setMessage("'${tab.title}' 파일에 수정된 내용이 있습니다. 닫기 전에 저장할까요?")
-                .setPositiveButton("저장 후 닫기") { _, _ ->
+                .setTitle(getString(R.string.dialog_unsaved_title))
+                .setMessage(getString(R.string.dialog_unsaved_close_msg, tab.title))
+                .setPositiveButton(getString(R.string.btn_save_and_close)) { _, _ ->
                     switchToTab(index)
                     saveCurrentTab()
                 }
-                .setNeutralButton("저장 안 함") { _, _ -> forceCloseTab(index) }
-                .setNegativeButton("취소", null)
-                .show()
+                .setNeutralButton(getString(R.string.btn_dont_save)) { _, _ -> forceCloseTab(index) }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .showManaged()
         } else {
             forceCloseTab(index)
         }
@@ -3343,7 +3547,7 @@ class MainActivity : AppCompatActivity() {
                 renameTab(index, input.text.toString())
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showManaged()
     }
 
     private fun renameTab(index: Int, newTitle: String) {
@@ -3366,17 +3570,17 @@ class MainActivity : AppCompatActivity() {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("TextEdit 종료")
-            .setMessage("저장하지 않은 수정 파일이 ${modifiedTabs.size}개 있습니다.\n저장하지 않고 종료할까요?")
-            .setPositiveButton("저장하지 않고 종료") { _, _ -> finishAffinity() }
-            .setNegativeButton("취소", null)
-            .show()
+            .setTitle(getString(R.string.dialog_exit_title))
+            .setMessage(getString(R.string.dialog_exit_unsaved_msg, modifiedTabs.size))
+            .setPositiveButton(getString(R.string.btn_exit_without_saving)) { _, _ -> finishAffinity() }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
     }
 
     private fun jumpToNextBookmark(forward: Boolean) {
         val list = editorView.getBookmarksSorted()
         if (list.isEmpty()) {
-            Toast.makeText(this, "등록된 북마크가 없습니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_no_bookmarks), Toast.LENGTH_SHORT).show()
             return
         }
         val currZeroBased = tabs[currentTabIndex].cursorLine
@@ -3386,26 +3590,26 @@ class MainActivity : AppCompatActivity() {
             list.lastOrNull { it < currZeroBased } ?: list.last()
         }
         editorView.goToLineAndCol(target + 1, 1)
-        Toast.makeText(this, "북마크 이동: ${target + 1}줄", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.toast_bookmark_jumped, target + 1), Toast.LENGTH_SHORT).show()
     }
 
     private fun showBookmarkListDialog() {
         val list = editorView.getBookmarksSorted()
         if (list.isEmpty()) {
-            Toast.makeText(this, "등록된 북마크가 없습니다. 줄번호 영역을 터치하면 추가됩니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_no_bookmarks_hint), Toast.LENGTH_SHORT).show()
             return
         }
         val labels = list.map { lineIdx ->
-            "${lineIdx + 1}줄: ${editorView.getLinePreview(lineIdx)}"
+            getString(R.string.bookmark_list_item, lineIdx + 1, editorView.getLinePreview(lineIdx))
         }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("북마크 목록 (선택 시 이동)")
+            .setTitle(getString(R.string.dialog_bookmarks_title))
             .setItems(labels) { _, which ->
                 editorView.goToLineAndCol(list[which] + 1, 1)
             }
-            .setNegativeButton("닫기", null)
-            .show()
+            .setNegativeButton(getString(R.string.btn_close), null)
+            .showManaged()
     }
 
     private fun saveRecentFile(name: String, uri: Uri) {
@@ -3441,18 +3645,18 @@ class MainActivity : AppCompatActivity() {
     private fun showRecentFilesDialog() {
         val recents = getRecentFiles()
         if (recents.isEmpty()) {
-            Toast.makeText(this, "최근 열어본 파일 기록이 없습니다.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.toast_no_recent_files), Toast.LENGTH_SHORT).show()
             return
         }
         val names = recents.map { it.name }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("최근 파일 목록")
+            .setTitle(getString(R.string.cmd_recent_files))
             .setItems(names) { _, which ->
                 val uri = Uri.parse(recents[which].uriString)
                 openUriInNewTab(uri, fallbackName = recents[which].name)
             }
-            .setNegativeButton("닫기", null)
-            .show()
+            .setNegativeButton(getString(R.string.btn_close), null)
+            .showManaged()
     }
 
     private fun showComparePickerDialog() {
@@ -3460,14 +3664,14 @@ class MainActivity : AppCompatActivity() {
         val otherTabIndices = ArrayList<Int>()
         for (i in tabs.indices) {
             if (i != currentTabIndex) {
-                options.add("열린 탭과 비교/병합: ${tabs[i].title}")
+                options.add(getString(R.string.compare_with_open_tab, tabs[i].title))
                 otherTabIndices.add(i)
             }
         }
-        options.add("기기에서 다른 파일 불러와 비교...")
+        options.add(getString(R.string.compare_with_external_file))
 
         AlertDialog.Builder(this)
-            .setTitle("기준 파일(${tabs[currentTabIndex].title})과 비교할 대상")
+            .setTitle(getString(R.string.dialog_compare_title, tabs[currentTabIndex].title))
             .setItems(options.toTypedArray()) { _, which ->
                 val leftTab = tabs[currentTabIndex]
                 if (which < otherTabIndices.size) {
@@ -3500,13 +3704,13 @@ class MainActivity : AppCompatActivity() {
                     launchPicker(openFileLauncher, arrayOf("text/*", "*/*"))
                 }
             }
-            .setNegativeButton("취소", null)
-            .show()
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
     }
 
     private fun compareWithExternalUri(uri: Uri) {
         val rightName = resolveFileName(uri)
-        statusText.text = "비교 분석 중..."
+        statusText.text = getString(R.string.status_comparing)
         lifecycleScope.launch(Dispatchers.IO) {
             val tempSession = TabSession(title = rightName)
             contentResolver.openInputStream(uri)?.use { stream ->
@@ -3515,7 +3719,7 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 val leftTab = tabs[currentTabIndex]
                 val leftSnapshot = leftTab.lines.toList()
-                statusText.text = "줄 1/${editorView.getTotalLines()}  칸 1"
+                statusText.text = getString(R.string.status_line_col, 1, editorView.getTotalLines(), 1, "")
                 activeDiffDialog = DiffEngine.showWinMergeDialog(
                     this@MainActivity,
                     leftTab.title,
@@ -3537,7 +3741,138 @@ class MainActivity : AppCompatActivity() {
 
     private fun onDiffViewerClosed() {
         activeDiffDialog = null
-        editorView.requestFocus()
+        restoreEditorFocusIfIdle()
+    }
+
+    private fun markEscapeActivity(isDown: Boolean?) {
+        lastEscapeEventUptimeMs = SystemClock.uptimeMillis()
+        if (isDown != null) {
+            isEscapeKeyDown = isDown
+        }
+    }
+
+    private fun isRecentEscapeEvent(): Boolean {
+        return isEscapeKeyDown || (SystemClock.uptimeMillis() - lastEscapeEventUptimeMs) <= ESCAPE_BACK_GUARD_MS
+    }
+
+    private fun restoreEditorFocusIfIdle() {
+        if (!::editorView.isInitialized || isAppLocked) return
+        editorView.post {
+            activeDialogs.removeAll { !it.isShowing }
+            if (!isAppLocked &&
+                activePopupMenu == null &&
+                activeDiffDialog?.isShowing != true &&
+                activeDialogs.isEmpty()
+            ) {
+                focusEditorCleanly()
+            }
+        }
+    }
+
+    private fun registerAndShowManagedDialog(
+        dialog: android.app.Dialog,
+        cancelableOnEscape: Boolean = true,
+        extraKeyListener: ((DialogInterface, Int, KeyEvent) -> Boolean)? = null,
+        onDismissExtra: (() -> Unit)? = null
+    ): android.app.Dialog {
+        activeDialogs.removeAll { it === dialog || !it.isShowing }
+        activeDialogs.addLast(dialog)
+        dialog.setOnKeyListener { d, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                markEscapeActivity(event.action == KeyEvent.ACTION_DOWN)
+                if (cancelableOnEscape && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    dialog.dismiss()
+                }
+                return@setOnKeyListener true
+            }
+            extraKeyListener?.invoke(d, keyCode, event) ?: false
+        }
+        dialog.setOnDismissListener {
+            activeDialogs.remove(dialog)
+            onDismissExtra?.invoke()
+            restoreEditorFocusIfIdle()
+        }
+        if (!dialog.isShowing && !isFinishing && !isDestroyed) {
+            dialog.show()
+        }
+        return dialog
+    }
+
+    private fun AlertDialog.Builder.showManaged(
+        cancelableOnEscape: Boolean = true,
+        extraKeyListener: ((DialogInterface, Int, KeyEvent) -> Boolean)? = null,
+        onDismissExtra: (() -> Unit)? = null
+    ): AlertDialog {
+        val dialog = create()
+        registerAndShowManagedDialog(dialog, cancelableOnEscape, extraKeyListener, onDismissExtra)
+        return dialog
+    }
+
+    private fun showManagedPopup(popup: PopupMenu) {
+        activePopupMenu?.dismiss()
+        activePopupMenu = popup
+        popup.setOnDismissListener {
+            if (activePopupMenu === popup) {
+                activePopupMenu = null
+            }
+            restoreEditorFocusIfIdle()
+        }
+        popup.show()
+    }
+
+    private fun resetSelectModeButtonUi() {
+        btnSelectMode?.let { selectBtn ->
+            selectBtn.text = selectModeButtonLabel(false)
+            styleFlatButton(selectBtn, isActive = false, isFocused = selectBtn.isFocused)
+        }
+    }
+
+    private fun handleEscapeOrBack(): Boolean {
+        activeDialogs.removeAll { !it.isShowing }
+        val hasSelection = ::editorView.isInitialized && editorView.hasSelection()
+        return when (
+            resolveEscapeOrBackAction(
+                isAppLocked = isAppLocked,
+                hasActiveDiff = activeDiffDialog?.isShowing == true,
+                hasActivePopup = activePopupMenu != null,
+                hasActiveDialog = activeDialogs.isNotEmpty(),
+                isSidebarVisible = isSidebarVisible,
+                hasEditorSelection = hasSelection
+            )
+        ) {
+            EscapeBackAction.IGNORE_LOCKED -> true
+            EscapeBackAction.CLOSE_DIFF -> {
+                activeDiffDialog?.dismiss()
+                restoreEditorFocusIfIdle()
+                true
+            }
+            EscapeBackAction.CLOSE_POPUP -> {
+                activePopupMenu?.dismiss()
+                activePopupMenu = null
+                restoreEditorFocusIfIdle()
+                true
+            }
+            EscapeBackAction.CLOSE_DIALOG -> {
+                activeDialogs.lastOrNull()?.dismiss()
+                restoreEditorFocusIfIdle()
+                true
+            }
+            EscapeBackAction.CLOSE_SIDEBAR -> {
+                if (isSidebarVisible) toggleSidebar()
+                restoreEditorFocusIfIdle()
+                true
+            }
+            EscapeBackAction.CLEAR_SELECTION -> {
+                editorView.clearSelectionAndNotify()
+                editorView.requestFocus()
+                resetSelectModeButtonUi()
+                true
+            }
+            EscapeBackAction.STAY_IN_EDITOR -> {
+                if (::editorView.isInitialized) editorView.requestFocus()
+                true
+            }
+        }
     }
 
     private fun resolveFileName(uri: Uri): String {
@@ -3575,7 +3910,7 @@ class MainActivity : AppCompatActivity() {
                     .setNegativeButton(getString(R.string.btn_reload_original)) { _, _ ->
                         loadUriWithProgress(uri, fileName, replaceExistingIndex = dup.existingIndex)
                     }
-                    .show()
+                    .showManaged()
                 return
             }
             DuplicateOpenAction.OPEN_NEW -> {
@@ -3585,7 +3920,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadUriWithProgress(uri: Uri, fileName: String, replaceExistingIndex: Int) {
-        statusText.text = "파일 읽는 중..."
+        statusText.text = getString(R.string.status_loading_file)
         val loadingDialog = showLoadingProgressDialog(getString(R.string.dialog_loading_file, fileName))
         fileIoExecutor.execute {
             try {
@@ -3599,7 +3934,7 @@ class MainActivity : AppCompatActivity() {
                     TabSession(title = fileName, uri = uri)
                 }
                 val stream = contentResolver.openInputStream(uri)
-                    ?: throw IllegalStateException("파일 스트림을 열 수 없습니다.")
+                    ?: throw IllegalStateException(getString(R.string.err_cannot_open_file_stream))
                 stream.use {
                     editorView.loadFromStreamIntoSession(targetSession, it)
                 }
@@ -3661,7 +3996,7 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(getString(R.string.dialog_reload_confirm_msg, tab.title))
                 .setPositiveButton(getString(R.string.btn_reload_original)) { _, _ -> executeReload() }
                 .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
+                .showManaged()
         } else {
             executeReload()
         }
@@ -3690,7 +4025,7 @@ class MainActivity : AppCompatActivity() {
                 ).show()
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showManaged()
     }
 
     private fun saveCurrentTab() {
@@ -3708,7 +4043,7 @@ class MainActivity : AppCompatActivity() {
     private fun saveCurrentTabToGitHub(tab: TabSession, remotePath: String) {
         statusText.text = getString(R.string.status_saving_github)
         val rawMd = tab.lines.joinToString("\n")
-        val commitTitle = MarkdownConverter.extractTitle(tab.lines, tab.title)
+        val commitTitle = MarkdownConverter.extractTitle(tab.lines, tab.title, getString(R.string.doc_untitled_title))
         lifecycleScope.launch(Dispatchers.IO) {
             val outcome = PublishManager.publish(
                 this@MainActivity,
@@ -3751,7 +4086,7 @@ class MainActivity : AppCompatActivity() {
         statusText.text = getString(R.string.status_saving_notion)
         val rawMd = tab.lines.joinToString("\n")
         val notionTitle = tab.notionTitle?.trim()?.takeIf { it.isNotEmpty() }
-            ?: MarkdownConverter.extractTitle(tab.lines, tab.title)
+            ?: MarkdownConverter.extractTitle(tab.lines, tab.title, getString(R.string.doc_untitled_title))
         lifecycleScope.launch(Dispatchers.IO) {
             val outcome = PublishManager.publish(
                 this@MainActivity,
@@ -3799,7 +4134,7 @@ class MainActivity : AppCompatActivity() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
         val charset = editorView.detectedEncoding
         val lineEnd = if (EditorSettings.useCrLf) "\r\n" else "\n"
-        statusText.text = "저장 중..."
+        statusText.text = getString(R.string.status_saving)
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 contentResolver.openOutputStream(uri, "wt")?.use { out ->
@@ -3830,35 +4165,42 @@ class MainActivity : AppCompatActivity() {
         applyEmptyStateTheme(editorView.currentTheme)
         fileExplorerSidebar.applyTheme(editorView.currentTheme)
         updateInteractiveStatusBar()
-                    statusText.text = "저장 완료 (${charset.name()})"
-                    Toast.makeText(this@MainActivity, "${savedName} 저장 완료", Toast.LENGTH_SHORT).show()
+                    statusText.text = getString(R.string.status_saved_with_encoding, charset.name())
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_file_saved, savedName), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, "저장 실패: 다른 이름으로 저장을 시도하세요.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, getString(R.string.toast_save_failed_try_save_as), Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private fun showMarkdownPreviewDialog() {
         val text = tabs.getOrNull(currentTabIndex)?.lines?.joinToString("\n") ?: ""
         val bg = editorView.currentTheme.bg
         val isDark = bg != Color.WHITE && Color.luminance(bg) < 0.5f
-        val html = when (editorView.getSyntaxLanguage()) {
+        val lang = editorView.getSyntaxLanguage()
+        val html = when (lang) {
             SyntaxHighlighter.Lang.MARKDOWN -> MarkdownConverter.toPreviewHtml(text, isDark)
             SyntaxHighlighter.Lang.PLAIN -> MarkdownConverter.toPlainPreviewHtml(text, isDark)
             else -> MarkdownConverter.toCodePreviewHtml(text, isDark)
         }
+        val enableJs = lang == SyntaxHighlighter.Lang.MARKDOWN &&
+            MarkdownConverter.previewHtmlNeedsJavaScript(html)
         val previewHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt().coerceAtLeast(300)
         val webView = android.webkit.WebView(this).apply {
-            settings.javaScriptEnabled = false
+            settings.javaScriptEnabled = enableJs
+            settings.allowFileAccess = false
+            settings.allowContentAccess = false
+            settings.domStorageEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 previewHeight
             )
-            loadDataWithBaseURL(null, html, "text/html", "UTF-8", null)
+            loadDataWithBaseURL(if (enableJs) "https://localhost/" else null, html, "text/html", "UTF-8", null)
         }
         val container = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -3875,18 +4217,19 @@ class MainActivity : AppCompatActivity() {
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.requestFocus()
         }
-        dialog.setOnKeyListener { _, keyCode, event ->
-            if (event.action == KeyEvent.ACTION_DOWN &&
-                (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
-            ) {
-                dialog.dismiss()
-                editorView.requestFocus()
-                true
-            } else {
-                false
+        registerAndShowManagedDialog(
+            dialog,
+            extraKeyListener = { _, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+                ) {
+                    dialog.dismiss()
+                    true
+                } else {
+                    false
+                }
             }
-        }
-        dialog.show()
+        )
     }
 
     private fun showShortcutHelpDialog() {
@@ -3982,7 +4325,6 @@ class MainActivity : AppCompatActivity() {
             "F2 / Shift + F2" to getString(R.string.sc_desc_bookmark),
             "Ctrl + \\" to getString(R.string.cmd_toggle_sidebar),
             "F10" to getString(R.string.sc_desc_focus_menu),
-            "F6" to getString(R.string.sc_desc_dex_focus),
             "F1" to getString(R.string.sc_desc_help)
         ))
 
@@ -3992,7 +4334,7 @@ class MainActivity : AppCompatActivity() {
             .setView(scroll)
             .setPositiveButton(getString(R.string.btn_ok), null)
             .setNeutralButton(getString(R.string.btn_open_user_guide)) { _, _ -> showHtmlUserGuideDialog() }
-            .show()
+            .showManaged()
     }
 
     private fun showAboutDialog() {
@@ -4035,7 +4377,7 @@ class MainActivity : AppCompatActivity() {
             topMargin = (12 * resources.displayMetrics.density).toInt()
         }
         container.addView(feedbackBtn, btnParams)
-        dialog.show()
+        registerAndShowManagedDialog(dialog)
     }
 
     private fun showFeedbackDialog() {
@@ -4052,7 +4394,7 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, getString(R.string.toast_version_copied), Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+            .showManaged()
     }
 
     private fun openExternalUrl(url: String) {
@@ -4064,6 +4406,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_ESCAPE || event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                markEscapeActivity(isDown = true)
+                if (event.repeatCount == 0) {
+                    handleEscapeOrBack()
+                }
+                return true
+            }
+            if (event.action == KeyEvent.ACTION_UP) {
+                markEscapeActivity(isDown = false)
+                return true
+            }
+            return true
+        }
+
         if (event.action == KeyEvent.ACTION_DOWN) {
             val isCtrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0
             val isShift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0
@@ -4088,10 +4445,6 @@ class MainActivity : AppCompatActivity() {
                     moveFocusToRegion(FocusCycle.nextForF10(currentFocusRegion()))
                     return true
                 }
-                KeyEvent.KEYCODE_F6 -> {
-                    moveFocusToRegion(FocusCycle.nextForF6(currentFocusRegion(), availableFocusRegions()))
-                    return true
-                }
             }
 
             if (event.isCtrlPressed) {
@@ -4114,7 +4467,7 @@ class MainActivity : AppCompatActivity() {
                         return true
                     }
                     KeyEvent.KEYCODE_S -> {
-                        if (event.isShiftPressed) launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt")
+                        if (event.isShiftPressed) launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
                         else saveCurrentTab()
                         return true
                     }
@@ -4166,7 +4519,7 @@ class MainActivity : AppCompatActivity() {
                             showBookmarkListDialog()
                         } else {
                             val added = editorView.toggleBookmarkAt()
-                            Toast.makeText(this, if (added) "북마크 추가됨" else "북마크 해제됨", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
                         }
                         return true
                     }
@@ -4181,12 +4534,12 @@ class MainActivity : AppCompatActivity() {
                     KeyEvent.KEYCODE_T -> {
                         val next = editorView.cycleTheme()
                         syncChromeColors()
-                        Toast.makeText(this, "테마: ${next.label}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, getString(R.string.toast_theme_changed, getString(next.labelResId)), Toast.LENGTH_SHORT).show()
                         return true
                     }
                     KeyEvent.KEYCODE_L -> {
                         val on = editorView.toggleLineNumbers()
-                        Toast.makeText(this, if (on) "줄번호 표시" else "줄번호 숨김", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
                         return true
                     }
                     KeyEvent.KEYCODE_EQUALS, KeyEvent.KEYCODE_PLUS, KeyEvent.KEYCODE_NUMPAD_ADD -> { editorView.changeFontSize(2f); return true }
@@ -4226,27 +4579,35 @@ class MainActivity : AppCompatActivity() {
         return null
     }
 
-    private fun availableFocusRegions(): Set<FocusRegion> {
-        val regions = mutableSetOf(FocusRegion.EDITOR)
-        if (firstFocusableChild(menuBar) != null) regions.add(FocusRegion.MENU)
-        if (quickScroll.visibility == View.VISIBLE && firstFocusableChild(quickBar) != null) regions.add(FocusRegion.QUICK)
-        if (bottomBar.visibility == View.VISIBLE && firstFocusableChild(bottomBar) != null) regions.add(FocusRegion.STATUS)
-        return regions
-    }
-
     private fun moveFocusToRegion(region: FocusRegion) {
-        val target: View? = when (region) {
-            FocusRegion.MENU -> firstFocusableChild(menuBar)
-            FocusRegion.QUICK -> firstFocusableChild(quickBar)
-            FocusRegion.STATUS -> firstFocusableChild(bottomBar)
-            FocusRegion.EDITOR, FocusRegion.OTHER -> null
+        if (region != FocusRegion.MENU) {
+            focusEditorCleanly()
+            return
         }
+        val target = firstFocusableChild(menuBar)
         if (target == null) {
-            editorView.requestFocus()
+            focusEditorCleanly()
             return
         }
         val focused = if (target.isInTouchMode) target.requestFocusFromTouch() else target.requestFocus()
-        if (!focused) editorView.requestFocus()
+        if (!focused) focusEditorCleanly()
+    }
+
+    private fun focusEditorCleanly() {
+        if (!::editorView.isInitialized) return
+        val bg = LargeTextEditorView.resolveEditorBackgroundColor(editorView.currentTheme, isFocused = true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            editorView.defaultFocusHighlightEnabled = false
+            editorContainer.defaultFocusHighlightEnabled = false
+            mainContentRow.defaultFocusHighlightEnabled = false
+        }
+        editorView.foreground = null
+        editorContainer.foreground = null
+        mainContentRow.foreground = null
+        editorView.setBackgroundColor(bg)
+        editorContainer.setBackgroundColor(bg)
+        editorView.requestFocus()
+        editorView.invalidate()
     }
 
     private fun styleStatusText(tv: TextView, isFocused: Boolean) {
@@ -4316,6 +4677,13 @@ class MainActivity : AppCompatActivity() {
         fileExplorerSidebar.applyTheme(editorView.currentTheme)
         updateInteractiveStatusBar()
 
+        val editorBg = LargeTextEditorView.resolveEditorBackgroundColor(theme, editorView.isFocused)
+        editorContainer.setBackgroundColor(editorBg)
+        editorContainer.foreground = null
+        mainContentRow.foreground = null
+        editorView.setBackgroundColor(editorBg)
+        editorView.foreground = null
+
         window.statusBarColor = topBarColor
         window.navigationBarColor = theme.chromeBg
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -4334,12 +4702,12 @@ class MainActivity : AppCompatActivity() {
         }
         val session = FindDialogSession(editorView.getSelectedText(), lastSearchQuery)
         val findInput = EditText(this).apply {
-            hint = "찾을 단어 또는 정규식 패턴 (예: \\d{3}-\\d{4})"
+            hint = getString(R.string.find_input_hint)
             setText(session.query)
             setSelection(text.length)
         }
         val replaceInput = EditText(this).apply {
-            hint = "바꿀 단어 (정규식 시 \$1, \$2 그룹 치환 가능)"
+            hint = getString(R.string.replace_input_hint)
             setText(lastReplaceQuery)
         }
 
@@ -4348,12 +4716,12 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, 10, 0, 4)
         }
         val cbRegex = CheckBox(this).apply {
-            text = "정규식(Regex) 사용"
+            text = getString(R.string.find_opt_regex)
             isChecked = lastSearchRegex
             setPadding(0, 0, 24, 0)
         }
         val cbCase = CheckBox(this).apply {
-            text = "대소문자 구분"
+            text = getString(R.string.find_opt_case_sensitive)
             isChecked = lastSearchCaseSensitive
         }
         optionRow.addView(cbRegex)
@@ -4405,7 +4773,7 @@ class MainActivity : AppCompatActivity() {
         layout.addView(actionRow2)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("찾기 및 바꾸기")
+            .setTitle(getString(R.string.cmd_replace))
             .setView(layout)
             .setNegativeButton(getString(R.string.btn_close), null)
             .create()
@@ -4421,7 +4789,7 @@ class MainActivity : AppCompatActivity() {
             lastSearchRegex = useRe
             lastSearchCaseSensitive = cbCase.isChecked
             if (useRe && !editorView.isValidRegex(q)) {
-                statusTv.text = "정규식 문법 오류가 있습니다."
+                statusTv.text = getString(R.string.err_invalid_regex)
                 statusTv.visibility = View.VISIBLE
                 return null
             }
@@ -4434,7 +4802,7 @@ class MainActivity : AppCompatActivity() {
             val found = editorView.findPrevious(q, useRegex = useRe, ignoreCase = ignoreCase)
             session.onEditorSelectionChangedDuringSession(editorView.getSelectedText())
             if (!found) {
-                statusTv.text = "찾을 수 없습니다."
+                statusTv.text = getString(R.string.find_status_not_found)
                 statusTv.visibility = View.VISIBLE
             }
         }
@@ -4444,7 +4812,7 @@ class MainActivity : AppCompatActivity() {
             val found = editorView.findNext(q, useRegex = useRe, ignoreCase = ignoreCase)
             session.onEditorSelectionChangedDuringSession(editorView.getSelectedText())
             if (!found) {
-                statusTv.text = "찾을 수 없습니다."
+                statusTv.text = getString(R.string.find_status_not_found)
                 statusTv.visibility = View.VISIBLE
             }
         }
@@ -4455,7 +4823,7 @@ class MainActivity : AppCompatActivity() {
             val ok = editorView.replaceCurrent(q, r, useRegex = useRe, ignoreCase = ignoreCase)
             session.onEditorSelectionChangedDuringSession(editorView.getSelectedText())
             if (!ok) {
-                statusTv.text = "바꿀 대상을 찾을 수 없습니다."
+                statusTv.text = getString(R.string.replace_status_not_found)
                 statusTv.visibility = View.VISIBLE
             }
         }
@@ -4466,12 +4834,12 @@ class MainActivity : AppCompatActivity() {
             val cnt = editorView.replaceAll(q, r, useRegex = useRe, ignoreCase = ignoreCase)
             session.onEditorSelectionChangedDuringSession(editorView.getSelectedText())
             if (cnt >= 0) {
-                statusTv.text = "${cnt}건 변경되었습니다."
+                statusTv.text = getString(R.string.replace_status_count, cnt)
                 statusTv.visibility = View.VISIBLE
             }
         }
 
-        dialog.show()
+        registerAndShowManagedDialog(dialog)
     }
 
     private fun showLineFilterDialog() {
@@ -4485,13 +4853,13 @@ class MainActivity : AppCompatActivity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val patternInput = EditText(this).apply {
-            hint = "필터 패턴 (예: ERROR|WARN 또는 키워드)"
+            hint = getString(R.string.filter_input_hint)
             setText(lastFilterPattern)
             setSelection(text.length)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         val btnRun = Button(this).apply {
-            text = "필터 실행"
+            text = getString(R.string.filter_btn_run)
         }
         inputRow.addView(patternInput)
         inputRow.addView(btnRun)
@@ -4501,17 +4869,17 @@ class MainActivity : AppCompatActivity() {
             setPadding(0, 6, 0, 8)
         }
         val cbRegex = CheckBox(this).apply {
-            text = "정규식"
+            text = getString(R.string.filter_opt_regex)
             isChecked = lastFilterRegex
             setPadding(0, 0, 16, 0)
         }
         val cbCase = CheckBox(this).apply {
-            text = "대소문자"
+            text = getString(R.string.filter_opt_case)
             isChecked = lastFilterCaseSensitive
             setPadding(0, 0, 16, 0)
         }
         val cbInvert = CheckBox(this).apply {
-            text = "불일치 줄만(제외)"
+            text = getString(R.string.filter_opt_invert)
             isChecked = lastFilterInvert
         }
         optRow.addView(cbRegex)
@@ -4519,7 +4887,7 @@ class MainActivity : AppCompatActivity() {
         optRow.addView(cbInvert)
 
         val countTv = TextView(this).apply {
-            text = "패턴을 입력하고 [필터 실행]을 누르세요. (항목 터치 시 해당 줄로 이동)"
+            text = getString(R.string.filter_initial_hint)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#0284C7"))
@@ -4547,11 +4915,11 @@ class MainActivity : AppCompatActivity() {
         var currentMatches: List<Pair<Int, String>> = emptyList()
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("줄 필터링 (${tabs[currentTabIndex].title})")
+            .setTitle(getString(R.string.dialog_filter_title, tabs[currentTabIndex].title))
             .setView(rootLayout)
-            .setPositiveButton("새 탭으로 추출") { _, _ ->
+            .setPositiveButton(getString(R.string.filter_btn_extract_tab)) { _, _ ->
                 if (currentMatches.isEmpty()) {
-                    Toast.makeText(this, "추출할 필터 결과가 없습니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.toast_filter_no_results), Toast.LENGTH_SHORT).show()
                 } else {
                     val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
                     val extractedLines = ArrayList<String>(currentMatches.size)
@@ -4560,17 +4928,17 @@ class MainActivity : AppCompatActivity() {
                     }
                     val baseTitle = tabs[currentTabIndex].title.substringBeforeLast('.')
                     val newTab = TabSession(
-                        title = "${baseTitle}_필터결과.txt",
+                        title = getString(R.string.filter_result_filename, baseTitle),
                         encoding = defaultCs,
                         lines = extractedLines,
                         isModified = true
                     )
                     tabs.add(newTab)
                     switchToTab(tabs.size - 1)
-                    Toast.makeText(this, "${extractedLines.size}줄을 새 탭으로 추출했습니다.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.toast_filter_extracted, extractedLines.size), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("닫기", null)
+            .setNegativeButton(getString(R.string.btn_close), null)
             .create()
 
         fun executeFilter() {
@@ -4587,20 +4955,22 @@ class MainActivity : AppCompatActivity() {
             resultContainer.removeAllViews()
             if (pat.isEmpty()) {
                 currentMatches = emptyList()
-                countTv.text = "검색할 패턴을 입력하세요."
+                countTv.text = getString(R.string.filter_status_enter_pattern)
                 return
             }
             if (useRe && !editorView.isValidRegex(pat)) {
                 currentMatches = emptyList()
-                countTv.text = "정규식 문법 오류가 있습니다."
+                countTv.text = getString(R.string.err_invalid_regex)
                 return
             }
 
             currentMatches = editorView.filterLines(pat, useRegex = useRe, ignoreCase = ignoreCase, invertMatch = invert)
             val total = editorView.getTotalLines()
             val previewLimit = 500
-            val suffix = if (currentMatches.size > previewLimit) " (상위 ${previewLimit}줄만 미리보기 표시, 새 탭 추출 시 전체 반영)" else ""
-            countTv.text = "전체 ${total}줄 중 ${currentMatches.size}줄 일치$suffix"
+            val suffix = if (currentMatches.size > previewLimit) {
+                " " + getString(R.string.filter_preview_limit_suffix, previewLimit)
+            } else ""
+            countTv.text = getString(R.string.filter_status_match_count, total, currentMatches.size, suffix)
 
             val shown = if (currentMatches.size > previewLimit) currentMatches.subList(0, previewLimit) else currentMatches
             for ((lineIdx, lineText) in shown) {
@@ -4635,7 +5005,7 @@ class MainActivity : AppCompatActivity() {
             } else false
         }
 
-        dialog.show()
+        registerAndShowManagedDialog(dialog)
         if (lastFilterPattern.isNotEmpty()) {
             executeFilter()
         }
@@ -4647,26 +5017,93 @@ class MainActivity : AppCompatActivity() {
             setPadding(40, 20, 40, 10)
         }
         val lineInput = EditText(this).apply {
-            hint = "이동할 줄 번호 (1 ~ ${editorView.getTotalLines()})"
+            id = View.generateViewId()
+            hint = getString(R.string.goto_line_hint, editorView.getTotalLines())
+            isSingleLine = true
             inputType = InputType.TYPE_CLASS_NUMBER
+            imeOptions = EditorInfo.IME_ACTION_GO
         }
         val colInput = EditText(this).apply {
-            hint = "이동할 칸 번호 (선택사항, 기본 1)"
+            id = View.generateViewId()
+            hint = getString(R.string.goto_col_hint)
+            isSingleLine = true
             inputType = InputType.TYPE_CLASS_NUMBER
+            imeOptions = EditorInfo.IME_ACTION_DONE
         }
         layout.addView(lineInput)
         layout.addView(colInput)
 
-        AlertDialog.Builder(this)
-            .setTitle("줄 / 칸 번호 이동")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_goto_title))
             .setView(layout)
-            .setPositiveButton("이동") { _, _ ->
-                val l = lineInput.text.toString().toIntOrNull()
-                val c = colInput.text.toString().toIntOrNull() ?: 1
-                if (l != null) editorView.goToLineAndCol(l, c)
+            .setPositiveButton(getString(R.string.btn_goto), null)
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .create()
+
+        fun executeJumpAndDismiss(): Boolean {
+            val target = parseJumpTarget(lineInput.text.toString(), colInput.text.toString()) ?: return false
+            editorView.goToLineAndCol(target.line, target.col)
+            dialog.dismiss()
+            return true
+        }
+
+        val inputKeyListener = View.OnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    executeJumpAndDismiss()
+                }
+                return@OnKeyListener true
             }
-            .setNegativeButton("취소", null)
-            .show()
+            false
+        }
+        val editorActionListener = TextView.OnEditorActionListener { _, actionId, event ->
+            if (isJumpSubmitEditorAction(actionId, event)) {
+                executeJumpAndDismiss()
+                return@OnEditorActionListener true
+            }
+            false
+        }
+        lineInput.setOnKeyListener(inputKeyListener)
+        colInput.setOnKeyListener(inputKeyListener)
+        lineInput.setOnEditorActionListener(editorActionListener)
+        colInput.setOnEditorActionListener(editorActionListener)
+
+        dialog.setOnShowListener {
+            val posBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+            val negBtn = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+            posBtn?.setOnClickListener {
+                if (!executeJumpAndDismiss()) {
+                    dialog.dismiss()
+                }
+            }
+            if (posBtn != null && negBtn != null) {
+                if (posBtn.id == View.NO_ID) posBtn.id = View.generateViewId()
+                if (negBtn.id == View.NO_ID) negBtn.id = View.generateViewId()
+                lineInput.nextFocusDownId = colInput.id
+                lineInput.nextFocusForwardId = colInput.id
+                colInput.nextFocusDownId = posBtn.id
+                colInput.nextFocusForwardId = posBtn.id
+                posBtn.nextFocusForwardId = negBtn.id
+            }
+            lineInput.requestFocus()
+            lineInput.post { lineInput.requestFocus() }
+        }
+
+        registerAndShowManagedDialog(
+            dialog,
+            extraKeyListener = { _, keyCode, event ->
+                if ((keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+                    dialog.currentFocus !== dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
+                ) {
+                    if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                        executeJumpAndDismiss()
+                    }
+                    true
+                } else {
+                    false
+                }
+            }
+        )
     }
 
     private fun showStatsDialog() {
@@ -4685,7 +5122,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.dialog_stats_title))
             .setMessage(msg)
             .setPositiveButton(getString(R.string.btn_close), null)
-            .show()
+            .showManaged()
     }
 
     private fun showCommandPalette() {
@@ -4695,7 +5132,7 @@ class MainActivity : AppCompatActivity() {
             CommandItem("reload_disk", getString(R.string.cmd_reload_disk), "reload revert disk 다시 불러오기 원본", "Ctrl+R / F5") { reloadCurrentTabFromDisk() },
             CommandItem("open_folder", getString(R.string.cmd_toggle_sidebar), "sidebar explorer folder 사이드바 탐색기 폴더", "Ctrl+\\") { toggleSidebar() },
             CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { saveCurrentTab() },
-            CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: "untitled.txt") },
+            CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled)) },
             CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+Shift+R") { showRecentFilesDialog() },
             CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "Ctrl+Shift+O") { showWebDavBrowserDialog(isSaveMode = false) },
             CommandItem("import_remote", getString(R.string.cmd_import_remote), "import pull github notion remote 원격 불러오기 가져오기", "") { showRemoteImportSourceDialog() },
@@ -4725,7 +5162,13 @@ class MainActivity : AppCompatActivity() {
             CommandItem("zoom_in", getString(R.string.cmd_zoom_in), "zoom in font larger 글자 크게", "Ctrl++") { editorView.changeFontSize(2f) },
             CommandItem("zoom_out", getString(R.string.cmd_zoom_out), "zoom out font smaller 글자 작게", "Ctrl+-") { editorView.changeFontSize(-2f) }
         )
-        CommandPalette.show(this, editorView.currentTheme, commands)
+        var paletteDialog: android.app.Dialog? = null
+        paletteDialog = CommandPalette.show(this, editorView.currentTheme, commands) {
+            paletteDialog?.let { activeDialogs.remove(it) }
+            restoreEditorFocusIfIdle()
+        }
+        activeDialogs.removeAll { !it.isShowing }
+        activeDialogs.addLast(paletteDialog)
     }
 
     private fun updateInteractiveStatusBar() {
@@ -4757,7 +5200,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showManaged()
     }
 
     private fun showSyntaxLanguageDialog() {
@@ -4771,7 +5214,8 @@ class MainActivity : AppCompatActivity() {
                 val chosenLang = langs[which]
                 if (tabs.isEmpty() || currentTabIndex < 0 || currentTabIndex !in tabs.indices) {
                     val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-                    val newIdx = createTabForSelectedLanguage(tabs, currentTabIndex, chosenLang, defaultCs)
+                    val baseUntitled = getString(R.string.tab_untitled).substringBeforeLast('.')
+                    val newIdx = createTabForSelectedLanguage(tabs, currentTabIndex, chosenLang, defaultCs, baseUntitled)
                     switchToTab(newIdx)
                     editorView.setSyntaxLanguage(chosenLang)
                     saveOpenTabsState()
@@ -4782,7 +5226,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showManaged()
     }
 
     private fun showThemePickerDialog() {
@@ -4800,7 +5244,7 @@ class MainActivity : AppCompatActivity() {
                 dialog.dismiss()
             }
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .showManaged()
     }
 
     private fun buildEmptyStateView(): ScrollView {
@@ -4970,6 +5414,27 @@ class MainActivity : AppCompatActivity() {
             return DuplicateCheckResult(action, idx)
         }
 
+        fun checkDuplicateGitHubPath(tabs: List<TabSession>, targetPath: String): DuplicateCheckResult {
+            val normalizedTarget = targetPath.trim().trim('/')
+            if (normalizedTarget.isEmpty()) return DuplicateCheckResult(DuplicateOpenAction.OPEN_NEW, -1)
+            val idx = tabs.indexOfFirst { it.remoteGitHubPath?.trim()?.trim('/') == normalizedTarget }
+            if (idx < 0) return DuplicateCheckResult(DuplicateOpenAction.OPEN_NEW, -1)
+            val action = if (tabs[idx].isModified) DuplicateOpenAction.PROMPT_MODIFIED else DuplicateOpenAction.SWITCH_EXISTING
+            return DuplicateCheckResult(action, idx)
+        }
+
+        fun checkDuplicateNotionPageId(tabs: List<TabSession>, targetPageId: String): DuplicateCheckResult {
+            val normalizedTarget = PublishManager.normalizeNotionPageId(targetPageId)
+            if (normalizedTarget.isEmpty()) return DuplicateCheckResult(DuplicateOpenAction.OPEN_NEW, -1)
+            val idx = tabs.indexOfFirst {
+                val existingId = it.notionPageId?.let { id -> PublishManager.normalizeNotionPageId(id) }.orEmpty()
+                existingId.isNotEmpty() && existingId == normalizedTarget
+            }
+            if (idx < 0) return DuplicateCheckResult(DuplicateOpenAction.OPEN_NEW, -1)
+            val action = if (tabs[idx].isModified) DuplicateOpenAction.PROMPT_MODIFIED else DuplicateOpenAction.SWITCH_EXISTING
+            return DuplicateCheckResult(action, idx)
+        }
+
         fun shouldSerializeDraftContent(lines: List<String>, maxBytes: Int = SESSION_DRAFT_MAX_BYTES): Boolean {
             var approxBytes = 0
             for (l in lines) {
@@ -5013,13 +5478,15 @@ class MainActivity : AppCompatActivity() {
             tabs: MutableList<TabSession>,
             currentTabIndex: Int,
             chosenLang: SyntaxHighlighter.Lang,
-            defaultEncoding: Charset = Charsets.UTF_8
+            defaultEncoding: Charset = Charsets.UTF_8,
+            untitledBaseName: String = "Untitled"
         ): Int {
             if (tabs.isEmpty() || currentTabIndex < 0 || currentTabIndex !in tabs.indices) {
                 val ext = defaultExtensionForLang(chosenLang)
+                val base = untitledBaseName.trim().ifEmpty { "Untitled" }
                 tabs.add(
                     TabSession(
-                        title = "제목없음.$ext",
+                        title = "$base.$ext",
                         encoding = defaultEncoding,
                         syntaxLangOverride = chosenLang
                     )
@@ -5068,12 +5535,16 @@ class MainActivity : AppCompatActivity() {
             val showNotionModeSelector: Boolean
         )
 
-        fun resolvePublishDialogInitialState(tab: TabSession, lastTargetIndex: Int): PublishDialogInitialState {
+        fun resolvePublishDialogInitialState(
+            tab: TabSession,
+            lastTargetIndex: Int,
+            untitledFallback: String = "Untitled"
+        ): PublishDialogInitialState {
             val hasNotionPage = !tab.notionPageId.isNullOrBlank()
             val initialTitle = if (hasNotionPage && !tab.notionTitle.isNullOrBlank()) {
                 tab.notionTitle!!.trim()
             } else {
-                MarkdownConverter.extractTitle(tab.lines, tab.title)
+                MarkdownConverter.extractTitle(tab.lines, tab.title, untitledFallback)
             }
             val targetIdx = if (tab.uri == null && hasNotionPage) {
                 PublishTargetType.NOTION.ordinal
@@ -5095,8 +5566,8 @@ class MainActivity : AppCompatActivity() {
             if (dotIdx <= 0 || dotIdx == trimmed.lastIndex) return true
             val base = trimmed.substring(0, dotIdx).trim().lowercase(Locale.ROOT)
             val untitledPrefixes = listOf(
-                "제목없음",
-                "제목 없음",
+                "\uC81C\uBAA9\uC5C6\uC74C",
+                "\uC81C\uBAA9 \uC5C6\uC74C",
                 "untitled",
                 "sin_título",
                 "sin título",
@@ -5225,7 +5696,6 @@ class MainActivity : AppCompatActivity() {
                         QuickBarItemSpec(QuickBarAction.SELECT_MODE),
                         QuickBarItemSpec(QuickBarAction.COPY),
                         QuickBarItemSpec(QuickBarAction.PASTE),
-                        QuickBarItemSpec(QuickBarAction.BOOKMARK),
                         QuickBarItemSpec(QuickBarAction.SCRAP_MODE),
                         QuickBarItemSpec(QuickBarAction.FIND),
                         QuickBarItemSpec(QuickBarAction.PREVIEW),
@@ -5234,14 +5704,14 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     listOf(
                         QuickBarItemSpec(QuickBarAction.TOGGLE_PHONE_PAGE),
-                        QuickBarItemSpec(QuickBarAction.ARROW_LEFT),
-                        QuickBarItemSpec(QuickBarAction.ARROW_DOWN),
-                        QuickBarItemSpec(QuickBarAction.ARROW_UP),
-                        QuickBarItemSpec(QuickBarAction.ARROW_RIGHT),
-                        QuickBarItemSpec(QuickBarAction.TAB),
-                        QuickBarItemSpec(QuickBarAction.ESC),
                         QuickBarItemSpec(QuickBarAction.HOME),
-                        QuickBarItemSpec(QuickBarAction.END)
+                        QuickBarItemSpec(QuickBarAction.END),
+                        QuickBarItemSpec(QuickBarAction.ARROW_LEFT),
+                        QuickBarItemSpec(QuickBarAction.ARROW_RIGHT),
+                        QuickBarItemSpec(QuickBarAction.ARROW_UP),
+                        QuickBarItemSpec(QuickBarAction.ARROW_DOWN),
+                        QuickBarItemSpec(QuickBarAction.TAB),
+                        QuickBarItemSpec(QuickBarAction.ESC)
                     ) + PHONE_CURSOR_PAGE_SYMBOLS.map { QuickBarItemSpec(QuickBarAction.INSERT_SYMBOL, it) }
                 }
                 QuickBarMode.DESKTOP_KEYBOARD -> listOf(
@@ -5263,5 +5733,51 @@ class MainActivity : AppCompatActivity() {
                 ) + symbolSpecs
             }
         }
+
+        enum class EscapeBackAction {
+            IGNORE_LOCKED,
+            CLOSE_DIFF,
+            CLOSE_POPUP,
+            CLOSE_DIALOG,
+            CLOSE_SIDEBAR,
+            CLEAR_SELECTION,
+            STAY_IN_EDITOR
+        }
+
+        data class JumpTarget(val line: Int, val col: Int)
+
+        const val ESCAPE_BACK_GUARD_MS: Long = 400L
+
+        fun resolveEscapeOrBackAction(
+            isAppLocked: Boolean,
+            hasActiveDiff: Boolean,
+            hasActivePopup: Boolean,
+            hasActiveDialog: Boolean,
+            isSidebarVisible: Boolean,
+            hasEditorSelection: Boolean
+        ): EscapeBackAction = when {
+            isAppLocked -> EscapeBackAction.IGNORE_LOCKED
+            hasActiveDiff -> EscapeBackAction.CLOSE_DIFF
+            hasActivePopup -> EscapeBackAction.CLOSE_POPUP
+            hasActiveDialog -> EscapeBackAction.CLOSE_DIALOG
+            isSidebarVisible -> EscapeBackAction.CLOSE_SIDEBAR
+            hasEditorSelection -> EscapeBackAction.CLEAR_SELECTION
+            else -> EscapeBackAction.STAY_IN_EDITOR
+        }
+
+        fun parseJumpTarget(lineText: String, colText: String): JumpTarget? {
+            val line = lineText.trim().toIntOrNull() ?: return null
+            val col = colText.trim().toIntOrNull() ?: 1
+            return JumpTarget(line = line, col = col)
+        }
+
+        fun isJumpSubmitKey(keyCode: Int, action: Int): Boolean =
+            action == KeyEvent.ACTION_DOWN &&
+                (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
+
+        fun isJumpSubmitEditorAction(actionId: Int, event: KeyEvent?): Boolean =
+            actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && isJumpSubmitKey(event.keyCode, event.action))
     }
 }

@@ -1,22 +1,22 @@
 # UnlimitedEditor (TextEdit) — Implemented Features & Shortcuts Baseline
 
-이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.8.1` (`T.E.-v1.8.1-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
+이 문서는 `UnlimitedEditor` (`TextEdit`) `v1.8.3` (`T.E.-v1.8.3-release.apk`)의 현재 구현된 모든 기능, UI 메뉴 구성, 키보드 단축키, DeX/멀티윈도우 기능을 고정하는 기준선(Baseline)입니다.
 
 ---
 
 ## 1. 핵심 아키텍처 및 모듈 구성
 
-- `LargeTextEditorView.kt`: 커스텀 `Canvas` 기반 텍스트 렌더링, $O(1)$ 라인 래핑(Line-Wrap) 가상화, 스크롤/줌, 커서/선택, Undo/Redo, 마크다운 스마트 리스트 및 단축키 처리
+- `LargeTextEditorView.kt`: 커스텀 `Canvas` 기반 텍스트 렌더링, $O(1)$ 라인 래핑(Line-Wrap) 가상화, 스크롤/두 손가락 핀치 줌(`ScaleGestureDetector`), 커서/선택, Undo/Redo, 마크다운 스마트 리스트 및 단축키 처리
 - `MainActivity.kt`: 멀티탭 관리, 메뉴바/툴바/상태바, Command Palette(`Ctrl+K`), 검색/치환, 줄 필터, 북마크, Diff 비교, 설정, 생체인증 앱 잠금, 드래그 앤 드롭, DeX 포커스/단축키(`dispatchKeyEvent`)
-- `EditorSettings.kt`: `SharedPreferences` 기반 설정 영속화 (테마, 폰트, 글자 크기, 줄 간격, 줄바꿈, 줄번호, 공백 표시, 구문 강조, 자동 들여쓰기, 괄호 자동 닫기, 탭 너비, 인코딩, CRLF, 세션 복원, 언어, 앱 잠금, WebDAV, 외부 발행)
+- `EditorSettings.kt`: `SharedPreferences` 기반 설정 영속화 (테마, 폰트, 글자 크기, 줄 간격, 줄바꿈, 줄번호, 공백 표시, 구문 강조, 자동 들여쓰기, 괄호 자동 닫기, 탭 너비, 인코딩, CRLF, 세션 복원, 언어, 앱 잠금, Diff 미니맵 위치, WebDAV, 외부 발행)
 - `EditorModels.kt`: 탭(`EditorTab`), 북마크, 최근 파일 등 데이터 모델
 - `SyntaxHighlighter.kt`: 확장자 기반 구문 강조 (Kotlin/Java/JS/TS/Python/JSON/XML/HTML/Markdown/C/C++ 등)
 - `CharsetDetector.kt`: 다중 문자 인코딩 감지 및 변환 (UTF-8, UTF-16LE/BE, EUC-KR, CP949, Shift_JIS, ISO-8859-1 등)
-- `DiffEngine.kt`: WinMerge 스타일 라인 단위 Diff 및 양방향 병합(Merge)
+- `DiffEngine.kt`: WinMerge 스타일 라인 단위 Diff 및 양방향 병합(Merge), 줄 내부 인라인 차이 강조, 공백/빈 줄 무시 토글, 유사 줄 자동 정렬, 세로 차이 위치 미니맵 바(`DiffLocationMinimapView`) 및 위치 전환(`가운데`/`좌측`/`숨김`)
 - `WebDavClient.kt`: WebDAV 서버 파일 탐색, 열기, 저장/업로드
-- `MarkdownConverter.kt`: 마크다운 HTML 변환 및 WebView 미리보기
+- `MarkdownConverter.kt`: 마크다운 HTML 변환 및 WebView 미리보기 (GFM 표·취소선·자동 URL·체크박스, GitHub/Obsidian 콜아웃, YAML Frontmatter, Mermaid 다이어그램 및 Colab/LaTeX 수식 조건부 렌더링)
 - `PublishManager.kt`: 외부 플랫폼 발행 (WordPress, GitHub Pages/Repo, Notion, HTML 내보내기) 및 GitHub / Notion 원격 불러오기(Import/Pull)
-- `FileExplorerSidebar.kt`: 사이드바 파일 탐색기 (`Ctrl+B`)
+- `FileExplorerSidebar.kt`: 4모드 사이드바 파일 탐색기 (`Ctrl+B` — `SAF` / `WebDAV` / `GitHub` / `Notion`)
 - `CommandPalette.kt`: 명령 팔레트 (`Ctrl+K`)
 
 ---
@@ -24,9 +24,9 @@
 ## 2. UI 메뉴 및 툴바 구성
 
 - **상단 메뉴바 (`menuBar`)**: 파일, 편집, 검색, 보기, 도구, 설정 등
-- **빠른 실행 바 (`quickBar`)**: 폰 터치 모드 1줄 2페이지 토글(`[⌨]` 저장·실행취소·다시실행·선택·복사·붙여넣기·북마크·스크랩·찾기·미리보기·발행 ↔ `[⚡]` `←↓↑→`·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-`)과 DeX/외부 디스플레이/태블릿 하드웨어 키보드 모드 1줄 데스크톱 보조 키 구성 자동 분기 및 `onConfigurationChanged` 즉시 갱신
+- **빠른 실행 바 (`quickBar`)**: 폰 터치 모드 슬림 1줄 2페이지 토글(`[⌨]` 11개: 저장·실행취소·다시실행·선택·복사·붙여넣기·스크랩·찾기·미리보기·발행 ↔ `[⚡]` 12개: `Home`/`End`·`←→↑↓`·`Tab`/`Esc`·`` ` ``/`#`/`-`)과 DeX/외부 디스플레이/태블릿 하드웨어 키보드 모드 1줄 데스크톱 보조 키 구성 자동 분기 및 `onConfigurationChanged` 즉시 갱신
 - **탭 바**: 멀티탭 전환, 닫기, 새 탭, 비저장 탭 세션 자동 유지/복원
-- **사이드바**: 로컬 파일 탐색기 (`FileExplorerSidebar`)
+- **사이드바**: 4모드 파일 탐색기 (`FileExplorerSidebar`: `SAF` / `WebDAV` / `GitHub` / `Notion`)
 - **하단 상태바**: 현재 줄/열, 문자 인코딩(`encodingText`), 줄바꿈(LF/CRLF), 글자 수/줄 수 통계
 
 ---
@@ -39,7 +39,6 @@
 | --- | --- |
 | `F1` | 단축키 도움말 다이얼로그 표시 |
 | `F10` | 에디터 ↔ 메뉴바 포커스 전환 |
-| `F6` | UI 영역 순환 포커스 (에디터 → 메뉴바 → 빠른 바 → 상태바) |
 | `Ctrl + ,` | 설정 다이얼로그 열기 |
 | `Ctrl + K` | Command Palette 열기 |
 
@@ -117,7 +116,7 @@
 
 ## 4. DeX, 멀티윈도우 & 보안 기능
 
-- **Samsung DeX 최적화**: 마우스 휠 스크롤, 우클릭 컨텍스트 메뉴, `F6`/`F10` 키보드 포커스 순환, 멀티윈도우 창 크기 조절 대응
+- **Samsung DeX 최적화**: 마우스 휠 스크롤, 우클릭 컨텍스트 메뉴, `F10` 에디터↔메뉴바 포커스 전환, 멀티윈도우 창 크기 조절 대응
 - **화면 분할 스크랩 모드**: 외부 앱/텍스트 드래그 앤 드롭 수신 및 타임스탬프 추가 옵션
 - **생체인증 앱 잠금**: `BiometricPrompt` / 기기 PIN 인증을 통한 탭/노트 보호
 - **다국어 지원 (7개 언어)**: English(`values`), 한국어(`values-ko`), Español(`values-es`), Português(`values-pt`), 简体中文(`values-zh-rCN`), 繁體中文(`values-zh-rTW`), 日本語(`values-ja`)
@@ -128,20 +127,37 @@
 
 ---
 
-## 5. v1.8.1 변경 내역
+## 5. v1.8.3 변경 내역
+
+- `Ctrl + B` 사이드바 탐색기(`FileExplorerSidebar.kt`, `MainActivity.kt`)를 `SAF(로컬)` · `WebDAV` · `GitHub` · `Notion` 4개 탭으로 확장하고 상단 새로고침(`↻`), 미설정 시 `[계정 설정 열기]` 안내 버튼, GitHub/Notion 중복 탭 열기 방지 및 `Ctrl + S` 출처 바인딩 연결
+- `LargeTextEditorView.kt`에 두 손가락 핀치 줌(`ScaleGestureDetector`, `1px` 미만 미세 떨림 무시, 최소/최대 크기 제한, `EditorSettings` 영속화, 한 손가락 스크롤/커서/선택 보존) 구현
+- 폰 터치 모드 하단 `quickBar` 1·2페이지 슬림 배치(1페이지 `[⌨]` 11개 약어 버튼, 2페이지 `[⚡]` `Home`/`End`·`←→↑↓` 우선 배치, 전체 명칭 `contentDescription` 연결; DeX/하드웨어 키보드 모드 레이아웃 유지)
+- 8개 핵심 Kotlin 파일(`MainActivity.kt`, `PublishManager.kt`, `DiffEngine.kt`, `EditorModels.kt`, `CharsetDetector.kt`, `LargeTextEditorView.kt`, `WebDavClient.kt`, `MarkdownConverter.kt`) 잔여 하드코딩 UI 문자열 전수 추출(하드코딩 UI 한글 0건) 및 7개 언어 `strings.xml` **591개 키** · HTML 가이드 동기화, `switchToTab()` 정리 및 단위 테스트 추가
+
+## 6. v1.8.2 변경 내역
+
+- Diff 뷰어(`Ctrl + D`) 수정(`CHANGED`) 행에서 공통 접두사·접미사 사이의 실제 변경 구간만 더 진한 배경색(`BackgroundColorSpan`)으로 강조하는 줄 내부 인라인 차이 하이라이트 적용
+- Diff 상단 툴바에 `[공백 무시]` 및 `[빈 줄 무시]` 토글 추가 (정규화 후 해당 차이를 흐린 회색 `IGNORED` 행으로 표시하고 차이 블록 카운트·`↑/↓` 이동·병합 대상에서 제외)
+- 다중 줄 차이 블록 내부에서 문자 유사도(공통 접두/접미 + LCS 비율)가 높은 좌·우 줄을 같은 수평 행에 맞물리도록 빈 패딩 줄을 배치하는 유사 줄 정렬(`Align Similar Lines`) 구현
+- `16dp` 세로 차이 위치 미니맵 바(`DiffLocationMinimapView`, 수정=노랑/추가=초록/삭제=빨강/선택 블록=파랑 테두리 + 실시간 스크롤 뷰포트 + 터치/드래그 즉시 스크롤 이동) 및 상단 위치 전환 버튼(`가운데` → `좌측` → `숨김`, `EditorSettings` 저장) 구현
+- 7개 언어 `strings.xml`·HTML 사용 설명서 동기화 및 `FullFeatureVerificationTest.kt`에 인라인 구간/공백·빈 줄 무시/유사 줄 정렬/미니맵 Y좌표 매핑 단위 테스트 추가
+- 중복 포커스 단축키 `F6` 제거 및 `F10` 에디터↔메뉴바 단일 포커스 전환(복귀 시 테마 배경색 유지) 정리, `Esc`/`Back` 메인 화면 이탈 차단 및 `Ctrl+A` 선택 해제, 줄 이동(`Ctrl+G`) `Enter` 즉시 이동 수정
+- `MarkdownConverter.kt` GitHub(GFM) 표·취소선·체크박스·자동 URL·콜아웃(`[!NOTE]`~`[!CAUTION]`)·YAML Frontmatter 및 `mermaid` 다이어그램·Colab/LaTeX 수식(`$$...$$`/`$...$`) 조건부 WebView 렌더링 지원 추가
+
+## 7. v1.8.1 변경 내역
 
 - 폰 터치 모드 하단 빠른 실행 바(`quickBar`) 1줄 2페이지 토글(`[⌨]` 액션 세트 ↔ `[⚡]` 방향키·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-` 세트) 구현 및 폰 화면 오판별 방지(`smallestScreenWidthDp < 600`) 보정
 - Notion 상하위 계층(`parent.page_id`) 트리 정렬 표시(`└ ` 들여쓰기), 발행(`Ctrl+P`) 시 대상 상위 페이지 선택 드롭다운, 기본 카테고리 폴더 자동 생성 버튼 추가
 - 외부 발행 토큰·비밀번호 UI 평문 노출/복사 차단(`•••••••• (저장됨)` 힌트, 빈 칸 저장 시 기존 값 유지, 미저장 시에만 Notion 클립보드 자동 입력), Android `KeyStore`(`AES/GCM/NoPadding`) 암호화 저장/자동 마이그레이션 적용, `PublishManager` SSL 우회 제거 및 Android 표준 TLS 검증 적용
 - 7개 언어 HTML 사용 설명서(Notion 연동 절차 최신화, 다중 기기 계정 공유 및 GitHub APK 직접 설치 시 Play Protect 안내 Q&A) 및 `strings.xml` 동기화
 
-## 6. v1.8.0 변경 내역
+## 8. v1.8.0 변경 내역
 
 - 폰 터치 모드와 Samsung DeX / 외부 디스플레이 / 하드웨어 키보드 모드 간 하단 `quickBar` 자동 분리(`semDesktopModeEnabled`, `displayId != DEFAULT_DISPLAY`, `HARDKEYBOARDHIDDEN_NO`) 및 `onConfigurationChanged` 즉시 재빌드
 - 통합 저장 라우팅(`Ctrl+S` / 저장 버튼): 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`) 지원
 - Notion 연결 및 발행 UX 개선: 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화
 
-## 7. v1.7.1 변경 내역
+## 9. v1.7.1 변경 내역
 
 - Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정
 - '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)

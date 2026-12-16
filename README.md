@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.1
+# TextEdit (T.E. / UnlimitedEditor) v1.8.3
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -27,12 +27,12 @@
 - **통합 커맨드 팔레트 (`Ctrl+K`):** 한/영 키워드 및 단축키 실시간 검색, 방향키(`↑/↓`) 및 `Enter`로 즉시 실행
 - **인터랙티브 하단 상태바:** `[줄/열 | 인코딩 | LF/CRLF | 구문 언어 | 테마]` 표시 및 각 영역 클릭 시 즉시 설정 팝업 연결 (반창 자동 축약 지원)
 - **빈 화면(Empty State) 퀵 런처:** 열린 탭이 없을 때 새 파일, SAF 파일 열기, WebDAV 열기, 최근 파일 목록을 테마 색상으로 표시
-- **접이식 파일 탐색기 사이드바 (`Ctrl+B`):** 로컬 SAF 폴더 및 WebDAV 원격 트리 탐색, DeX 전체화면(나란히)/반창(오버레이 드로어) 반응형 지원
+- **접이식 4모드 파일 탐색기 사이드바 (`Ctrl+B`):** 로컬 SAF 폴더, WebDAV 원격 트리, GitHub 저장소 디렉터리, Notion 계층형 페이지 트리 탐색 및 미설정 시 `[계정 설정 열기]` 버튼 지원 (DeX 전체화면 나란히/반창 오버레이 반응형)
 
 ### 3. 검색 및 Diff
 - **정규식 검색/치환 (`Ctrl+F` / `Ctrl+H`):** `$1`/`$2` 캡처 그룹 치환 지원
 - **줄 필터링 및 새 탭 추출 (`Ctrl+Shift+F`):** 조건에 맞는 줄만 필터링하여 새 탭으로 즉시 추출
-- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`로 실행, `↑`/`↓` 블록 이동, `Alt+←`/`→` 좌우 병합, `Ctrl+Z`/`Y` 실행 취소
+- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`로 실행, 줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵(`가운데`/`좌측`/`숨김` 전환), `↑`/`↓` 블록 이동, `Alt+←`/`→` 좌우 병합, `Ctrl+Z`/`Y` 실행 취소
 
 ### 4. 파일, 세션, WebDAV 및 외부 발행
 - **Notepad++ 스타일 세션 복원:** 열린 탭, 미저장 초안(`session_drafts`), 커서 및 스크롤 위치 영구 보존
@@ -51,14 +51,16 @@
 - **생체인증 / 기기 PIN 앱 잠금 (`BiometricPrompt`):**
   - 앱 실행 및 백그라운드 복귀 시 잠금 화면 오버레이로 열린 탭과 초안 보호 (설정에서 On/Off 가능)
   - 시스템 파일 선택기(SAF/사진 선택기) 복귀 예외 처리 및 화면 꺼짐(`ACTION_SCREEN_OFF`) 감지 보안 강화
-- **삼성 DeX & 하드웨어 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `F10`, `F6`, `F1` 등
+- **삼성 DeX & 하드웨어 키보드 단축키:** `Ctrl+방향키`, `Ctrl+Shift+방향키`, `Ctrl+Backspace/Delete`, `F10`, `F1` 등
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.1)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.3)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.8.3** | • **4모드 사이드바 탐색기 (`Ctrl+B`):** 기존 `SAF(로컬)` · `WebDAV`에 `GitHub` · `Notion` 원격 탐색 탭을 추가하고 새로고침(`↻`), 미설정 시 `[계정 설정 열기]` 안내 버튼, GitHub/Notion 중복 탭 열기 방지 및 `Ctrl+S` 출처 바인딩 연결<br>• **에디터 본문 두 손가락 핀치 줌 (`LargeTextEditorView`):** `ScaleGestureDetector` 기반 부드러운 글꼴 확대/축소(`1px` 미만 미세 떨림 무시, 최소/최대 크기 제한 및 `EditorSettings` 저장, 단일 손가락 터치·스크롤·선택 보존)<br>• **폰 터치 모드 하단 `quickBar` 슬림 배치:** 한 화면 폭에 맞추어 슬림 패딩/마진(`12sp`) 및 전체 명칭 `contentDescription` 적용 (1페이지 `[⌨]` 11개 액션 약어 버튼, 2페이지 `[⚡]` `Home`/`End`·`←→↑↓` 우선 배치)<br>• **전역 다국어(i18n) 리소스 전수 추출 및 7개 언어 동기화:** 8개 핵심 Kotlin 파일의 하드코딩 UI 문자열을 `strings.xml`로 일괄 치환(하드코딩 UI 한글 **0건**), 7개 언어 `strings.xml` **591개 키** 및 HTML 가이드 동기화, `switchToTab()` 정리 및 회귀 단위 테스트 추가 |
+| **v1.8.2** | • **Diff 줄 내부 인라인 차이 하이라이트:** 수정(`CHANGED`) 행에서 공통 접두사·공통 접미사 사이의 실제 변경 구간만 더 진한 배경색(`BackgroundColorSpan`)으로 추가 강조<br>• **Diff 공백 무시 & 빈 줄 무시 토글:** 상단 툴바에 `[공백 무시]` / `[빈 줄 무시]` 토글을 추가하고, 활성화 시 해당 차이를 흐린 회색(`IGNORED`)으로 표시하며 차이 블록 카운트·`↑/↓` 이동·병합 대상에서 제외<br>• **차이 블록 내 유사 줄 자동 정렬 (`Align Similar Lines`):** 다중 줄 변경 블록 내부에서 문자 유사도(공통 접두/접미 + LCS 비율)가 높은 좌·우 줄끼리 같은 수평 행에 맞물리도록 빈 패딩 줄 배치<br>• **세로 차이 위치 미니맵 바 (`DiffLocationMinimapView`) 및 위치 전환:** 전체 정렬 행 대비 수정(노랑)·추가(초록)·삭제(빨강)·선택 블록(파랑 테두리)과 실시간 스크롤 뷰포트를 `16dp` 세로 막대로 렌더링하고 터치/드래그로 즉시 이동, 상단 버튼으로 위치(`가운데` → `좌측` → `숨김`) 전환 및 `EditorSettings` 저장<br>• **7개 언어 리소스·가이드 동기화 및 회귀 테스트 추가:** 7개 언어 `strings.xml` / HTML 사용 설명서 동기화 및 인라인 구간·공백/빈 줄 무시·유사 줄 정렬·미니맵 Y좌표 매핑 단위 테스트 추가 |
 | **v1.8.1** | • **폰 터치 모드 하단 빠른 실행 바(`quickBar`) 1줄 2페이지 토글:** 1줄 높이를 유지한 채 맨 왼쪽 `[⌨]`(기본 액션 세트) ↔ `[⚡]`(방향키·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-`) 2페이지 즉시 전환 및 폰 화면 오판별 방지(`smallestScreenWidthDp < 600` 보정)<br>• **Notion 상하위 계층 트리 & 발행 상위 페이지 선택:** `parent.page_id` 매핑을 통한 루트·자식(`└ `) 트리 계층 정렬(불러오기/페이지 선택/발행 드롭다운 일괄 적용) 및 발행(`Ctrl+P`) 직전 대상 상위 폴더 선택 스피너 추가<br>• **Notion 기본 카테고리 폴더 자동 생성:** 계정 설정에 `[기본 폴더 생성 (단순 메모 / 할 일 / 쇼핑 리스트 / 위시리스트)]` 버튼 추가(기존 동일 제목 폴더 중복 생성 방지)<br>• **외부 발행 토큰·비밀번호 보안 강화 및 표준 TLS 전환:** GitHub/Notion 토큰 및 WordPress 비밀번호 UI 마스킹·저장 후 평문 비표시(`•••••••• (저장됨)` 힌트)·빈 칸 저장 시 기존 값 유지·미저장 시에만 Notion 클립보드 자동 입력 제한, Android `KeyStore`(`AES/GCM/NoPadding`) 암호화 저장 및 기존 평문 자동 마이그레이션 적용, `PublishManager` SSL 우회 제거 및 Android 표준 TLS 검증 적용<br>• **7개 언어 사용 설명서 및 리소스 동기화:** 7개 언어 HTML 가이드의 Notion 연동 절차 최신화 및 다중 기기 계정 공유·Play Protect 직접 설치 Q&A 추가, 7개 언어 `strings.xml` 동기화 |
 | **v1.8.0** | • **폰 터치 / 삼성 DeX 하단 빠른 실행 바(`quickBar`) 모드 자동 분리:** Samsung DeX(`semDesktopModeEnabled`), 외부 디스플레이(`displayId != DEFAULT_DISPLAY`), 실제 하드웨어 키보드(`HARDKEYBOARDHIDDEN_NO`) 기준으로 정밀 판별(`scrcpy` 미러링 포함 일반 폰 화면 오판별 해결) 및 `onConfigurationChanged` 즉시 갱신<br>• **폰 터치 전용 퀵바 구성:** 방향키를 제외하고 `[💾 저장]`, `[↩ 실행취소]`, `[↪ 다시실행]`, `[⇥ 들여쓰기]`, `[🔍 찾기]`, `[👀 미리보기]`, `[🚀 발행]` 및 마크다운/코드 기호(`#`, `-`, `` ` ``, `[`, `]`, `(`, `)`, `{`, `}`, `*`) 배치<br>• **통합 저장 라우팅 (`Ctrl+S` / 저장 버튼):** 탭 출처 우선순위(`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`)에 따라 원격 문서까지 일관되게 즉시 저장/업데이트<br>• **Notion 연결·발행 UX 개선:** 4단계 연결 가이드, 토큰/Page ID 클립보드 자동 입력, 연결된 페이지 목록 선택, 기존 페이지 덮어쓰기(100블록 청크 분할 및 404 폴백) / 새 페이지 발행 선택, 첫 발행 시 `.md` 자동 이름 변경 및 7개 언어 리소스/HTML 가이드 동기화 |
 | **v1.7.1** | • Command Palette(`Ctrl + K`) 마크다운 미리보기(`Ctrl + Shift + P`) 및 외부 발행(`Ctrl + P`) 단축키 표기 수정<br>• '앱 정보 및 후원' 다이얼로그 버전 표기 단일화 (`TextEdit vX.Y.Z (BuildN)`)<br>• `F6` / `F10` UI 영역 포커스 순환 및 시각적 포커스 하이라이트 구현 (`Esc` 포커스 안내 제거)<br>• `Ctrl + Shift + K` 코드 블록 감싸기 후 `Ctrl + Z` 실행 취소 시 원본 텍스트 및 선택 영역 복원 수정<br>• Diff 뷰어(`Ctrl + D`) `F8` / `Esc` 닫기 단축키 지원<br>• `Y2K` 테마 안내 문구 추가 (7개 언어 `strings.xml`, HTML 사용 설명서, `FEATURES.md`) |
@@ -96,8 +98,8 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.1-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.1-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.3-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.3-release.apk`
 
 ---
 

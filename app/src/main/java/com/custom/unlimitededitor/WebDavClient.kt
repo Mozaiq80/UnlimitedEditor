@@ -1,5 +1,6 @@
 package com.custom.unlimitededitor
 
+import android.content.Context
 import android.util.Base64
 import android.util.Xml
 import org.xmlpull.v1.XmlPullParser
@@ -60,7 +61,13 @@ object WebDavClient {
         }
     }
 
-    fun uploadBytes(fileUrl: String, bytes: ByteArray, username: String, password: String) {
+    fun uploadBytes(
+        fileUrl: String,
+        bytes: ByteArray,
+        username: String,
+        password: String,
+        context: Context? = null
+    ) {
         val url = URL(fileUrl)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "PUT"
@@ -80,7 +87,10 @@ object WebDavClient {
             }
             val code = conn.responseCode
             if (code !in 200..299) {
-                throw IllegalStateException("업로드 실패 HTTP $code (${conn.responseMessage})")
+                val respMsg = conn.responseMessage ?: ""
+                val msg = context?.getString(R.string.err_webdav_upload_http, code, respMsg)
+                    ?: "Upload failed HTTP $code ($respMsg)"
+                throw IllegalStateException(msg)
             }
         } finally {
             conn.disconnect()
@@ -90,7 +100,12 @@ object WebDavClient {
     /**
      * Android HttpURLConnection의 PROPFIND 제한을 우회하기 위한 경량 소켓 기반 PROPFIND(Depth: 1) 요청
      */
-    fun listDirectory(dirUrl: String, username: String, password: String): List<WebDavItem> {
+    fun listDirectory(
+        dirUrl: String,
+        username: String,
+        password: String,
+        context: Context? = null
+    ): List<WebDavItem> {
         val normalized = normalizeDirUrl(dirUrl)
         val url = URL(normalized)
         val isHttps = url.protocol.equals("https", ignoreCase = true)
@@ -152,7 +167,9 @@ object WebDavClient {
             val statusLine = headerStr.lineSequence().firstOrNull() ?: ""
             val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
             if (statusCode !in 200..299) {
-                throw IllegalStateException("서버 응답 오류: $statusLine")
+                val msg = context?.getString(R.string.err_webdav_server_response, statusLine)
+                    ?: "Server response error: $statusLine"
+                throw IllegalStateException(msg)
             }
 
             val isChunked = headerStr.lines().any {

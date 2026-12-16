@@ -178,7 +178,6 @@
     <string name="shortcut_help_body">[導覽與 DeX 焦點]
  F1 : 顯示鍵盤快速鍵
  F10 : 在編輯器 &lt;-&gt; 選單列之間切換焦點
- F6 : 循環切換焦點 (編輯器 -&gt; 選單 -&gt; 快捷列 -&gt; 狀態列)
  Ctrl + , : 開啟設定
 
 [檔案、分頁與雲端]
@@ -244,7 +243,6 @@
     <string name="sc_desc_publish">發佈（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">切換目前行書籤</string>
     <string name="sc_desc_bookmark">下一個 / 上一個書籤</string>
-    <string name="sc_desc_dex_focus">循環切換焦點 (編輯器→選單→快捷列→狀態列)</string>
     <string name="sc_desc_focus_menu">在編輯器 ↔ 選單列之間切換焦點</string>
     <string name="sc_desc_help">顯示快速鍵說明</string>
     <string name="app_lock_title">應用程式已鎖定</string>
@@ -441,4 +439,238 @@
     <string name="toast_notion_folders_created">已建立 %1$d 個預設資料夾（略過 %2$d 個已存在）。</string>
     <string name="toast_notion_folders_already_exist">所有預設資料夾均已存在。</string>
     <string name="msg_notion_create_folders_failed">建立預設資料夾失敗。\n%1$s</string>
+    <string name="diff_ignore_whitespace">忽略空白</string>
+    <string name="diff_ignore_blank_lines">忽略空行</string>
+    <string name="diff_minimap_center">縮略圖: 置中</string>
+    <string name="diff_minimap_left">縮略圖: 左側</string>
+    <string name="diff_minimap_hidden">縮略圖: 隱藏</string>
+    <string name="diff_ignored_count">已忽略 %1$d</string>
+    <string name="diff_minimap_desc">差異位置縮略圖</string>
+
+    <!-- Encoding Labels -->
+    <string name="encoding_ms949">MS949 (韓文擴充)</string>
+    <string name="encoding_shift_jis">Shift_JIS (日文)</string>
+    <string name="encoding_gbk">GBK (簡體中文)</string>
+    <string name="encoding_big5">Big5 (繁體中文)</string>
+
+    <!-- Editor & Stats -->
+    <string name="editor_empty_line">(空行)</string>
+    <string name="editor_stats_summary">邏輯行數：%1$,d 行\n顯示行數：%2$,d 行\n詞數：%3$,d\n總字元數（含空白）：%4$,d\n字元數（不含空白）：%5$,d\n選取字元數：%6$,d\n書籤數：%7$d\n編碼 / 換行符號：%8$s / %9$s\n語法突顯模式：%10$s</string>
+
+    <!-- WebDAV & Markdown -->
+    <string name="err_webdav_upload_http">上傳失敗 HTTP %1$d (%2$s)</string>
+    <string name="err_webdav_server_response">伺服器回應錯誤：%1$s</string>
+    <string name="doc_untitled_title">未命名</string>
+
+    <!-- Diff Viewer -->
+    <string name="diff_line_none">無</string>
+    <string name="diff_line_single">第 %1$d 行</string>
+    <string name="diff_line_range">第 %1$d~%2$d 行</string>
+    <string name="diff_block_line_range">(左 %1$s / 右 %2$s)</string>
+    <string name="diff_no_diff">無差異</string>
+    <string name="diff_selected_block">▶ 選取區塊 %1$d/%2$d%3$s</string>
+    <string name="diff_truncated_top_3000">[前 3,000 行]</string>
+    <string name="diff_summary_bar">%1$s  |  修改 %2$d  新增 %3$d  刪除 %4$d%5$s%6$s   |   ↑↓ 移動 / Alt+←→ 合併 / Ctrl+Z 復原</string>
+    <string name="diff_files_identical">兩個檔案內容完全相同。</string>
+    <string name="diff_active_block_banner">▶ 目前選取差異區塊 #%1$d%2$s   [Alt+← 套用至左側 | Alt+→ 套用至右側]</string>
+    <string name="diff_toast_no_undo">沒有可復原的合併操作。</string>
+    <string name="diff_toast_undone">已復原合併 (Ctrl+Z)</string>
+    <string name="diff_toast_no_redo">沒有可重做的合併操作。</string>
+    <string name="diff_toast_redone">已重做合併 (Ctrl+Y)</string>
+    <string name="diff_toast_external_readonly">外部比對檔案為唯讀，僅可合併至左側分頁。</string>
+    <string name="diff_toast_merged_left">已將選取的差異套用至左側檔案。</string>
+    <string name="diff_toast_merged_right">已將選取的差異套用至右側檔案。</string>
+    <string name="diff_btn_prev">▲ 上一差異</string>
+    <string name="diff_btn_next">▼ 下一差異</string>
+    <string name="diff_btn_only_diff">僅顯示差異</string>
+    <string name="diff_btn_show_all">顯示全部</string>
+    <string name="diff_btn_merge_left">◀ 套用至左側</string>
+    <string name="diff_btn_merge_right">套用至右側 ▶</string>
+    <string name="diff_header_left">左側(基準): %1$s</string>
+    <string name="diff_header_right">右側(比對): %1$s</string>
+
+    <!-- PublishManager -->
+    <string name="publish_target_wordpress">WordPress (自動上傳圖片)</string>
+    <string name="publish_target_github">GitHub 部落格 (.md + 圖片儲存庫提交)</string>
+    <string name="publish_target_notion">Notion (於上層頁面建立子文件)</string>
+    <string name="publish_err_cause">原因：%1$s</string>
+    <string name="publish_err_no_message">(無訊息)</string>
+    <string name="publish_wp_config_required">請先設定 WordPress 網站位址、帳號與應用程式密碼。</string>
+    <string name="publish_dns_failed">DNS 失敗 (%1$s): %2$s</string>
+    <string name="publish_wp_conn_success">連線成功！帳號：%1$s\n%2$s\n路徑：%3$s</string>
+    <string name="publish_http_response_diag">HTTP %1$d [%2$s]\n回應：%3$s</string>
+    <string name="publish_wp_conn_failed">連線失敗 (%1$s)\n%2$s</string>
+    <string name="publish_wp_access_failed">存取失敗 [%1$s]\n%2$s\n%3$s</string>
+    <string name="publish_gh_config_required">請先設定 GitHub 儲存庫 (owner/repo) 與 Personal Access Token。</string>
+    <string name="publish_gh_conn_success">GitHub 連線成功！儲存庫：%1$s</string>
+    <string name="publish_gh_conn_failed">GitHub 連線失敗 (HTTP %1$d)\n回應：%2$s</string>
+    <string name="publish_gh_access_failed">GitHub 存取失敗 [%1$s]\n%2$s</string>
+    <string name="publish_notion_config_required">請先設定 Notion Integration Token 與上層 Page ID。</string>
+    <string name="publish_notion_auth_failed">Notion 權杖驗證失敗 (HTTP %1$d)\n回應：%2$s</string>
+    <string name="publish_notion_conn_success">Notion 連線成功！\n整合：%1$s\n目標頁面存取權限已確認</string>
+    <string name="publish_notion_page_access_failed">Notion 頁面存取失敗 (HTTP %1$d)\n請確認已在目標頁面右上角 ••• &gt; Connections 中連結整合。\n回應：%2$s</string>
+    <string name="publish_notion_access_failed">Notion 存取失敗\n%1$s</string>
+    <string name="publish_err_too_many_redirects">重新導向次數過多：%1$s</string>
+    <string name="publish_err_cannot_read_image">無法讀取圖片檔案：%1$s</string>
+    <string name="publish_progress_optimizing_image">正在最佳化圖片 (%1$d/%2$d)...</string>
+    <string name="publish_progress_uploading_image">正在上傳圖片 (%1$d/%2$d, %3$dKB)...</string>
+    <string name="publish_wp_media_upload_failed">媒體上傳失敗 -&gt; %1$s</string>
+    <string name="publish_wp_sending_post">正在傳送 WordPress 內文 (%1$s)...</string>
+    <string name="publish_wp_post_failed">文章發佈失敗 -&gt; %1$s</string>
+    <string name="publish_wp_status_draft">草稿 (Draft)</string>
+    <string name="publish_wp_status_publish">公開發佈 (Publish)</string>
+    <string name="publish_wp_image_note">(含上傳 %1$d 張圖片)</string>
+    <string name="publish_wp_complete">WordPress %1$s完成！%2$s</string>
+    <string name="publish_gh_committing_image">正在提交 GitHub 圖片 (%1$d/%2$d)...</string>
+    <string name="publish_gh_committing_post">正在提交 GitHub Markdown 文章...</string>
+    <string name="publish_gh_image_note">(含 %1$d 張圖片)</string>
+    <string name="publish_gh_complete">GitHub 提交完成：%1$s%2$s</string>
+    <string name="publish_gh_api_error">GitHub API 錯誤 (HTTP %1$d): %2$s</string>
+    <string name="publish_gh_raw_download_error">GitHub 原始檔案下載錯誤 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_writing_blocks">正在寫入 Notion 內容區塊 (%1$d/%2$d)...</string>
+    <string name="publish_notion_api_error">Notion API 錯誤 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_fallback_creating">找不到現有 Notion 頁面，正在建立新頁面...</string>
+    <string name="publish_notion_creating_page">正在轉換區塊並建立 Notion 頁面...</string>
+    <string name="publish_notion_fallback_created">原 Notion 頁面已被刪除，已為您建立新頁面。</string>
+    <string name="publish_notion_created">Notion 新頁面建立完成！</string>
+    <string name="publish_notion_updating_title">正在更新現有 Notion 頁面標題...</string>
+    <string name="publish_notion_clearing_blocks">正在清理現有 Notion 頁面區塊...</string>
+    <string name="publish_notion_deleting_blocks">正在刪除現有 Notion 區塊 (%1$d/%2$d)...</string>
+    <string name="publish_notion_delete_block_error">Notion 區塊刪除錯誤 (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_updated">Notion 現有頁面更新完成！</string>
+    <string name="publish_html_converting">正在轉換為 RTF HTML 並複製到剪貼簿...</string>
+    <string name="publish_html_copied">含格式 HTML 已複製到剪貼簿，請直接貼上至部落格編輯器。</string>
+    <string name="err_remote_file_unavailable">無法取得檔案內容。</string>
+
+    <!-- MainActivity UI & Dialogs -->
+    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
+    <string name="publish_sec_github">2. GitHub 部落格 (Jekyll / Hugo / Astro)</string>
+    <string name="publish_sec_notion">3. Notion (Notion API)</string>
+    <string name="publish_accounts_title">外部發佈帳號設定</string>
+    <string name="toast_publish_accounts_saved">發佈帳號資訊已儲存。</string>
+    <string name="publish_post_title_hint">文章標題</string>
+    <string name="publish_mode_draft">存為草稿 (Draft)</string>
+    <string name="publish_mode_publish">立即發佈 (Publish)</string>
+    <string name="publish_detected_images">偵測到 Markdown 圖片：%1$d 張（發佈時自動上傳並取代路徑）</string>
+    <string name="publish_target_platform_label">發佈目標平台</string>
+    <string name="publish_dialog_title">外部發佈 / 匯出 (%1$s)</string>
+    <string name="publish_btn_execute">執行發佈</string>
+    <string name="publish_preparing">正在準備發佈...</string>
+    <string name="toast_publish_url_copied">發佈完成！URL 已複製到剪貼簿。</string>
+    <string name="err_unknown">未知錯誤</string>
+
+    <string name="webdav_btn_save_connect">儲存並連線</string>
+    <string name="webdav_btn_up">⬆ 上層</string>
+    <string name="webdav_btn_server_cfg">伺服器</string>
+    <string name="webdav_remote_filename_hint">要儲存的遠端檔案名稱（例如 memo.txt）</string>
+    <string name="webdav_loading_list">正在載入清單...</string>
+    <string name="webdav_dialog_upload_title">上傳至 WebDAV 資料夾</string>
+    <string name="webdav_dialog_open_title">開啟 WebDAV 檔案</string>
+    <string name="webdav_btn_save_here">儲存至此資料夾</string>
+    <string name="toast_enter_filename">請輸入檔案名稱。</string>
+    <string name="webdav_loading">載入中...</string>
+    <string name="webdav_folder_file_count">%1$d 個資料夾，%2$d 個檔案</string>
+    <string name="webdav_empty_folder">(空資料夾)</string>
+    <string name="webdav_conn_error">連線錯誤：%1$s</string>
+    <string name="status_webdav_downloading">正在從 WebDAV 下載...</string>
+    <string name="toast_webdav_open_success">已開啟 WebDAV 檔案：%1$s</string>
+    <string name="status_webdav_open_failed">WebDAV 開啟失敗</string>
+    <string name="toast_webdav_download_error">WebDAV 下載錯誤：%1$s</string>
+    <string name="status_webdav_uploading">正在上傳至 WebDAV...</string>
+    <string name="status_webdav_saved">已儲存至 WebDAV (%1$s)</string>
+    <string name="toast_webdav_save_success">NAS 儲存完成：%1$s</string>
+    <string name="status_webdav_save_failed">WebDAV 儲存失敗</string>
+    <string name="toast_webdav_upload_error">WebDAV 上傳錯誤：%1$s</string>
+
+    <string name="encoding_dialog_title">選擇編碼 / 重新開啟</string>
+    <string name="encoding_btn_reopen">以此編碼重新開啟</string>
+    <string name="encoding_btn_save_only">僅變更儲存編碼</string>
+    <string name="toast_save_encoding_changed">已變更儲存編碼：%1$s</string>
+    <string name="toast_new_doc_encoding_changed">新文件已更新儲存編碼：%1$s</string>
+    <string name="status_reopening_encoding">正在以 %1$s 重新開啟...</string>
+    <string name="err_cannot_open_file_stream">無法開啟檔案串流。</string>
+    <string name="toast_reopened_encoding">已以 %1$s 重新開啟。</string>
+    <string name="toast_reopen_failed">重新開啟失敗：%1$s</string>
+    <string name="status_loading_file">正在讀取檔案...</string>
+    <string name="status_saved_with_encoding">已儲存 (%1$s)</string>
+    <string name="toast_file_saved">%1$s 儲存完成</string>
+    <string name="toast_save_failed_try_save_as">儲存失敗：請嘗試另存新檔。</string>
+
+    <string name="menu_tools_font_increase">放大字體 (Ctrl++)</string>
+    <string name="menu_tools_font_decrease">縮小字體 (Ctrl+-)</string>
+    <string name="tab_untitled_numbered">未命名_%1$d.txt</string>
+    <string name="dialog_unsaved_title">未儲存的變更</string>
+    <string name="dialog_unsaved_close_msg">「%1$s」有未儲存的變更。關閉前是否儲存？</string>
+    <string name="btn_save_and_close">儲存並關閉</string>
+    <string name="btn_dont_save">不儲存</string>
+    <string name="dialog_exit_title">結束 TextEdit</string>
+    <string name="dialog_exit_unsaved_msg">有 %1$d 個已修改的檔案尚未儲存。\n確定不儲存並結束嗎？</string>
+    <string name="btn_exit_without_saving">不儲存並結束</string>
+
+    <string name="toast_no_bookmarks">尚無已加入的書籤。</string>
+    <string name="toast_bookmark_jumped">移至書籤：第 %1$d 行</string>
+    <string name="toast_no_bookmarks_hint">尚無書籤。點擊行號區域即可加入。</string>
+    <string name="bookmark_list_item">第 %1$d 行: %2$s</string>
+    <string name="dialog_bookmarks_title">書籤清單（點擊前往）</string>
+    <string name="toast_no_recent_files">沒有最近開啟的檔案紀錄。</string>
+    <string name="compare_with_open_tab">與已開啟分頁比較/合併：%1$s</string>
+    <string name="compare_with_external_file">從裝置選擇其他檔案進行比較...</string>
+    <string name="dialog_compare_title">與基準檔案 (%1$s) 比較的對象</string>
+    <string name="status_comparing">正在分析差異...</string>
+
+    <string name="find_input_hint">搜尋文字或正規表示式（例如 \\d{3}-\\d{4}）</string>
+    <string name="replace_input_hint">取代為（正規支援 $1、$2 群組取代）</string>
+    <string name="find_opt_regex">使用正規表示式</string>
+    <string name="find_opt_case_sensitive">區分大小寫</string>
+    <string name="err_invalid_regex">正規表示式語法錯誤。</string>
+    <string name="find_status_not_found">找不到相符項目。</string>
+    <string name="replace_status_not_found">找不到可取代的內容。</string>
+    <string name="replace_status_count">已取代 %1$d 處。</string>
+    <string name="filter_input_hint">篩選模式（例如 ERROR|WARN 或關鍵字）</string>
+    <string name="filter_btn_run">執行篩選</string>
+    <string name="filter_opt_regex">正規</string>
+    <string name="filter_opt_case">大小寫</string>
+    <string name="filter_opt_invert">僅不符合行(排除)</string>
+    <string name="filter_initial_hint">請輸入模式並點擊 [執行篩選]。（點擊項目可跳至該行）</string>
+    <string name="dialog_filter_title">行篩選 (%1$s)</string>
+    <string name="filter_btn_extract_tab">擷取至新分頁</string>
+    <string name="toast_filter_no_results">沒有可擷取的篩選結果。</string>
+    <string name="filter_result_filename">%1$s_篩選結果.txt</string>
+    <string name="toast_filter_extracted">已將 %1$d 行擷取至新分頁。</string>
+    <string name="filter_status_enter_pattern">請輸入要搜尋的模式。</string>
+    <string name="filter_preview_limit_suffix">（僅預覽前 %1$d 行，擷取時套用全部）</string>
+    <string name="filter_status_match_count">共 %1$d 行中符合 %2$d 行%3$s</string>
+    <string name="goto_line_hint">移動行號 (1 ~ %1$d)</string>
+    <string name="goto_col_hint">移動欄號（選填，預設 1）</string>
+    <string name="dialog_goto_title">跳至行 / 欄</string>
+    <string name="btn_goto">前往</string>
+
+    <!-- Sidebar GitHub / Notion Tabs -->
+    <string name="explorer_tab_local_short">本機</string>
+    <string name="explorer_tab_github">GitHub</string>
+    <string name="explorer_tab_notion">Notion</string>
+    <string name="explorer_no_github">未設定 GitHub</string>
+    <string name="explorer_config_github_hint">請設定 GitHub 儲存庫與 Personal Access Token 以瀏覽遠端檔案。</string>
+    <string name="explorer_no_notion">未設定 Notion</string>
+    <string name="explorer_config_notion_hint">請設定 Notion 整合權杖以瀏覽已連結的頁面。</string>
+    <string name="explorer_btn_open_account_settings">開啟帳號設定</string>
+    <string name="explorer_btn_refresh">重新整理</string>
+    <string name="explorer_parent_dir">上層</string>
+    <string name="explorer_notion_pages_header">Notion (%1$d)</string>
+
+    <!-- Slim Phone QuickBar -->
+    <string name="quick_slim_save">儲存</string>
+    <string name="quick_slim_undo">↶</string>
+    <string name="quick_slim_redo">↷</string>
+    <string name="quick_slim_select">選取</string>
+    <string name="quick_slim_select_on">選*</string>
+    <string name="quick_slim_copy">複製</string>
+    <string name="quick_slim_paste">貼上</string>
+    <string name="quick_slim_scrap">剪藏</string>
+    <string name="quick_slim_scrap_on">藏*</string>
+    <string name="quick_slim_find">尋找</string>
+    <string name="quick_slim_preview">預覽</string>
+    <string name="quick_slim_publish">發佈</string>
+    <string name="quick_cd_page_actions">切換至操作工具列</string>
+    <string name="quick_cd_page_cursor">切換至游標與符號鍵</string>
 </resources>

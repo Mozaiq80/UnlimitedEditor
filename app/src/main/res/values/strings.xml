@@ -178,7 +178,6 @@
     <string name="shortcut_help_body">[Navigation &amp; DeX Focus]
  F1 : Show keyboard shortcuts
  F10 : Switch focus between Editor &lt;-&gt; Menu bar
- F6 : Cycle focus (Editor -&gt; Menu -&gt; Quick bar -&gt; Status)
  Ctrl + , : Open Settings
 
 [File, Tabs &amp; Cloud]
@@ -244,7 +243,6 @@
     <string name="sc_desc_publish">Publish (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">Toggle bookmark on current line</string>
     <string name="sc_desc_bookmark">Next / Previous bookmark</string>
-    <string name="sc_desc_dex_focus">Cycle focus (Editor -&gt; Menu -&gt; Quick bar -&gt; Status)</string>
     <string name="sc_desc_focus_menu">Switch focus between Editor &lt;-&gt; Menu bar</string>
     <string name="sc_desc_help">Show shortcut help</string>
     <string name="app_lock_title">App Locked</string>
@@ -441,4 +439,238 @@
     <string name="toast_notion_folders_created">Created %1$d default folder(s) (skipped %2$d existing).</string>
     <string name="toast_notion_folders_already_exist">All default folders already exist.</string>
     <string name="msg_notion_create_folders_failed">Failed to create default folders.\n%1$s</string>
+    <string name="diff_ignore_whitespace">Ignore Whitespace</string>
+    <string name="diff_ignore_blank_lines">Ignore Blank Lines</string>
+    <string name="diff_minimap_center">Minimap: Center</string>
+    <string name="diff_minimap_left">Minimap: Left</string>
+    <string name="diff_minimap_hidden">Minimap: Hide</string>
+    <string name="diff_ignored_count">Ignored %1$d</string>
+    <string name="diff_minimap_desc">Diff location minimap</string>
+
+    <!-- Encoding Labels -->
+    <string name="encoding_ms949">MS949 (Korean Extended)</string>
+    <string name="encoding_shift_jis">Shift_JIS (Japanese)</string>
+    <string name="encoding_gbk">GBK (Simplified Chinese)</string>
+    <string name="encoding_big5">Big5 (Traditional Chinese)</string>
+
+    <!-- Editor & Stats -->
+    <string name="editor_empty_line">(Empty line)</string>
+    <string name="editor_stats_summary">Logical lines: %1$,d\nWrapped lines: %2$,d\nWords: %3$,d\nCharacters (with spaces): %4$,d\nCharacters (no spaces): %5$,d\nSelected characters: %6$,d\nBookmarks: %7$d\nEncoding / Line ending: %8$s / %9$s\nSyntax mode: %10$s</string>
+
+    <!-- WebDAV & Markdown -->
+    <string name="err_webdav_upload_http">Upload failed HTTP %1$d (%2$s)</string>
+    <string name="err_webdav_server_response">Server response error: %1$s</string>
+    <string name="doc_untitled_title">Untitled</string>
+
+    <!-- Diff Viewer -->
+    <string name="diff_line_none">None</string>
+    <string name="diff_line_single">Ln %1$d</string>
+    <string name="diff_line_range">Ln %1$d~%2$d</string>
+    <string name="diff_block_line_range">(L %1$s / R %2$s)</string>
+    <string name="diff_no_diff">No differences</string>
+    <string name="diff_selected_block">▶ Block %1$d/%2$d%3$s</string>
+    <string name="diff_truncated_top_3000">[Top 3,000 lines]</string>
+    <string name="diff_summary_bar">%1$s  |  Changed %2$d  Added %3$d  Deleted %4$d%5$s%6$s   |   ↑↓ Move / Alt+←→ Merge / Ctrl+Z Undo</string>
+    <string name="diff_files_identical">Both files are completely identical.</string>
+    <string name="diff_active_block_banner">▶ Selected Diff Block #%1$d%2$s   [Alt+← Apply Left | Alt+→ Apply Right]</string>
+    <string name="diff_toast_no_undo">No merge action to undo.</string>
+    <string name="diff_toast_undone">Merge undone (Ctrl+Z)</string>
+    <string name="diff_toast_no_redo">No merge action to redo.</string>
+    <string name="diff_toast_redone">Merge redone (Ctrl+Y)</string>
+    <string name="diff_toast_external_readonly">External file is read-only. You can only copy changes to the left tab.</string>
+    <string name="diff_toast_merged_left">Applied selected diff to the left file.</string>
+    <string name="diff_toast_merged_right">Applied selected diff to the right file.</string>
+    <string name="diff_btn_prev">▲ Prev Diff</string>
+    <string name="diff_btn_next">▼ Next Diff</string>
+    <string name="diff_btn_only_diff">Diffs Only</string>
+    <string name="diff_btn_show_all">Show All</string>
+    <string name="diff_btn_merge_left">◀ Apply Left</string>
+    <string name="diff_btn_merge_right">Apply Right ▶</string>
+    <string name="diff_header_left">Left (Base): %1$s</string>
+    <string name="diff_header_right">Right (Compare): %1$s</string>
+
+    <!-- PublishManager -->
+    <string name="publish_target_wordpress">WordPress (Auto image upload)</string>
+    <string name="publish_target_github">GitHub Blog (.md + image repo commit)</string>
+    <string name="publish_target_notion">Notion (Create subpage under parent page)</string>
+    <string name="publish_err_cause">Cause: %1$s</string>
+    <string name="publish_err_no_message">(no message)</string>
+    <string name="publish_wp_config_required">Please configure WordPress Site URL, Username, and Application Password first.</string>
+    <string name="publish_dns_failed">DNS failed (%1$s): %2$s</string>
+    <string name="publish_wp_conn_success">Connected! Account: %1$s\n%2$s\nEndpoint: %3$s</string>
+    <string name="publish_http_response_diag">HTTP %1$d [%2$s]\nResponse: %3$s</string>
+    <string name="publish_wp_conn_failed">Connection failed (%1$s)\n%2$s</string>
+    <string name="publish_wp_access_failed">Connection error [%1$s]\n%2$s\n%3$s</string>
+    <string name="publish_gh_config_required">Please configure GitHub repository (owner/repo) and Personal Access Token first.</string>
+    <string name="publish_gh_conn_success">GitHub connected! Repository: %1$s</string>
+    <string name="publish_gh_conn_failed">GitHub connection failed (HTTP %1$d)\nResponse: %2$s</string>
+    <string name="publish_gh_access_failed">GitHub connection error [%1$s]\n%2$s</string>
+    <string name="publish_notion_config_required">Please configure Notion Integration Token and parent Page ID first.</string>
+    <string name="publish_notion_auth_failed">Notion token authentication failed (HTTP %1$d)\nResponse: %2$s</string>
+    <string name="publish_notion_conn_success">Notion connected!\nIntegration: %1$s\nTarget page access verified</string>
+    <string name="publish_notion_page_access_failed">Notion page access failed (HTTP %1$d)\nCheck that the integration is added under ••• &gt; Connections at the top right of the target page.\nResponse: %2$s</string>
+    <string name="publish_notion_access_failed">Notion connection error\n%1$s</string>
+    <string name="publish_err_too_many_redirects">Too many redirects: %1$s</string>
+    <string name="publish_err_cannot_read_image">Cannot read image file: %1$s</string>
+    <string name="publish_progress_optimizing_image">Optimizing image (%1$d/%2$d)...</string>
+    <string name="publish_progress_uploading_image">Uploading image (%1$d/%2$d, %3$dKB)...</string>
+    <string name="publish_wp_media_upload_failed">Media upload failed -&gt; %1$s</string>
+    <string name="publish_wp_sending_post">Sending WordPress post (%1$s)...</string>
+    <string name="publish_wp_post_failed">Failed to publish post -&gt; %1$s</string>
+    <string name="publish_wp_status_draft">Draft</string>
+    <string name="publish_wp_status_publish">Published</string>
+    <string name="publish_wp_image_note">(%1$d image(s) uploaded)</string>
+    <string name="publish_wp_complete">WordPress %1$s published!%2$s</string>
+    <string name="publish_gh_committing_image">Committing GitHub image (%1$d/%2$d)...</string>
+    <string name="publish_gh_committing_post">Committing GitHub Markdown post...</string>
+    <string name="publish_gh_image_note">(%1$d image(s) included)</string>
+    <string name="publish_gh_complete">GitHub commit complete: %1$s%2$s</string>
+    <string name="publish_gh_api_error">GitHub API error (HTTP %1$d): %2$s</string>
+    <string name="publish_gh_raw_download_error">GitHub raw download HTTP %1$d: %2$s</string>
+    <string name="publish_notion_writing_blocks">Writing Notion blocks (%1$d/%2$d)...</string>
+    <string name="publish_notion_api_error">Notion API error (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_fallback_creating">Existing Notion page not found; creating a new page...</string>
+    <string name="publish_notion_creating_page">Converting blocks and creating Notion page...</string>
+    <string name="publish_notion_fallback_created">Existing Notion page was deleted; created a new page instead.</string>
+    <string name="publish_notion_created">New Notion page created!</string>
+    <string name="publish_notion_updating_title">Updating existing Notion page title...</string>
+    <string name="publish_notion_clearing_blocks">Clearing existing Notion page blocks...</string>
+    <string name="publish_notion_deleting_blocks">Deleting existing Notion blocks (%1$d/%2$d)...</string>
+    <string name="publish_notion_delete_block_error">Notion block delete error (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_updated">Existing Notion page updated!</string>
+    <string name="publish_html_converting">Converting to rich HTML and copying to clipboard...</string>
+    <string name="publish_html_copied">Rich HTML copied to clipboard. Paste directly into your blog editor.</string>
+    <string name="err_remote_file_unavailable">File content is unavailable.</string>
+
+    <!-- MainActivity UI & Dialogs -->
+    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
+    <string name="publish_sec_github">2. GitHub Blog (Jekyll / Hugo / Astro)</string>
+    <string name="publish_sec_notion">3. Notion (Notion API)</string>
+    <string name="publish_accounts_title">External Publish Accounts</string>
+    <string name="toast_publish_accounts_saved">Publish account settings saved.</string>
+    <string name="publish_post_title_hint">Post Title</string>
+    <string name="publish_mode_draft">Draft</string>
+    <string name="publish_mode_publish">Publish Now</string>
+    <string name="publish_detected_images">Detected Markdown images: %1$d (auto-uploaded and replaced on publish)</string>
+    <string name="publish_target_platform_label">Target Platform</string>
+    <string name="publish_dialog_title">Publish / Export (%1$s)</string>
+    <string name="publish_btn_execute">Publish</string>
+    <string name="publish_preparing">Preparing to publish...</string>
+    <string name="toast_publish_url_copied">Published! URL copied to clipboard.</string>
+    <string name="err_unknown">Unknown error</string>
+
+    <string name="webdav_btn_save_connect">Save &amp; Connect</string>
+    <string name="webdav_btn_up">⬆ Up</string>
+    <string name="webdav_btn_server_cfg">Server</string>
+    <string name="webdav_remote_filename_hint">Remote filename to save (e.g. memo.txt)</string>
+    <string name="webdav_loading_list">Loading list...</string>
+    <string name="webdav_dialog_upload_title">Upload to WebDAV Folder</string>
+    <string name="webdav_dialog_open_title">Open WebDAV File</string>
+    <string name="webdav_btn_save_here">Save to Current Folder</string>
+    <string name="toast_enter_filename">Please enter a filename.</string>
+    <string name="webdav_loading">Loading...</string>
+    <string name="webdav_folder_file_count">%1$d folder(s), %2$d file(s)</string>
+    <string name="webdav_empty_folder">(Empty folder)</string>
+    <string name="webdav_conn_error">Connection error: %1$s</string>
+    <string name="status_webdav_downloading">Downloading from WebDAV...</string>
+    <string name="toast_webdav_open_success">Opened from WebDAV: %1$s</string>
+    <string name="status_webdav_open_failed">WebDAV open failed</string>
+    <string name="toast_webdav_download_error">WebDAV download error: %1$s</string>
+    <string name="status_webdav_uploading">Uploading to WebDAV...</string>
+    <string name="status_webdav_saved">Saved to WebDAV (%1$s)</string>
+    <string name="toast_webdav_save_success">Saved to NAS: %1$s</string>
+    <string name="status_webdav_save_failed">WebDAV save failed</string>
+    <string name="toast_webdav_upload_error">WebDAV upload error: %1$s</string>
+
+    <string name="encoding_dialog_title">Select Encoding / Reopen</string>
+    <string name="encoding_btn_reopen">Reopen with This Encoding</string>
+    <string name="encoding_btn_save_only">Change Save Encoding Only</string>
+    <string name="toast_save_encoding_changed">Save encoding changed: %1$s</string>
+    <string name="toast_new_doc_encoding_changed">Save encoding updated for new document: %1$s</string>
+    <string name="status_reopening_encoding">Reopening with %1$s...</string>
+    <string name="err_cannot_open_file_stream">Cannot open file stream.</string>
+    <string name="toast_reopened_encoding">Reopened with %1$s.</string>
+    <string name="toast_reopen_failed">Reopen failed: %1$s</string>
+    <string name="status_loading_file">Loading file...</string>
+    <string name="status_saved_with_encoding">Saved (%1$s)</string>
+    <string name="toast_file_saved">Saved: %1$s</string>
+    <string name="toast_save_failed_try_save_as">Save failed. Please try Save As.</string>
+
+    <string name="menu_tools_font_increase">Increase Font Size (Ctrl++)</string>
+    <string name="menu_tools_font_decrease">Decrease Font Size (Ctrl+-)</string>
+    <string name="tab_untitled_numbered">Untitled_%1$d.txt</string>
+    <string name="dialog_unsaved_title">Unsaved Changes</string>
+    <string name="dialog_unsaved_close_msg">\"%1$s\" has unsaved changes. Save before closing?</string>
+    <string name="btn_save_and_close">Save &amp; Close</string>
+    <string name="btn_dont_save">Don\'t Save</string>
+    <string name="dialog_exit_title">Exit TextEdit</string>
+    <string name="dialog_exit_unsaved_msg">You have %1$d unsaved modified file(s).\nExit without saving?</string>
+    <string name="btn_exit_without_saving">Exit Without Saving</string>
+
+    <string name="toast_no_bookmarks">No bookmarks set.</string>
+    <string name="toast_bookmark_jumped">Moved to bookmark: Ln %1$d</string>
+    <string name="toast_no_bookmarks_hint">No bookmarks set. Tap the line number gutter to add one.</string>
+    <string name="bookmark_list_item">Ln %1$d: %2$s</string>
+    <string name="dialog_bookmarks_title">Bookmark List (Tap to Jump)</string>
+    <string name="toast_no_recent_files">No recent files.</string>
+    <string name="compare_with_open_tab">Compare / Merge with open tab: %1$s</string>
+    <string name="compare_with_external_file">Open another file from device to compare...</string>
+    <string name="dialog_compare_title">Compare target for %1$s</string>
+    <string name="status_comparing">Analyzing diff...</string>
+
+    <string name="find_input_hint">Text or regex pattern (e.g. \\d{3}-\\d{4})</string>
+    <string name="replace_input_hint">Replace with (supports $1, $2 regex groups)</string>
+    <string name="find_opt_regex">Use Regex</string>
+    <string name="find_opt_case_sensitive">Match Case</string>
+    <string name="err_invalid_regex">Invalid regular expression syntax.</string>
+    <string name="find_status_not_found">Not found.</string>
+    <string name="replace_status_not_found">No match found to replace.</string>
+    <string name="replace_status_count">Replaced %1$d occurrence(s).</string>
+    <string name="filter_input_hint">Filter pattern (e.g. ERROR|WARN or keyword)</string>
+    <string name="filter_btn_run">Filter</string>
+    <string name="filter_opt_regex">Regex</string>
+    <string name="filter_opt_case">Case</string>
+    <string name="filter_opt_invert">Exclude matches</string>
+    <string name="filter_initial_hint">Enter a pattern and tap [Filter]. (Tap any row to jump to that line)</string>
+    <string name="dialog_filter_title">Line Filter (%1$s)</string>
+    <string name="filter_btn_extract_tab">Extract to New Tab</string>
+    <string name="toast_filter_no_results">No filter results to extract.</string>
+    <string name="filter_result_filename">%1$s_filtered.txt</string>
+    <string name="toast_filter_extracted">Extracted %1$d line(s) to a new tab.</string>
+    <string name="filter_status_enter_pattern">Enter a pattern to search.</string>
+    <string name="filter_preview_limit_suffix">(Showing top %1$d lines in preview; all lines included when extracted)</string>
+    <string name="filter_status_match_count">%2$d of %1$d lines matched%3$s</string>
+    <string name="goto_line_hint">Line number (1 ~ %1$d)</string>
+    <string name="goto_col_hint">Column number (optional, default 1)</string>
+    <string name="dialog_goto_title">Go to Line / Column</string>
+    <string name="btn_goto">Go</string>
+
+    <!-- Sidebar GitHub / Notion Tabs -->
+    <string name="explorer_tab_local_short">Local</string>
+    <string name="explorer_tab_github">GitHub</string>
+    <string name="explorer_tab_notion">Notion</string>
+    <string name="explorer_no_github">GitHub not configured</string>
+    <string name="explorer_config_github_hint">Configure GitHub repository and Personal Access Token to browse remote files.</string>
+    <string name="explorer_no_notion">Notion not configured</string>
+    <string name="explorer_config_notion_hint">Configure your Notion Integration Token to browse connected pages.</string>
+    <string name="explorer_btn_open_account_settings">Open Account Settings</string>
+    <string name="explorer_btn_refresh">Refresh</string>
+    <string name="explorer_parent_dir">Parent</string>
+    <string name="explorer_notion_pages_header">Notion (%1$d)</string>
+
+    <!-- Slim Phone QuickBar -->
+    <string name="quick_slim_save">Save</string>
+    <string name="quick_slim_undo">↶</string>
+    <string name="quick_slim_redo">↷</string>
+    <string name="quick_slim_select">Sel</string>
+    <string name="quick_slim_select_on">Sel*</string>
+    <string name="quick_slim_copy">Copy</string>
+    <string name="quick_slim_paste">Past</string>
+    <string name="quick_slim_scrap">Scrp</string>
+    <string name="quick_slim_scrap_on">Scp*</string>
+    <string name="quick_slim_find">Find</string>
+    <string name="quick_slim_preview">Prev</string>
+    <string name="quick_slim_publish">Pub</string>
+    <string name="quick_cd_page_actions">Switch to action toolbar</string>
+    <string name="quick_cd_page_cursor">Switch to cursor and symbol keys</string>
 </resources>

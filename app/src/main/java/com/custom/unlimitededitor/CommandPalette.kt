@@ -31,10 +31,12 @@ object CommandPalette {
     fun show(
         context: Context,
         theme: EditorTheme,
-        commands: List<CommandItem>
-    ) {
+        commands: List<CommandItem>,
+        onDismissed: () -> Unit = {}
+    ): Dialog {
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(true)
 
         var filtered = commands.toList()
         var selectedIndex = 0
@@ -149,6 +151,12 @@ object CommandPalette {
         })
 
         searchInput.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    dialog.dismiss()
+                }
+                return@setOnKeyListener true
+            }
             if (event.action == KeyEvent.ACTION_DOWN) {
                 when (keyCode) {
                     KeyEvent.KEYCODE_DPAD_DOWN -> {
@@ -171,14 +179,21 @@ object CommandPalette {
                         executeSelected()
                         return@setOnKeyListener true
                     }
-                    KeyEvent.KEYCODE_ESCAPE -> {
-                        dialog.dismiss()
-                        return@setOnKeyListener true
-                    }
                 }
             }
             false
         }
+
+        dialog.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    dialog.dismiss()
+                }
+                return@setOnKeyListener true
+            }
+            false
+        }
+        dialog.setOnDismissListener { onDismissed() }
 
         root.addView(searchInput, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
@@ -201,5 +216,6 @@ object CommandPalette {
         }
         dialog.show()
         searchInput.requestFocus()
+        return dialog
     }
 }

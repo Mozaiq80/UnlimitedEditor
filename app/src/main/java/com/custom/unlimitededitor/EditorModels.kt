@@ -5,7 +5,6 @@ import android.net.Uri
 import java.nio.charset.Charset
 
 enum class EditorTheme(
-    val label: String,
     val labelResId: Int,
     val bg: Int,
     val text: Int,
@@ -19,7 +18,6 @@ enum class EditorTheme(
     val isLightStatusBar: Boolean
 ) {
     JOTA_LIGHT(
-        "산뜻",
         R.string.theme_jota_light,
         Color.parseColor("#FFFFFF"),
         Color.parseColor("#1E293B"),
@@ -33,7 +31,6 @@ enum class EditorTheme(
         true
     ),
     MINT_PAPER(
-        "민트",
         R.string.theme_mint_paper,
         Color.parseColor("#F4FAF8"),
         Color.parseColor("#1B3B36"),
@@ -47,7 +44,6 @@ enum class EditorTheme(
         true
     ),
     SEPIA(
-        "세피아",
         R.string.theme_sepia,
         Color.parseColor("#FBF7EE"),
         Color.parseColor("#3D3122"),
@@ -61,7 +57,6 @@ enum class EditorTheme(
         true
     ),
     DARK(
-        "다크",
         R.string.theme_dark,
         Color.parseColor("#16181D"),
         Color.parseColor("#E6EDF3"),
@@ -75,7 +70,6 @@ enum class EditorTheme(
         false
     ),
     EINK(
-        "전자잉크",
         R.string.theme_eink,
         Color.parseColor("#FFFFFF"),
         Color.parseColor("#000000"),
@@ -89,7 +83,6 @@ enum class EditorTheme(
         true
     ),
     CONSOLE_CHROME(
-        "콘솔 크롬",
         R.string.theme_console_chrome,
         Color.parseColor("#DEDEDE"),
         Color.parseColor("#21242E"),
@@ -119,18 +112,6 @@ data class EditRecord(
 enum class FocusRegion { EDITOR, MENU, QUICK, STATUS, OTHER }
 
 object FocusCycle {
-    private val F6_ORDER = listOf(FocusRegion.EDITOR, FocusRegion.MENU, FocusRegion.QUICK, FocusRegion.STATUS)
-
-    fun nextForF6(current: FocusRegion, available: Set<FocusRegion>): FocusRegion {
-        val idx = F6_ORDER.indexOf(current)
-        if (idx < 0) return FocusRegion.EDITOR
-        for (step in 1..F6_ORDER.size) {
-            val candidate = F6_ORDER[(idx + step) % F6_ORDER.size]
-            if (candidate == FocusRegion.EDITOR || candidate in available) return candidate
-        }
-        return FocusRegion.EDITOR
-    }
-
     fun nextForF10(current: FocusRegion): FocusRegion =
         if (current == FocusRegion.EDITOR) FocusRegion.MENU else FocusRegion.EDITOR
 }

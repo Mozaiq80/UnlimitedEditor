@@ -12,6 +12,22 @@ object MarkdownConverter {
     )
 
     private val IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)""")
+    private val INLINE_CODE_REGEX = Regex("""`([^`]+)`""")
+    private val INLINE_MATH_REGEX = Regex("""(?<!\$)\$(?!\$)(?!\s)([^$\n]+?)(?<!\s)\$(?!\$)""")
+    private val INLINE_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(([^)]+)\)""")
+    private val INLINE_LINK_REGEX = Regex("""\[([^\]]+)\]\(([^)]+)\)""")
+    private val AUTO_URL_REGEX = Regex("""https?://[^\s<>"')]+""")
+    private val STRIKETHROUGH_REGEX = Regex("""~~(.+?)~~""")
+    private val BOLD_ITALIC_REGEX = Regex("""\*\*\*([^*]+)\*\*\*""")
+    private val BOLD_REGEX = Regex("""\*\*([^*]+)\*\*""")
+    private val ITALIC_REGEX = Regex("""\*([^*]+)\*""")
+    private val ORDERED_LIST_REGEX = Regex("""^\d+\.\s+.*""")
+    private val ORDERED_PREFIX_REGEX = Regex("""^\d+\.\s+""")
+    private val CALLOUT_HEADER_REGEX = Regex("""^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s+(.*))?$""", RegexOption.IGNORE_CASE)
+    private val FRONTMATTER_KV_REGEX = Regex("""^([A-Za-z0-9_.\-]+)\s*:\s*(.*)$""")
+    private val TABLE_SEP_CELL_REGEX = Regex("""^:?-{3,}:?$""")
+    private val STRIP_CODE_BLOCKS_REGEX = Regex("""<pre\b[^>]*>[\s\S]*?</pre>|<code\b[^>]*>[\s\S]*?</code>""")
+    private val PREVIEW_JS_MARKER = """data-preview-js="true""""
 
     fun extractImages(markdown: String): List<ImageRef> {
         return IMAGE_REGEX.findAll(markdown).map { m ->
@@ -23,14 +39,18 @@ object MarkdownConverter {
         }.toList()
     }
 
-    fun extractTitle(lines: List<String>, fallbackTitle: String): String {
+    fun extractTitle(
+        lines: List<String>,
+        fallbackTitle: String,
+        untitledFallback: String = "Untitled"
+    ): String {
         for (line in lines) {
             val trimmed = line.trim()
             if (trimmed.startsWith("# ")) {
                 return trimmed.removePrefix("# ").trim()
             }
         }
-        return fallbackTitle.substringBeforeLast('.').ifEmpty { "제목 없음" }
+        return fallbackTitle.substringBeforeLast('.').ifEmpty { untitledFallback }
     }
 
     private fun escapeHtml(text: String): String {
@@ -41,46 +61,199 @@ object MarkdownConverter {
             .replace("\"", "&quot;")
     }
 
+    private fun applyTextEmphasis(escaped: String): String {
+        var s = STRIKETHROUGH_REGEX.replace(escaped) { "<del>${it.groupValues[1]}</del>" }
+        s = BOLD_ITALIC_REGEX.replace(s) { "<strong><em>${it.groupValues[1]}</em></strong>" }
+        s = BOLD_REGEX.replace(s) { "<strong>${it.groupValues[1]}</strong>" }
+        s = ITALIC_REGEX.replace(s) { "<em>${it.groupValues[1]}</em>" }
+        return s
+    }
+
     private fun formatInline(raw: String): String {
         var s = escapeHtml(raw)
-        val codePlaceholders = mutableListOf<String>()
-        // 인라인 코드 `code`를 먼저 추출·보호하여 내부의 *, ** 등이 강조 태그로 중첩되지 않게 방지
-        s = Regex("""`([^`]+)`""").replace(s) { m ->
-            val idx = codePlaceholders.size
-            codePlaceholders.add("<code>${m.groupValues[1]}</code>")
-            "\u0000CODE_${idx}\u0000"
+        val protectedTokens = mutableListOf<String>()
+
+        fun stash(rendered: String): String {
+            val idx = protectedTokens.size
+            protectedTokens.add(rendered)
+            return "\u0000TOK_${idx}\u0000"
         }
-        // 이미지 ![alt](url)
-        s = Regex("""!\[([^\]]*)\]\(([^)]+)\)""").replace(s) { m ->
+
+        // 1. 인라인 코드 `code` 보호 (내부 *, ~~, URL 등 변환 방지)
+        s = INLINE_CODE_REGEX.replace(s) { m ->
+            stash("<code>${m.groupValues[1]}</code>")
+        }
+
+        // 2. 인라인 LaTeX 수식 $...$ 보호 (내부 *, _ 강조 변환 방지)
+        s = INLINE_MATH_REGEX.replace(s) { m ->
+            stash("""<span class="math-inline">$${m.groupValues[1]}$</span>""")
+        }
+
+        // 3. 이미지 ![alt](url) 보호
+        s = INLINE_IMAGE_REGEX.replace(s) { m ->
             val alt = m.groupValues[1]
-            val url = m.groupValues[2]
-            """<img src="$url" alt="$alt" style="max-width:100%;height:auto;" />"""
+            val url = m.groupValues[2].trim()
+            stash("""<img src="$url" alt="$alt" style="max-width:100%;height:auto;" />""")
         }
-        // 링크 [text](url)
-        s = Regex("""\[([^\]]+)\]\(([^)]+)\)""").replace(s) { m ->
-            val label = m.groupValues[1]
-            val url = m.groupValues[2]
-            """<a href="$url" target="_blank" rel="noopener">$label</a>"""
+
+        // 4. 마크다운 링크 [label](url) 보호 (라벨 내부 굵게/기울임/취소선 허용)
+        s = INLINE_LINK_REGEX.replace(s) { m ->
+            val label = applyTextEmphasis(m.groupValues[1])
+            val url = m.groupValues[2].trim()
+            stash("""<a href="$url" target="_blank" rel="noopener">$label</a>""")
         }
-        // 굵게 **text**
-        s = Regex("""\*\*([^*]+)\*\*""").replace(s) { m ->
-            "<strong>${m.groupValues[1]}</strong>"
+
+        // 5. 일반 URL 자동 링크 (끝 구두점 제외)
+        s = AUTO_URL_REGEX.replace(s) { m ->
+            val rawUrl = m.value
+            val trimmedUrl = rawUrl.trimEnd('.', ',', ';', ':')
+            val trailing = rawUrl.substring(trimmedUrl.length)
+            stash("""<a href="$trimmedUrl" target="_blank" rel="noopener">$trimmedUrl</a>""") + trailing
         }
-        // 기울임 *text*
-        s = Regex("""\*([^*]+)\*""").replace(s) { m ->
-            "<em>${m.groupValues[1]}</em>"
-        }
-        for (i in codePlaceholders.indices) {
-            s = s.replace("\u0000CODE_${i}\u0000", codePlaceholders[i])
+
+        // 6. 취소선 / 굵게 / 기울임
+        s = applyTextEmphasis(s)
+
+        // 역순 복원 (링크 라벨 등 내부 토큰 포함 대응)
+        for (i in protectedTokens.indices.reversed()) {
+            s = s.replace("\u0000TOK_${i}\u0000", protectedTokens[i])
         }
         return s
+    }
+
+    private fun parseYamlFrontmatterEnd(lines: List<String>): Int {
+        if (lines.isEmpty() || lines[0].trim() != "---") return -1
+        val limit = minOf(lines.size, 50)
+        var hasKv = false
+        for (i in 1 until limit) {
+            val t = lines[i].trim()
+            if (t == "---" || t == "...") {
+                return if (hasKv) i else -1
+            }
+            if (t.isNotEmpty() && !t.startsWith("#")) {
+                if (FRONTMATTER_KV_REGEX.matches(t) || t.startsWith("- ")) {
+                    if (FRONTMATTER_KV_REGEX.matches(t)) hasKv = true
+                } else {
+                    return -1
+                }
+            }
+        }
+        return -1
+    }
+
+    private fun renderFrontmatterBox(metaLines: List<String>): String {
+        val entries = ArrayList<Pair<String, String>>()
+        for (raw in metaLines) {
+            val t = raw.trim()
+            if (t.isEmpty() || t.startsWith("#")) continue
+            val m = FRONTMATTER_KV_REGEX.matchEntire(t)
+            if (m != null) {
+                entries.add(m.groupValues[1] to m.groupValues[2].trim())
+            } else if (t.startsWith("- ") && entries.isNotEmpty()) {
+                val last = entries.removeAt(entries.lastIndex)
+                val appended = if (last.second.isEmpty()) t.removePrefix("- ").trim() else "${last.second}, ${t.removePrefix("- ").trim()}"
+                entries.add(last.first to appended)
+            }
+        }
+        if (entries.isEmpty()) return ""
+        val sb = StringBuilder()
+        sb.append("<div class=\"frontmatter\">\n")
+        sb.append("<div class=\"frontmatter-title\">Metadata</div>\n")
+        sb.append("<table class=\"frontmatter-table\"><tbody>\n")
+        for ((k, v) in entries) {
+            sb.append("<tr><th>").append(escapeHtml(k)).append("</th><td>")
+                .append(formatInline(v)).append("</td></tr>\n")
+        }
+        sb.append("</tbody></table>\n</div>\n")
+        return sb.toString()
+    }
+
+    private fun splitTableRow(line: String): List<String> {
+        var trimmed = line.trim()
+        if (trimmed.startsWith("|")) trimmed = trimmed.substring(1)
+        if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) trimmed = trimmed.dropLast(1)
+        val cells = ArrayList<String>()
+        val buf = StringBuilder()
+        var i = 0
+        while (i < trimmed.length) {
+            val ch = trimmed[i]
+            if (ch == '\\' && i + 1 < trimmed.length && trimmed[i + 1] == '|') {
+                buf.append('|')
+                i += 2
+                continue
+            }
+            if (ch == '|') {
+                cells.add(buf.toString().trim())
+                buf.clear()
+            } else {
+                buf.append(ch)
+            }
+            i++
+        }
+        cells.add(buf.toString().trim())
+        return cells
+    }
+
+    private fun parseTableAlignments(separatorLine: String): List<String>? {
+        if (!separatorLine.contains('|')) return null
+        val cells = splitTableRow(separatorLine)
+        if (cells.isEmpty()) return null
+        val alignments = ArrayList<String>(cells.size)
+        for (cell in cells) {
+            if (!TABLE_SEP_CELL_REGEX.matches(cell)) return null
+            val left = cell.startsWith(":")
+            val right = cell.endsWith(":")
+            alignments.add(
+                when {
+                    left && right -> "center"
+                    right -> "right"
+                    else -> "left"
+                }
+            )
+        }
+        return alignments
+    }
+
+    private fun renderBlockquoteOrCallout(quoteLines: List<String>): String {
+        if (quoteLines.isEmpty()) return ""
+        val firstMatch = CALLOUT_HEADER_REGEX.matchEntire(quoteLines[0].trim())
+        if (firstMatch != null) {
+            val rawType = firstMatch.groupValues[1].uppercase()
+            val customTitle = firstMatch.groupValues[2].trim()
+            val title = customTitle.ifEmpty { rawType }
+            val bodyLines = quoteLines.drop(1)
+            val bodyHtml = if (bodyLines.isEmpty()) "" else toHtmlFragment(bodyLines)
+            return buildString {
+                append("<div class=\"callout callout-").append(rawType.lowercase()).append("\">\n")
+                append("<div class=\"callout-title\">").append(escapeHtml(title)).append("</div>\n")
+                if (bodyHtml.isNotEmpty()) {
+                    append("<div class=\"callout-body\">").append(bodyHtml).append("</div>\n")
+                }
+                append("</div>\n")
+            }
+        }
+        val bodyHtml = toHtmlFragment(quoteLines)
+        return "<blockquote>\n$bodyHtml</blockquote>\n"
     }
 
     fun toHtml(markdown: String): String {
         val lines = markdown.lines()
         val sb = StringBuilder()
+        var startIdx = 0
+        val fmEnd = parseYamlFrontmatterEnd(lines)
+        if (fmEnd > 0) {
+            sb.append(renderFrontmatterBox(lines.subList(1, fmEnd)))
+            startIdx = fmEnd + 1
+        }
+        sb.append(toHtmlFragment(if (startIdx > 0) lines.subList(startIdx, lines.size) else lines))
+        return sb.toString()
+    }
+
+    private fun toHtmlFragment(lines: List<String>): String {
+        val sb = StringBuilder()
         var inCodeBlock = false
-        var codeLang = ""
+        var isMermaidBlock = false
+        var inMathBlock = false
         var inUl = false
         var inOl = false
 
@@ -89,40 +262,143 @@ object MarkdownConverter {
             if (inOl) { sb.append("</ol>\n"); inOl = false }
         }
 
-        for (line in lines) {
+        var idx = 0
+        while (idx < lines.size) {
+            val line = lines[idx]
             val trimmed = line.trim()
+
+            if (inMathBlock) {
+                if (trimmed == "$$") {
+                    inMathBlock = false
+                    sb.append("$$</div>\n")
+                } else {
+                    sb.append(escapeHtml(line)).append("\n")
+                }
+                idx++
+                continue
+            }
 
             if (trimmed.startsWith("```")) {
                 closeLists()
                 if (!inCodeBlock) {
                     inCodeBlock = true
-                    codeLang = trimmed.removePrefix("```").trim()
-                    val langAttr = if (codeLang.isNotEmpty()) """ class="language-${escapeHtml(codeLang)}"""" else ""
-                    sb.append("<pre><code$langAttr>")
+                    val codeLang = trimmed.removePrefix("```").trim()
+                    isMermaidBlock = codeLang.equals("mermaid", ignoreCase = true)
+                    if (isMermaidBlock) {
+                        sb.append("<div class=\"mermaid\">")
+                    } else {
+                        val langAttr = if (codeLang.isNotEmpty()) """ class="language-${escapeHtml(codeLang)}"""" else ""
+                        sb.append("<pre><code$langAttr>")
+                    }
                 } else {
                     inCodeBlock = false
-                    sb.append("</code></pre>\n")
+                    if (isMermaidBlock) {
+                        sb.append("</div>\n")
+                        isMermaidBlock = false
+                    } else {
+                        sb.append("</code></pre>\n")
+                    }
                 }
+                idx++
                 continue
             }
 
             if (inCodeBlock) {
                 sb.append(escapeHtml(line)).append("\n")
+                idx++
+                continue
+            }
+
+            if (trimmed == "$$") {
+                closeLists()
+                inMathBlock = true
+                sb.append("<div class=\"math-block\">$$\n")
+                idx++
+                continue
+            }
+
+            if (trimmed.startsWith("$$") && trimmed.endsWith("$$") && trimmed.length > 4) {
+                closeLists()
+                val inner = trimmed.substring(2, trimmed.length - 2).trim()
+                sb.append("<div class=\"math-block\">$$").append(escapeHtml(inner)).append("$$</div>\n")
+                idx++
                 continue
             }
 
             if (trimmed.isEmpty()) {
                 closeLists()
+                idx++
                 continue
             }
 
             if (trimmed == "---" || trimmed == "***") {
                 closeLists()
                 sb.append("<hr />\n")
+                idx++
+                continue
+            }
+
+            // GFM Table
+            if (trimmed.contains('|') && idx + 1 < lines.size) {
+                val alignments = parseTableAlignments(lines[idx + 1].trim())
+                if (alignments != null) {
+                    closeLists()
+                    val headerCells = splitTableRow(trimmed)
+                    val colCount = maxOf(alignments.size, headerCells.size)
+                    sb.append("<table>\n<thead><tr>")
+                    for (c in 0 until colCount) {
+                        val align = alignments.getOrElse(c) { "left" }
+                        val cellText = headerCells.getOrElse(c) { "" }
+                        sb.append("<th style=\"text-align:$align;\">").append(formatInline(cellText)).append("</th>")
+                    }
+                    sb.append("</tr></thead>\n<tbody>\n")
+                    idx += 2
+                    while (idx < lines.size) {
+                        val rowTrimmed = lines[idx].trim()
+                        if (rowTrimmed.isEmpty() || !rowTrimmed.contains('|')) break
+                        val rowCells = splitTableRow(rowTrimmed)
+                        sb.append("<tr>")
+                        for (c in 0 until colCount) {
+                            val align = alignments.getOrElse(c) { "left" }
+                            val cellText = rowCells.getOrElse(c) { "" }
+                            sb.append("<td style=\"text-align:$align;\">").append(formatInline(cellText)).append("</td>")
+                        }
+                        sb.append("</tr>\n")
+                        idx++
+                    }
+                    sb.append("</tbody>\n</table>\n")
+                    continue
+                }
+            }
+
+            // Blockquote & GitHub/Obsidian Callout
+            if (trimmed.startsWith(">")) {
+                closeLists()
+                val quoteLines = ArrayList<String>()
+                while (idx < lines.size) {
+                    val qt = lines[idx].trim()
+                    if (!qt.startsWith(">")) break
+                    val stripped = qt.removePrefix(">").let { if (it.startsWith(" ")) it.substring(1) else it }
+                    quoteLines.add(stripped)
+                    idx++
+                }
+                sb.append(renderBlockquoteOrCallout(quoteLines))
                 continue
             }
 
             when {
+                trimmed.startsWith("###### ") -> {
+                    closeLists()
+                    sb.append("<h6>").append(formatInline(trimmed.removePrefix("###### "))).append("</h6>\n")
+                }
+                trimmed.startsWith("##### ") -> {
+                    closeLists()
+                    sb.append("<h5>").append(formatInline(trimmed.removePrefix("##### "))).append("</h5>\n")
+                }
+                trimmed.startsWith("#### ") -> {
+                    closeLists()
+                    sb.append("<h4>").append(formatInline(trimmed.removePrefix("#### "))).append("</h4>\n")
+                }
                 trimmed.startsWith("### ") -> {
                     closeLists()
                     sb.append("<h3>").append(formatInline(trimmed.removePrefix("### "))).append("</h3>\n")
@@ -134,10 +410,6 @@ object MarkdownConverter {
                 trimmed.startsWith("# ") -> {
                     closeLists()
                     sb.append("<h1>").append(formatInline(trimmed.removePrefix("# "))).append("</h1>\n")
-                }
-                trimmed.startsWith("> ") -> {
-                    closeLists()
-                    sb.append("<blockquote><p>").append(formatInline(trimmed.removePrefix("> "))).append("</p></blockquote>\n")
                 }
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
                     if (inOl) { sb.append("</ol>\n"); inOl = false }
@@ -159,10 +431,10 @@ object MarkdownConverter {
                         }
                     }
                 }
-                trimmed.matches(Regex("""^\d+\.\s+.*""")) -> {
+                ORDERED_LIST_REGEX.matches(trimmed) -> {
                     if (inUl) { sb.append("</ul>\n"); inUl = false }
                     if (!inOl) { sb.append("<ol>\n"); inOl = true }
-                    val itemText = trimmed.replaceFirst(Regex("""^\d+\.\s+"""), "")
+                    val itemText = trimmed.replaceFirst(ORDERED_PREFIX_REGEX, "")
                     sb.append("<li>").append(formatInline(itemText)).append("</li>\n")
                 }
                 else -> {
@@ -170,21 +442,51 @@ object MarkdownConverter {
                     sb.append("<p>").append(formatInline(line)).append("</p>\n")
                 }
             }
+            idx++
         }
         closeLists()
-        if (inCodeBlock) sb.append("</code></pre>\n")
+        if (inCodeBlock) {
+            sb.append(if (isMermaidBlock) "</div>\n" else "</code></pre>\n")
+        }
+        if (inMathBlock) {
+            sb.append("$$</div>\n")
+        }
         return sb.toString()
     }
 
+    fun containsMermaidBlock(htmlBody: String): Boolean =
+        htmlBody.contains("""<div class="mermaid">""")
+
+    fun containsLatexMath(htmlBody: String): Boolean {
+        if (htmlBody.contains("""<div class="math-block">""") ||
+            htmlBody.contains("""<span class="math-inline">""")
+        ) {
+            return true
+        }
+        val withoutCode = STRIP_CODE_BLOCKS_REGEX.replace(htmlBody, "")
+        return withoutCode.contains("$$")
+    }
+
+    fun previewHtmlNeedsJavaScript(html: String): Boolean =
+        html.contains(PREVIEW_JS_MARKER)
+
     fun toPreviewHtml(markdown: String, isDarkTheme: Boolean): String {
-        return wrapPreviewHtml(toHtml(markdown), isDarkTheme)
+        val body = toHtml(markdown)
+        val hasMermaid = containsMermaidBlock(body)
+        val hasMath = containsLatexMath(body)
+        return wrapPreviewHtml(
+            body = body,
+            isDarkTheme = isDarkTheme,
+            enableMermaid = hasMermaid,
+            enableMath = hasMath
+        )
     }
 
     fun toPlainPreviewHtml(text: String, isDarkTheme: Boolean): String {
         val escaped = escapeHtml(text)
         return wrapPreviewHtml(
-            "<pre style=\"white-space:pre-wrap;word-wrap:break-word;background:transparent;border:none;padding:0;margin:0;font-family:monospace;\">$escaped</pre>",
-            isDarkTheme
+            body = "<pre style=\"white-space:pre-wrap;word-wrap:break-word;background:transparent;border:none;padding:0;margin:0;font-family:monospace;\">$escaped</pre>",
+            isDarkTheme = isDarkTheme
         )
     }
 
@@ -193,24 +495,53 @@ object MarkdownConverter {
         return wrapPreviewHtml("<pre><code>$escaped</code></pre>", isDarkTheme)
     }
 
-    private fun wrapPreviewHtml(body: String, isDarkTheme: Boolean): String {
+    private fun wrapPreviewHtml(
+        body: String,
+        isDarkTheme: Boolean,
+        enableMermaid: Boolean = false,
+        enableMath: Boolean = false
+    ): String {
         val bg = if (isDarkTheme) "#0F172A" else "#FFFFFF"
         val fg = if (isDarkTheme) "#E2E8F0" else "#1E293B"
         val muted = if (isDarkTheme) "#94A3B8" else "#64748B"
         val codeBg = if (isDarkTheme) "#1E293B" else "#F1F5F9"
         val border = if (isDarkTheme) "#334155" else "#CBD5E1"
         val link = if (isDarkTheme) "#38BDF8" else "#0284C7"
+        val tableHeaderBg = if (isDarkTheme) "#1E293B" else "#F8FAFC"
+        val calloutBg = if (isDarkTheme) "#172033" else "#F8FAFC"
+
+        val needsJs = enableMermaid || enableMath
+        val htmlAttr = if (needsJs) " $PREVIEW_JS_MARKER" else ""
+
+        val katexHead = if (enableMath) {
+            """
+            <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+            <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+            <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="if(window.renderMathInElement){renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false});}"></script>
+            """.trimIndent()
+        } else ""
+
+        val mermaidScripts = if (enableMermaid) {
+            val mermaidTheme = if (isDarkTheme) "dark" else "default"
+            """
+            <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+            <script>if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'$mermaidTheme'});}</script>
+            """.trimIndent()
+        } else ""
+
         return """
             <!DOCTYPE html>
-            <html>
+            <html$htmlAttr>
             <head>
             <meta charset="utf-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+            $katexHead
             <style>
             body { background: $bg; color: $fg; font-family: -apple-system, sans-serif; line-height: 1.6; padding: 16px; margin: 0; word-wrap: break-word; }
-            h1, h2, h3 { margin-top: 1.2em; margin-bottom: 0.4em; line-height: 1.3; }
-            h1 { border-bottom: 1px solid $border; padding-bottom: 0.25em; }
+            h1, h2, h3, h4, h5, h6 { margin-top: 1.2em; margin-bottom: 0.4em; line-height: 1.3; }
+            h1, h2 { border-bottom: 1px solid $border; padding-bottom: 0.25em; }
             a { color: $link; }
+            del { color: $muted; }
             code { background: $codeBg; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 0.92em; }
             pre { background: $codeBg; padding: 12px; border-radius: 6px; overflow-x: auto; border: 1px solid $border; }
             pre code { background: transparent; padding: 0; }
@@ -218,10 +549,33 @@ object MarkdownConverter {
             hr { border: none; border-top: 1px solid $border; margin: 1.2em 0; }
             ul, ol { padding-left: 22px; }
             input[type="checkbox"] { margin-right: 6px; transform: scale(1.1); vertical-align: middle; }
+            table { border-collapse: collapse; width: 100%; margin: 1em 0; overflow-x: auto; display: block; }
+            th, td { border: 1px solid $border; padding: 6px 10px; }
+            th { background: $tableHeaderBg; font-weight: 600; }
+            .frontmatter { background: $calloutBg; border: 1px solid $border; border-radius: 8px; padding: 10px 12px; margin-bottom: 1em; }
+            .frontmatter-title { font-size: 0.85em; font-weight: 700; color: $muted; text-transform: uppercase; margin-bottom: 6px; }
+            .frontmatter-table { display: table; margin: 0; }
+            .frontmatter-table th { width: 30%; text-align: left; }
+            .callout { background: $calloutBg; border: 1px solid $border; border-left: 4px solid #3B82F6; border-radius: 6px; padding: 10px 12px; margin: 0.9em 0; }
+            .callout-title { font-weight: 700; margin-bottom: 4px; }
+            .callout-note { border-left-color: #3B82F6; }
+            .callout-note .callout-title { color: #3B82F6; }
+            .callout-tip { border-left-color: #10B981; }
+            .callout-tip .callout-title { color: #10B981; }
+            .callout-important { border-left-color: #8B5CF6; }
+            .callout-important .callout-title { color: #8B5CF6; }
+            .callout-warning { border-left-color: #F59E0B; }
+            .callout-warning .callout-title { color: #F59E0B; }
+            .callout-caution { border-left-color: #EF4444; }
+            .callout-caution .callout-title { color: #EF4444; }
+            .mermaid { background: $codeBg; border: 1px solid $border; border-radius: 6px; padding: 12px; margin: 1em 0; white-space: pre-wrap; font-family: monospace; overflow-x: auto; }
+            .math-block { margin: 1em 0; overflow-x: auto; text-align: center; font-family: monospace; }
+            .math-inline { font-family: monospace; }
             </style>
             </head>
             <body>
             $body
+            $mermaidScripts
             </body>
             </html>
         """.trimIndent()
@@ -322,9 +676,9 @@ object MarkdownConverter {
                 trimmed.startsWith("- ") || trimmed.startsWith("* ") -> JSONObject()
                     .put("object", "block").put("type", "bulleted_list_item")
                     .put("bulleted_list_item", JSONObject().put("rich_text", richTextArray(trimmed.substring(2))))
-                trimmed.matches(Regex("""^\d+\.\s+.*""")) -> JSONObject()
+                trimmed.matches(ORDERED_LIST_REGEX) -> JSONObject()
                     .put("object", "block").put("type", "numbered_list_item")
-                    .put("numbered_list_item", JSONObject().put("rich_text", richTextArray(trimmed.replaceFirst(Regex("""^\d+\.\s+"""), ""))))
+                    .put("numbered_list_item", JSONObject().put("rich_text", richTextArray(trimmed.replaceFirst(ORDERED_PREFIX_REGEX, ""))))
                 trimmed.startsWith("> ") -> JSONObject()
                     .put("object", "block").put("type", "quote")
                     .put("quote", JSONObject().put("rich_text", richTextArray(trimmed.removePrefix("> "))))

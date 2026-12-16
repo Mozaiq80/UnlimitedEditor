@@ -5,7 +5,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
+import android.os.Build
 import android.text.Editable
 import android.text.InputType
 import android.text.SpannableStringBuilder
@@ -14,6 +16,7 @@ import android.view.GestureDetector
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.inputmethod.BaseInputConnection
@@ -108,6 +111,40 @@ class LargeTextEditorView @JvmOverloads constructor(
     private var pointerMoved = false
     private var pointerButtonState = 0
     private var isMouseDragSelecting = false
+    private var pinchFontSizeChanged = false
+
+    private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+            pinchFontSizeChanged = false
+            pointerMoved = true
+            scroller.forceFinished(true)
+            return true
+        }
+
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            val nextSp = computePinchScaledFontSizeSp(
+                currentFontSizeSp = fontSizeSp,
+                scaleFactor = detector.scaleFactor,
+                scaledDensity = resources.displayMetrics.scaledDensity
+            ) ?: return false
+            fontSizeSp = nextSp
+            pinchFontSizeChanged = true
+            updateFontMetrics()
+            rebuildAllWraps()
+            invalidate()
+            return true
+        }
+
+        override fun onScaleEnd(detector: ScaleGestureDetector) {
+            if (pinchFontSizeChanged) {
+                EditorSettings.fontSizeSp = fontSizeSp
+                EditorSettings.save(context)
+                pinchFontSizeChanged = false
+            }
+        }
+    }).apply {
+        isQuickScaleEnabled = false
+    }
 
     private val gestureDetector = GestureDetector(context, object : GestureDetector.SimpleOnGestureListener() {
         override fun onDown(e: MotionEvent): Boolean {
@@ -148,6 +185,10 @@ class LargeTextEditorView @JvmOverloads constructor(
     init {
         isFocusable = true
         isFocusableInTouchMode = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            defaultFocusHighlightEnabled = false
+        }
+        foreground = null
         applyAllSettings()
         setOnDragListener { _, event ->
             when (event.action) {
@@ -274,7 +315,11 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     fun applyTheme(theme: EditorTheme) {
         currentTheme = theme
-        setBackgroundColor(theme.bg)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            defaultFocusHighlightEnabled = false
+        }
+        foreground = null
+        setBackgroundColor(resolveEditorBackgroundColor(theme, isFocused))
         textPaint.color = theme.text
         whitespacePaint.color = theme.gutterText
         whitespacePaint.alpha = 130
@@ -282,6 +327,16 @@ class LargeTextEditorView @JvmOverloads constructor(
         bookmarkPaint.color = theme.accent
         dividerPaint.color = theme.chromeBorder
         cursorPaint.color = theme.accent
+        invalidate()
+    }
+
+    override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
+        super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            defaultFocusHighlightEnabled = false
+        }
+        foreground = null
+        setBackgroundColor(resolveEditorBackgroundColor(currentTheme, gainFocus))
         invalidate()
     }
 
@@ -351,7 +406,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     fun getBookmarksSorted(): List<Int> = bookmarks.filter { it in lines.indices }.sorted()
 
     fun getLinePreview(lineIdx: Int): String =
-        lines.getOrNull(lineIdx)?.trim()?.take(40)?.ifEmpty { "(빈 줄)" } ?: ""
+        lines.getOrNull(lineIdx)?.trim()?.take(40)?.ifEmpty { context.getString(R.string.editor_empty_line) } ?: ""
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
@@ -600,15 +655,19 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     fun getDocumentStats(): String {
         val stats = getDocumentStatsData()
-        return "논리 줄 수: %,d줄\n표시 줄 수: %,d줄\n단어 수: %,d단어\n전체 글자 수(공백 포함): %,d자\n글자 수(공백 제외): %,d자\n선택 글자 수: %,d자\n북마크 수: %d개\n인코딩 / 개행: %s / %s\n구문 강조 모드: %s"
-            .format(
-                stats.lineCount, stats.visualLineCount, stats.wordCount,
-                stats.totalCharsWithSpaces, stats.totalCharsWithoutSpaces, stats.selectedChars,
-                stats.bookmarkCount,
-                "${detectedEncoding.name()}${if (detectedHasBom) " (BOM)" else ""}",
-                if (EditorSettings.useCrLf) "CRLF (\\r\\n)" else "LF (\\n)",
-                if (syntaxHighlight) detectedLang.name else "OFF"
-            )
+        return context.getString(
+            R.string.editor_stats_summary,
+            stats.lineCount,
+            stats.visualLineCount,
+            stats.wordCount,
+            stats.totalCharsWithSpaces,
+            stats.totalCharsWithoutSpaces,
+            stats.selectedChars,
+            stats.bookmarkCount,
+            "${detectedEncoding.name()}${if (detectedHasBom) " (BOM)" else ""}",
+            if (EditorSettings.useCrLf) "CRLF (\\r\\n)" else "LF (\\n)",
+            if (syntaxHighlight) detectedLang.name else "OFF"
+        )
     }
 
     fun goToLineAndCol(targetLineOneBased: Int, targetColOneBased: Int = 1) {
@@ -846,6 +905,13 @@ class LargeTextEditorView @JvmOverloads constructor(
         selAnchorLine = -1
         selAnchorCol = -1
         isSelectionMode = false
+    }
+
+    fun clearSelectionAndNotify() {
+        clearSelection()
+        clearComposing()
+        notifyStatus()
+        invalidate()
     }
 
     private fun getNormalizedSelection(): Pair<Pair<Int, Int>, Pair<Int, Int>>? {
@@ -1479,6 +1545,11 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        scaleDetector.onTouchEvent(event)
+        if (scaleDetector.isInProgress) {
+            pointerMoved = true
+            return true
+        }
         val isMouse = event.getToolType(0) == MotionEvent.TOOL_TYPE_MOUSE ||
             (event.source and InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE
         val moveSlop = if (isMouse) 10f else max(touchSlop, 12).toFloat()
@@ -1612,6 +1683,14 @@ class LargeTextEditorView @JvmOverloads constructor(
         val pageJump = max(lh, height - lh * 2)
         val pageLines = max(1, (pageJump / lh).toInt())
         return when (keyCode) {
+            KeyEvent.KEYCODE_ESCAPE -> {
+                if (hasSelection()) clearSelectionAndNotify()
+                else {
+                    clearComposing()
+                    invalidate()
+                }
+                true
+            }
             KeyEvent.KEYCODE_PAGE_DOWN -> { moveCursorBy(pageLines, 0, shift); true }
             KeyEvent.KEYCODE_PAGE_UP -> { moveCursorBy(-pageLines, 0, shift); true }
             KeyEvent.KEYCODE_VOLUME_DOWN -> {
@@ -1984,6 +2063,14 @@ class LargeTextEditorView @JvmOverloads constructor(
             }
         }
 
+        fun resolveEditorBackgroundColor(theme: EditorTheme, isFocused: Boolean): Int =
+            resolveEditorBackgroundColor(theme.bg, isFocused)
+
+        fun resolveEditorBackgroundColor(themeBg: Int, isFocused: Boolean): Int =
+            if (isFocused) themeBg else themeBg
+
+        fun isDefaultFocusHighlightAllowedOnEditor(): Boolean = false
+
         fun computeDocumentStats(
             lines: List<String>,
             selectedText: String,
@@ -2086,6 +2173,21 @@ class LargeTextEditorView @JvmOverloads constructor(
                 target.add(startLine + i, insertLines[i])
             }
             if (target.isEmpty()) target.add("")
+        }
+
+        fun computePinchScaledFontSizeSp(
+            currentFontSizeSp: Float,
+            scaleFactor: Float,
+            scaledDensity: Float,
+            minSp: Float = EditorSettings.MIN_FONT_SIZE_SP,
+            maxSp: Float = EditorSettings.MAX_FONT_SIZE_SP,
+            minDeltaPx: Float = 1.0f
+        ): Float? {
+            if (!scaleFactor.isFinite() || scaleFactor <= 0f) return null
+            val safeDensity = if (scaledDensity.isFinite() && scaledDensity > 0f) scaledDensity else 1f
+            val targetSp = (currentFontSizeSp * scaleFactor).coerceIn(minSp, maxSp)
+            val deltaPx = abs(targetSp * safeDensity - currentFontSizeSp * safeDensity)
+            return if (deltaPx < minDeltaPx) null else targetSp
         }
     }
 }

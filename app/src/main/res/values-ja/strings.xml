@@ -178,7 +178,6 @@
     <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]
  F1 : キーボードショートカットを表示
  F10 : エディター &lt;-&gt; メニューバーのフォーカス切替
- F6 : フォーカス循環 (エディター -&gt; メニュー -&gt; クイックバー -&gt; ステータス)
  Ctrl + , : 設定を開く
 
 [ファイル、タブとクラウド]
@@ -244,7 +243,6 @@
     <string name="sc_desc_publish">公開（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">現在行のブックマーク切替</string>
     <string name="sc_desc_bookmark">次 / 前のブックマーク</string>
-    <string name="sc_desc_dex_focus">UI 領域フォーカス循環 (エディター→メニュー→クイック→状態)</string>
     <string name="sc_desc_focus_menu">エディター ↔ メニューバーのフォーカス切替</string>
     <string name="sc_desc_help">ショートカット一覧を表示</string>
     <string name="app_lock_title">アプリはロックされています</string>
@@ -441,4 +439,238 @@
     <string name="toast_notion_folders_created">デフォルトフォルダを %1$d 件作成しました（既存 %2$d 件をスキップ）。</string>
     <string name="toast_notion_folders_already_exist">デフォルトフォルダはすべて作成済みです。</string>
     <string name="msg_notion_create_folders_failed">デフォルトフォルダの作成に失敗しました。\n%1$s</string>
+    <string name="diff_ignore_whitespace">空白を無視</string>
+    <string name="diff_ignore_blank_lines">空行を無視</string>
+    <string name="diff_minimap_center">ミニマップ: 中央</string>
+    <string name="diff_minimap_left">ミニマップ: 左端</string>
+    <string name="diff_minimap_hidden">ミニマップ: 非表示</string>
+    <string name="diff_ignored_count">無視 %1$d</string>
+    <string name="diff_minimap_desc">差分位置ミニマップ</string>
+
+    <!-- Encoding Labels -->
+    <string name="encoding_ms949">MS949 (韓国語拡張)</string>
+    <string name="encoding_shift_jis">Shift_JIS (日本語)</string>
+    <string name="encoding_gbk">GBK (簡体字中国語)</string>
+    <string name="encoding_big5">Big5 (繁体字中国語)</string>
+
+    <!-- Editor & Stats -->
+    <string name="editor_empty_line">(空行)</string>
+    <string name="editor_stats_summary">論理行数: %1$,d行\n表示行数: %2$,d行\n単語数: %3$,d語\n総文字数(空白含む): %4$,d文字\n文字数(空白除く): %5$,d文字\n選択文字数: %6$,d文字\nブックマーク数: %7$d件\nエンコーディング / 改行: %8$s / %9$s\n構文強調モード: %10$s</string>
+
+    <!-- WebDAV & Markdown -->
+    <string name="err_webdav_upload_http">アップロード失敗 HTTP %1$d (%2$s)</string>
+    <string name="err_webdav_server_response">サーバー応答エラー: %1$s</string>
+    <string name="doc_untitled_title">無題</string>
+
+    <!-- Diff Viewer -->
+    <string name="diff_line_none">なし</string>
+    <string name="diff_line_single">%1$d行</string>
+    <string name="diff_line_range">%1$d~%2$d行</string>
+    <string name="diff_block_line_range">(左 %1$s / 右 %2$s)</string>
+    <string name="diff_no_diff">差分なし</string>
+    <string name="diff_selected_block">▶ 選択ブロック %1$d/%2$d%3$s</string>
+    <string name="diff_truncated_top_3000">[先頭 3,000行]</string>
+    <string name="diff_summary_bar">%1$s  |  変更 %2$d  追加 %3$d  削除 %4$d%5$s%6$s   |   ↑↓ 移動 / Alt+←→ マージ / Ctrl+Z 元に戻す</string>
+    <string name="diff_files_identical">2つのファイルの内容は完全に同一です。</string>
+    <string name="diff_active_block_banner">▶ 選択中の差分ブロック #%1$d%2$s   [Alt+← 左へ反映 | Alt+→ 右へ反映]</string>
+    <string name="diff_toast_no_undo">元に戻すマージ操作がありません。</string>
+    <string name="diff_toast_undone">マージを元に戻しました (Ctrl+Z)</string>
+    <string name="diff_toast_no_redo">やり直すマージ操作がありません。</string>
+    <string name="diff_toast_redone">マージをやり直しました (Ctrl+Y)</string>
+    <string name="diff_toast_external_readonly">外部比較ファイルは読み取り専用です。左タブへの反映のみ可能です。</string>
+    <string name="diff_toast_merged_left">選択した差分を左側のファイルに反映しました。</string>
+    <string name="diff_toast_merged_right">選択した差分を右側のファイルに反映しました。</string>
+    <string name="diff_btn_prev">▲ 前の差分</string>
+    <string name="diff_btn_next">▼ 次の差分</string>
+    <string name="diff_btn_only_diff">差分のみ</string>
+    <string name="diff_btn_show_all">すべて表示</string>
+    <string name="diff_btn_merge_left">◀ 左へ反映</string>
+    <string name="diff_btn_merge_right">右へ反映 ▶</string>
+    <string name="diff_header_left">左(基準): %1$s</string>
+    <string name="diff_header_right">右(比較): %1$s</string>
+
+    <!-- PublishManager -->
+    <string name="publish_target_wordpress">WordPress (画像自動アップロード)</string>
+    <string name="publish_target_github">GitHub ブログ (.md + 画像コミット)</string>
+    <string name="publish_target_notion">Notion (親ページ配下に子ドキュメント作成)</string>
+    <string name="publish_err_cause">原因: %1$s</string>
+    <string name="publish_err_no_message">(メッセージなし)</string>
+    <string name="publish_wp_config_required">先に WordPress サイト URL、ユーザー名、アプリケーションパスワードを設定してください。</string>
+    <string name="publish_dns_failed">DNS 失敗 (%1$s): %2$s</string>
+    <string name="publish_wp_conn_success">接続成功！アカウント: %1$s\n%2$s\nパス: %3$s</string>
+    <string name="publish_http_response_diag">HTTP %1$d [%2$s]\n応答: %3$s</string>
+    <string name="publish_wp_conn_failed">接続失敗 (%1$s)\n%2$s</string>
+    <string name="publish_wp_access_failed">アクセス失敗 [%1$s]\n%2$s\n%3$s</string>
+    <string name="publish_gh_config_required">先に GitHub リポジトリ (owner/repo) と Personal Access Token を設定してください。</string>
+    <string name="publish_gh_conn_success">GitHub 接続成功！リポジトリ: %1$s</string>
+    <string name="publish_gh_conn_failed">GitHub 接続失敗 (HTTP %1$d)\n応答: %2$s</string>
+    <string name="publish_gh_access_failed">GitHub アクセス失敗 [%1$s]\n%2$s</string>
+    <string name="publish_notion_config_required">先に Notion Integration Token と親 Page ID を設定してください。</string>
+    <string name="publish_notion_auth_failed">Notion トークン認証失敗 (HTTP %1$d)\n応答: %2$s</string>
+    <string name="publish_notion_conn_success">Notion 接続成功！\nインテグレーション: %1$s\n対象ページへのアクセス権限を確認しました</string>
+    <string name="publish_notion_page_access_failed">Notion ページへのアクセス失敗 (HTTP %1$d)\n対象ページ右上の ••• &gt; Connections からインテグレーションが接続されているか確認してください。\n応答: %2$s</string>
+    <string name="publish_notion_access_failed">Notion アクセス失敗\n%1$s</string>
+    <string name="publish_err_too_many_redirects">リダイレクト回数超過: %1$s</string>
+    <string name="publish_err_cannot_read_image">画像ファイルを読み取れません: %1$s</string>
+    <string name="publish_progress_optimizing_image">画像を最適化中 (%1$d/%2$d)...</string>
+    <string name="publish_progress_uploading_image">画像をアップロード中 (%1$d/%2$d, %3$dKB)...</string>
+    <string name="publish_wp_media_upload_failed">メディアアップロード失敗 -&gt; %1$s</string>
+    <string name="publish_wp_sending_post">WordPress 本文を送信中 (%1$s)...</string>
+    <string name="publish_wp_post_failed">投稿失敗 -&gt; %1$s</string>
+    <string name="publish_wp_status_draft">下書き (Draft)</string>
+    <string name="publish_wp_status_publish">公開 (Publish)</string>
+    <string name="publish_wp_image_note">(画像 %1$d枚アップロード含む)</string>
+    <string name="publish_wp_complete">WordPress %1$s 完了！%2$s</string>
+    <string name="publish_gh_committing_image">GitHub 画像をコミット中 (%1$d/%2$d)...</string>
+    <string name="publish_gh_committing_post">GitHub Markdown 投稿をコミット中...</string>
+    <string name="publish_gh_image_note">(画像 %1$d枚含む)</string>
+    <string name="publish_gh_complete">GitHub コミット完了: %1$s%2$s</string>
+    <string name="publish_gh_api_error">GitHub API エラー (HTTP %1$d): %2$s</string>
+    <string name="publish_gh_raw_download_error">GitHub raw ダウンロードエラー (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_writing_blocks">Notion 本文ブロックを書き込み中 (%1$d/%2$d)...</string>
+    <string name="publish_notion_api_error">Notion API エラー (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_fallback_creating">既存の Notion ページが見つからないため新規作成中...</string>
+    <string name="publish_notion_creating_page">Notion ブロックを変換してページを作成中...</string>
+    <string name="publish_notion_fallback_created">既存の Notion ページが削除されていたため、新規ページとして作成しました。</string>
+    <string name="publish_notion_created">Notion 新規ページの作成が完了しました！</string>
+    <string name="publish_notion_updating_title">既存の Notion ページタイトルを更新中...</string>
+    <string name="publish_notion_clearing_blocks">既存の Notion ページブロックを整理中...</string>
+    <string name="publish_notion_deleting_blocks">既存の Notion ブロックを削除中 (%1$d/%2$d)...</string>
+    <string name="publish_notion_delete_block_error">Notion ブロック削除エラー (HTTP %1$d): %2$s</string>
+    <string name="publish_notion_updated">既存の Notion ページを更新しました！</string>
+    <string name="publish_html_converting">リッチ HTML に変換してクリップボードへコピー中...</string>
+    <string name="publish_html_copied">書式付き HTML をクリップボードにコピーしました。ブログエディタにそのまま貼り付けてください。</string>
+    <string name="err_remote_file_unavailable">ファイル内容を取得できません。</string>
+
+    <!-- MainActivity UI & Dialogs -->
+    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
+    <string name="publish_sec_github">2. GitHub ブログ (Jekyll / Hugo / Astro)</string>
+    <string name="publish_sec_notion">3. Notion (Notion API)</string>
+    <string name="publish_accounts_title">外部公開アカウント設定</string>
+    <string name="toast_publish_accounts_saved">公開アカウント情報を保存しました。</string>
+    <string name="publish_post_title_hint">記事タイトル</string>
+    <string name="publish_mode_draft">下書き保存 (Draft)</string>
+    <string name="publish_mode_publish">今すぐ公開 (Publish)</string>
+    <string name="publish_detected_images">検出された Markdown 画像: %1$d枚 (公開時に自動アップロードしてパス置換)</string>
+    <string name="publish_target_platform_label">公開先プラットフォーム</string>
+    <string name="publish_dialog_title">外部公開 / エクスポート (%1$s)</string>
+    <string name="publish_btn_execute">公開を実行</string>
+    <string name="publish_preparing">公開を準備中...</string>
+    <string name="toast_publish_url_copied">公開完了！URL をクリップボードにコピーしました。</string>
+    <string name="err_unknown">不明なエラー</string>
+
+    <string name="webdav_btn_save_connect">保存して接続</string>
+    <string name="webdav_btn_up">⬆ 上へ</string>
+    <string name="webdav_btn_server_cfg">サーバー</string>
+    <string name="webdav_remote_filename_hint">保存するリモートファイル名 (例: memo.txt)</string>
+    <string name="webdav_loading_list">一覧を読み込み中...</string>
+    <string name="webdav_dialog_upload_title">WebDAV フォルダへアップロード</string>
+    <string name="webdav_dialog_open_title">WebDAV ファイルを開く</string>
+    <string name="webdav_btn_save_here">現在のフォルダに保存</string>
+    <string name="toast_enter_filename">ファイル名を入力してください。</string>
+    <string name="webdav_loading">読み込み中...</string>
+    <string name="webdav_folder_file_count">フォルダ %1$d件、ファイル %2$d件</string>
+    <string name="webdav_empty_folder">(空のフォルダです)</string>
+    <string name="webdav_conn_error">接続エラー: %1$s</string>
+    <string name="status_webdav_downloading">WebDAV からダウンロード中...</string>
+    <string name="toast_webdav_open_success">WebDAV から開きました: %1$s</string>
+    <string name="status_webdav_open_failed">WebDAV 開き失敗</string>
+    <string name="toast_webdav_download_error">WebDAV ダウンロードエラー: %1$s</string>
+    <string name="status_webdav_uploading">WebDAV へアップロード中...</string>
+    <string name="status_webdav_saved">WebDAV へ保存完了 (%1$s)</string>
+    <string name="toast_webdav_save_success">NAS 保存完了: %1$s</string>
+    <string name="status_webdav_save_failed">WebDAV 保存失敗</string>
+    <string name="toast_webdav_upload_error">WebDAV アップロードエラー: %1$s</string>
+
+    <string name="encoding_dialog_title">エンコーディング選択 / 開き直す</string>
+    <string name="encoding_btn_reopen">このエンコーディングで開き直す</string>
+    <string name="encoding_btn_save_only">保存時のエンコーディングのみ変更</string>
+    <string name="toast_save_encoding_changed">保存エンコーディング変更: %1$s</string>
+    <string name="toast_new_doc_encoding_changed">新規文書の保存エンコーディングを更新しました: %1$s</string>
+    <string name="status_reopening_encoding">%1$s で開き直し中...</string>
+    <string name="err_cannot_open_file_stream">ファイルストリームを開けません。</string>
+    <string name="toast_reopened_encoding">%1$s で開き直しました。</string>
+    <string name="toast_reopen_failed">開き直し失敗: %1$s</string>
+    <string name="status_loading_file">ファイルを読み込み中...</string>
+    <string name="status_saved_with_encoding">保存完了 (%1$s)</string>
+    <string name="toast_file_saved">%1$s を保存しました</string>
+    <string name="toast_save_failed_try_save_as">保存失敗: 名前を付けて保存をお試しください。</string>
+
+    <string name="menu_tools_font_increase">文字を大きく (Ctrl++)</string>
+    <string name="menu_tools_font_decrease">文字を小さく (Ctrl+-)</string>
+    <string name="tab_untitled_numbered">無題_%1$d.txt</string>
+    <string name="dialog_unsaved_title">未保存の変更</string>
+    <string name="dialog_unsaved_close_msg">「%1$s」には未保存の変更があります。閉じる前に保存しますか？</string>
+    <string name="btn_save_and_close">保存して閉じる</string>
+    <string name="btn_dont_save">保存しない</string>
+    <string name="dialog_exit_title">TextEdit を終了</string>
+    <string name="dialog_exit_unsaved_msg">未保存の変更ファイルが %1$d 件あります。\n保存せずに終了しますか？</string>
+    <string name="btn_exit_without_saving">保存せず終了</string>
+
+    <string name="toast_no_bookmarks">登録されたブックマークはありません。</string>
+    <string name="toast_bookmark_jumped">ブックマークへ移動: %1$d行</string>
+    <string name="toast_no_bookmarks_hint">ブックマークがありません。行番号領域をタップすると追加できます。</string>
+    <string name="bookmark_list_item">%1$d行: %2$s</string>
+    <string name="dialog_bookmarks_title">ブックマーク一覧（タップで移動）</string>
+    <string name="toast_no_recent_files">最近開いたファイルの履歴はありません。</string>
+    <string name="compare_with_open_tab">開いているタブと比較/マージ: %1$s</string>
+    <string name="compare_with_external_file">端末内の別ファイルを開いて比較...</string>
+    <string name="dialog_compare_title">基準ファイル (%1$s) との比較対象</string>
+    <string name="status_comparing">差分を解析中...</string>
+
+    <string name="find_input_hint">検索語または正規表現パターン (例: \\d{3}-\\d{4})</string>
+    <string name="replace_input_hint">置換後の文字列 (正規表現時は $1, $2 グループ可)</string>
+    <string name="find_opt_regex">正規表現 (Regex) を使用</string>
+    <string name="find_opt_case_sensitive">大文字・小文字を区別</string>
+    <string name="err_invalid_regex">正規表現の構文エラーがあります。</string>
+    <string name="find_status_not_found">見つかりませんでした。</string>
+    <string name="replace_status_not_found">置換対象が見つかりません。</string>
+    <string name="replace_status_count">%1$d 件置換しました。</string>
+    <string name="filter_input_hint">フィルタパターン (例: ERROR|WARN またはキーワード)</string>
+    <string name="filter_btn_run">フィルタ実行</string>
+    <string name="filter_opt_regex">正規表現</string>
+    <string name="filter_opt_case">大小区別</string>
+    <string name="filter_opt_invert">不一致行のみ(除外)</string>
+    <string name="filter_initial_hint">パターンを入力して [フィルタ実行] を押してください。(項目タップで該当行へ移動)</string>
+    <string name="dialog_filter_title">行フィルタ (%1$s)</string>
+    <string name="filter_btn_extract_tab">新規タブへ抽出</string>
+    <string name="toast_filter_no_results">抽出するフィルタ結果がありません。</string>
+    <string name="filter_result_filename">%1$s_フィルタ結果.txt</string>
+    <string name="toast_filter_extracted">%1$d行を新しいタブに抽出しました。</string>
+    <string name="filter_status_enter_pattern">検索するパターンを入力してください。</string>
+    <string name="filter_preview_limit_suffix">(先頭 %1$d行のみプレビュー表示、抽出時は全行反映)</string>
+    <string name="filter_status_match_count">全 %1$d行中 %2$d行一致%3$s</string>
+    <string name="goto_line_hint">移動先の行番号 (1 ~ %1$d)</string>
+    <string name="goto_col_hint">移動先の列番号 (任意、既定 1)</string>
+    <string name="dialog_goto_title">行 / 列番号へ移動</string>
+    <string name="btn_goto">移動</string>
+
+    <!-- Sidebar GitHub / Notion Tabs -->
+    <string name="explorer_tab_local_short">ローカル</string>
+    <string name="explorer_tab_github">GitHub</string>
+    <string name="explorer_tab_notion">Notion</string>
+    <string name="explorer_no_github">GitHub 未設定</string>
+    <string name="explorer_config_github_hint">リモートファイルを表示するには GitHub リポジトリと Personal Access Token を設定してください。</string>
+    <string name="explorer_no_notion">Notion 未設定</string>
+    <string name="explorer_config_notion_hint">接続されたページを表示するには Notion インテグレーショントークンを設定してください。</string>
+    <string name="explorer_btn_open_account_settings">アカウント設定を開く</string>
+    <string name="explorer_btn_refresh">更新</string>
+    <string name="explorer_parent_dir">上位</string>
+    <string name="explorer_notion_pages_header">Notion (%1$d)</string>
+
+    <!-- Slim Phone QuickBar -->
+    <string name="quick_slim_save">保存</string>
+    <string name="quick_slim_undo">↶</string>
+    <string name="quick_slim_redo">↷</string>
+    <string name="quick_slim_select">選択</string>
+    <string name="quick_slim_select_on">選*</string>
+    <string name="quick_slim_copy">複製</string>
+    <string name="quick_slim_paste">貼付</string>
+    <string name="quick_slim_scrap">収集</string>
+    <string name="quick_slim_scrap_on">収*</string>
+    <string name="quick_slim_find">検索</string>
+    <string name="quick_slim_preview">表示</string>
+    <string name="quick_slim_publish">公開</string>
+    <string name="quick_cd_page_actions">操作ツールバーへ切り替え</string>
+    <string name="quick_cd_page_cursor">カーソル・記号キーへ切り替え</string>
 </resources>

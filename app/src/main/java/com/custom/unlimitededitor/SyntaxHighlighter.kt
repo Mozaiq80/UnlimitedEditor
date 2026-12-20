@@ -3,6 +3,7 @@ package com.custom.unlimitededitor
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import java.util.Locale
 
 object SyntaxHighlighter {
 
@@ -18,6 +19,9 @@ object SyntaxHighlighter {
         val isItalic: Boolean = false,
         val isStrikethrough: Boolean = false
     )
+
+    private val MD_HR_REGEX = Regex("""^([-*_])(?:[ \t]*\1){2,}[ \t]*$""")
+    private val MD_ORDERED_LIST_REGEX = Regex("""^\d+\.\s+""")
 
     private val COMMON_KEYWORDS = hashSetOf(
         "if", "else", "for", "while", "do", "when", "switch", "case", "default", "break", "continue",
@@ -35,7 +39,12 @@ object SyntaxHighlighter {
     )
 
     fun detectLanguage(title: String, firstNonEmptyLine: String): Lang {
-        val ext = title.substringAfterLast('.', "").lowercase()
+        val trimmedTitle = title.trim()
+        val dotIdx = trimmedTitle.lastIndexOf('.')
+        if (dotIdx <= 0 || dotIdx == trimmedTitle.lastIndex) {
+            return Lang.PLAIN
+        }
+        val ext = trimmedTitle.substring(dotIdx + 1).lowercase(Locale.ROOT)
         return when (ext) {
             "kt", "kts", "java" -> Lang.KOTLIN_JAVA
             "py", "pyw" -> Lang.PYTHON
@@ -67,16 +76,16 @@ object SyntaxHighlighter {
             EditorTheme.DARK -> intArrayOf(
                 Color.parseColor("#FF7B72"), // keyword
                 Color.parseColor("#A5D6FF"), // string
-                Color.parseColor("#8B949E"), // comment
+                Color.parseColor("#94A3B8"), // comment
                 Color.parseColor("#79C0FF"), // number
                 Color.parseColor("#D2A8FF"), // type/tag
                 Color.parseColor("#58A6FF")  // markdown header
             )
             EditorTheme.EINK -> intArrayOf(
                 Color.parseColor("#000000"),
-                Color.parseColor("#333333"),
-                Color.parseColor("#666666"),
                 Color.parseColor("#222222"),
+                Color.parseColor("#555555"),
+                Color.parseColor("#1F1F1F"),
                 Color.parseColor("#111111"),
                 Color.parseColor("#000000")
             )
@@ -91,7 +100,7 @@ object SyntaxHighlighter {
             else -> intArrayOf(
                 Color.parseColor("#0369A1"), // keyword (deep blue)
                 Color.parseColor("#15803D"), // string (forest green)
-                Color.parseColor("#64748B"), // comment (slate gray)
+                Color.parseColor("#526071"), // comment (slate gray)
                 Color.parseColor("#B45309"), // number (amber)
                 Color.parseColor("#7E22CE"), // type/tag (purple)
                 Color.parseColor("#0284C7")  // markdown header
@@ -112,6 +121,9 @@ object SyntaxHighlighter {
         val tokens = ArrayList<HighlightToken>()
 
         val trimmed = fullLine.trimStart()
+        val trimmedBoth = trimmed.trimEnd()
+        val isOrderedList = MD_ORDERED_LIST_REGEX.find(trimmed) != null
+        val isUnorderedList = trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ")
         when {
             trimmed.startsWith("#") -> {
                 tokens.add(HighlightToken(0, len, palette[5], isBold = false))
@@ -121,13 +133,45 @@ object SyntaxHighlighter {
                 tokens.add(HighlightToken(0, len, palette[2], isItalic = false))
                 return tokens
             }
-            trimmed.startsWith("```") || trimmed.startsWith("    ") || trimmed.startsWith("\t") -> {
+            trimmedBoth.isNotEmpty() && MD_HR_REGEX.matches(trimmedBoth) -> {
+                tokens.add(HighlightToken(0, len, palette[2]))
+                return tokens
+            }
+            trimmed.startsWith("```") || trimmed.startsWith("~~~") ||
+                ((fullLine.startsWith("    ") || fullLine.startsWith("\t")) && !isUnorderedList && !isOrderedList) -> {
                 tokens.add(HighlightToken(0, len, palette[1]))
                 return tokens
             }
         }
 
         var i = 0
+        if (segStart == 0) {
+            val wsLen = segment.takeWhile { it == ' ' || it == '\t' }.length
+            if (wsLen < len) {
+                val rest = segment.substring(wsLen)
+                if (rest.startsWith("- ") || rest.startsWith("* ") || rest.startsWith("+ ")) {
+                    if (wsLen > 0) tokens.add(HighlightToken(0, wsLen, defaultColor))
+                    tokens.add(HighlightToken(wsLen, wsLen + 2, palette[0]))
+                    i = wsLen + 2
+                    if (i + 4 <= len &&
+                        (segment.startsWith("[ ] ", i) || segment.startsWith("[x] ", i) || segment.startsWith("[X] ", i))
+                    ) {
+                        tokens.add(HighlightToken(i, i + 4, palette[3]))
+                        i += 4
+                    }
+                } else {
+                    val ordMatch = MD_ORDERED_LIST_REGEX.find(rest)
+                    if (ordMatch != null) {
+                        if (wsLen > 0) tokens.add(HighlightToken(0, wsLen, defaultColor))
+                        val markerEnd = wsLen + ordMatch.value.length
+                        tokens.add(HighlightToken(wsLen, markerEnd, palette[0]))
+                        i = markerEnd
+                    }
+                }
+            }
+        }
+
+        val isTableLine = trimmed.startsWith("|") || trimmed.contains(" | ")
         while (i < len) {
             val ch = segment[i]
             if (ch == '`') {
@@ -145,7 +189,9 @@ object SyntaxHighlighter {
                 val closeIdx = segment.indexOf("~~", i + 2)
                 if (closeIdx != -1) {
                     tokens.add(HighlightToken(i, i + 2, palette[2], isStrikethrough = true))
-                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isStrikethrough = true))
+                    if (closeIdx > i + 2) {
+                        tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isStrikethrough = true))
+                    }
                     tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[2], isStrikethrough = true))
                     i = closeIdx + 2
                 } else {
@@ -154,11 +200,41 @@ object SyntaxHighlighter {
                 }
                 continue
             }
+            if ((ch == '!' && i + 1 < len && segment[i + 1] == '[') || ch == '[') {
+                val openEnd = if (ch == '!') i + 2 else i + 1
+                val closeBracket = segment.indexOf(']', openEnd)
+                if (closeBracket != -1 && closeBracket + 1 < len && segment[closeBracket + 1] == '(') {
+                    val closeParen = segment.indexOf(')', closeBracket + 2)
+                    if (closeParen != -1) {
+                        tokens.add(HighlightToken(i, openEnd, palette[2]))
+                        if (closeBracket > openEnd) {
+                            tokens.add(HighlightToken(openEnd, closeBracket, palette[5]))
+                        }
+                        tokens.add(HighlightToken(closeBracket, closeBracket + 2, palette[2]))
+                        if (closeParen > closeBracket + 2) {
+                            tokens.add(HighlightToken(closeBracket + 2, closeParen, palette[3]))
+                        }
+                        tokens.add(HighlightToken(closeParen, closeParen + 1, palette[2]))
+                        i = closeParen + 1
+                        continue
+                    }
+                }
+                tokens.add(HighlightToken(i, i + 1, defaultColor))
+                i++
+                continue
+            }
+            if (ch == '!') {
+                tokens.add(HighlightToken(i, i + 1, defaultColor))
+                i++
+                continue
+            }
             if (ch == '*' && i + 2 < len && segment[i + 1] == '*' && segment[i + 2] == '*') {
                 val closeIdx = segment.indexOf("***", i + 3)
                 if (closeIdx != -1) {
                     tokens.add(HighlightToken(i, i + 3, palette[4], isBold = false, isItalic = false))
-                    tokens.add(HighlightToken(i + 3, closeIdx, defaultColor, isBold = false, isItalic = false))
+                    if (closeIdx > i + 3) {
+                        tokens.add(HighlightToken(i + 3, closeIdx, defaultColor, isBold = false, isItalic = false))
+                    }
                     tokens.add(HighlightToken(closeIdx, closeIdx + 3, palette[4], isBold = false, isItalic = false))
                     i = closeIdx + 3
                 } else {
@@ -171,7 +247,9 @@ object SyntaxHighlighter {
                 val closeIdx = segment.indexOf("**", i + 2)
                 if (closeIdx != -1) {
                     tokens.add(HighlightToken(i, i + 2, palette[4], isBold = false))
-                    tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = false))
+                    if (closeIdx > i + 2) {
+                        tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = false))
+                    }
                     tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[4], isBold = false))
                     i = closeIdx + 2
                 } else {
@@ -184,7 +262,9 @@ object SyntaxHighlighter {
                 val closeIdx = segment.indexOf('*', i + 1)
                 if (closeIdx != -1) {
                     tokens.add(HighlightToken(i, i + 1, palette[4], isItalic = false))
-                    tokens.add(HighlightToken(i + 1, closeIdx, defaultColor, isItalic = false))
+                    if (closeIdx > i + 1) {
+                        tokens.add(HighlightToken(i + 1, closeIdx, defaultColor, isItalic = false))
+                    }
                     tokens.add(HighlightToken(closeIdx, closeIdx + 1, palette[4], isItalic = false))
                     i = closeIdx + 1
                 } else {
@@ -193,8 +273,41 @@ object SyntaxHighlighter {
                 }
                 continue
             }
+            if (ch == '_' && i + 1 < len && segment[i + 1] == '_' &&
+                (i == 0 || !segment[i - 1].isLetterOrDigit())
+            ) {
+                val closeIdx = segment.indexOf("__", i + 2)
+                if (closeIdx != -1 && (closeIdx + 2 >= len || !segment[closeIdx + 2].isLetterOrDigit())) {
+                    tokens.add(HighlightToken(i, i + 2, palette[4], isBold = false))
+                    if (closeIdx > i + 2) {
+                        tokens.add(HighlightToken(i + 2, closeIdx, defaultColor, isBold = false))
+                    }
+                    tokens.add(HighlightToken(closeIdx, closeIdx + 2, palette[4], isBold = false))
+                    i = closeIdx + 2
+                } else {
+                    tokens.add(HighlightToken(i, i + 2, defaultColor))
+                    i += 2
+                }
+                continue
+            }
+            if (ch == '_') {
+                tokens.add(HighlightToken(i, i + 1, defaultColor))
+                i++
+                continue
+            }
+            if (isTableLine && ch == '|') {
+                tokens.add(HighlightToken(i, i + 1, palette[2]))
+                i++
+                continue
+            }
             var j = i + 1
-            while (j < len && segment[j] != '*' && segment[j] != '`' && segment[j] != '~') {
+            while (j < len) {
+                val c = segment[j]
+                if (c == '*' || c == '`' || c == '~' || c == '[' || c == '!' || c == '_' ||
+                    (isTableLine && c == '|')
+                ) {
+                    break
+                }
                 j++
             }
             tokens.add(HighlightToken(i, j, defaultColor))
@@ -218,7 +331,7 @@ object SyntaxHighlighter {
         lang: Lang
     ) {
         val segment = fullLine.substring(segStart, segEnd)
-        if (lang == Lang.PLAIN || lang == Lang.MARKDOWN || segment.isEmpty()) {
+        if (lang == Lang.PLAIN || segment.isEmpty()) {
             canvas.drawText(segment, baseX, baselineY, paint)
             return
         }
@@ -249,6 +362,14 @@ object SyntaxHighlighter {
             paint.isFakeBoldText = defaultBold
             paint.textSkewX = defaultItalic
             paint.isStrikeThruText = defaultStrike
+        }
+
+        if (lang == Lang.MARKDOWN) {
+            val tokens = tokenizeMarkdownLine(fullLine, segStart, segEnd, defaultColor, palette)
+            for (t in tokens) {
+                emit(t.start, t.end, t.color, strike = t.isStrikethrough)
+            }
+            return
         }
 
         while (i < len) {

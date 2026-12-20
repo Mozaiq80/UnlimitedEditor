@@ -72,6 +72,11 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     private var composingStart = -1
     private var composingEnd = -1
+    private val imeEditable = SpannableStringBuilder()
+    private var imeHasUnflushedText = false
+    private var imeBatchEditDepth = 0
+    private var pendingImeSelectionSync = false
+    private var pendingImeRestartInput = false
 
     private var fontSizeSp = EditorSettings.DEFAULT_FONT_SIZE_SP
     private var textSizePx = fontSizeSp * resources.displayMetrics.scaledDensity
@@ -111,6 +116,8 @@ class LargeTextEditorView @JvmOverloads constructor(
     private var pointerMoved = false
     private var pointerButtonState = 0
     private var isMouseDragSelecting = false
+    private var isShiftClickSelecting = false
+    var isHardwareShiftPressed = false
     private var pinchFontSizeChanged = false
 
     private val scaleDetector = ScaleGestureDetector(context, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
@@ -257,6 +264,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     fun bindTabSession(session: TabSession) {
+        val hadComposing = composingStart >= 0
         saveToActiveTab()
         activeTab = session
         lines = session.lines
@@ -273,7 +281,13 @@ class LargeTextEditorView @JvmOverloads constructor(
         refreshLanguageDetection()
         clearSelection()
         clearComposing()
+        imeHasUnflushedText = false
         rebuildAllWraps()
+        if (hadComposing) {
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.restartInput(this)
+        } else {
+            syncImeSelection()
+        }
         invalidate()
     }
 
@@ -328,6 +342,13 @@ class LargeTextEditorView @JvmOverloads constructor(
         dividerPaint.color = theme.chromeBorder
         cursorPaint.color = theme.accent
         invalidate()
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) {
+            isHardwareShiftPressed = false
+        }
     }
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
@@ -677,6 +698,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         cursorCol = min(lines[cursorLine].length, max(0, targetColOneBased - 1))
         clearComposing()
         ensureCursorVisible()
+        syncImeSelection()
         notifyStatus()
         invalidate()
     }
@@ -999,8 +1021,11 @@ class LargeTextEditorView @JvmOverloads constructor(
         cursorLine = start.first
         cursorCol = start.second
         clearSelection()
+        clearComposing()
+        imeHasUnflushedText = false
         markModified()
         ensureCursorVisible()
+        syncImeSelection()
         notifyStatus()
         invalidate()
     }
@@ -1037,6 +1062,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     private fun applyEditRecord(startLine: Int, removeCount: Int, insertLines: List<String>, targetLine: Int, targetCol: Int) {
+        val hadComposing = composingStart >= 0
         val availWidth = max(120f, width - getGutterWidth() - rightPadding)
         for (i in 0 until removeCount) {
             if (startLine < lines.size) {
@@ -1056,9 +1082,15 @@ class LargeTextEditorView @JvmOverloads constructor(
         invalidateWrapsFrom(startLine)
         clearSelection()
         clearComposing()
+        imeHasUnflushedText = false
         cursorLine = min(lines.size - 1, max(0, targetLine))
         cursorCol = min(lines[cursorLine].length, max(0, targetCol))
         ensureCursorVisible()
+        if (hadComposing) {
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.restartInput(this)
+        } else {
+            syncImeSelection()
+        }
         notifyStatus()
         invalidate()
     }
@@ -1068,7 +1100,9 @@ class LargeTextEditorView @JvmOverloads constructor(
         if (totalVisualLines <= 0) rebuildAllWraps()
         if (totalVisualLines <= 0) return
 
+        val hadComposing = composingStart >= 0
         clearComposing()
+        imeHasUnflushedText = false
         if (keepSelection) {
             if (selAnchorLine < 0) {
                 selAnchorLine = cursorLine
@@ -1098,6 +1132,11 @@ class LargeTextEditorView @JvmOverloads constructor(
         }
         cursorCol = min(lines[lIdx].length, sStart + snappedOffset)
         saveToActiveTab()
+        if (hadComposing) {
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.restartInput(this)
+        } else {
+            syncImeSelection()
+        }
         notifyStatus()
         invalidate()
     }
@@ -1129,12 +1168,99 @@ class LargeTextEditorView @JvmOverloads constructor(
         onStatusChanged?.invoke(cursorLine + 1, lines.size, cursorCol + 1, hasSelection())
     }
 
+    private fun clearImeEditable() {
+        BaseInputConnection.removeComposingSpans(imeEditable)
+        if (imeEditable.isNotEmpty()) {
+            imeEditable.clear()
+        }
+    }
+
     fun clearComposing() {
         composingStart = -1
         composingEnd = -1
+        clearImeEditable()
+    }
+
+    private fun syncImeSelectionImmediate() {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+        val normSel = getNormalizedSelection()
+        val selStart: Int
+        val selEnd: Int
+        if (normSel != null && normSel.first.first == cursorLine && normSel.second.first == cursorLine) {
+            selStart = normSel.first.second
+            selEnd = normSel.second.second
+        } else {
+            selStart = cursorCol
+            selEnd = cursorCol
+        }
+        val compStart = if (composingStart >= 0 && composingEnd >= composingStart) composingStart else -1
+        val compEnd = if (compStart >= 0) composingEnd else -1
+        imm.updateSelection(this, selStart, selEnd, compStart, compEnd)
+    }
+
+    private fun syncImeSelection() {
+        if (imeBatchEditDepth > 0) {
+            pendingImeSelectionSync = true
+            return
+        }
+        syncImeSelectionImmediate()
+    }
+
+    private fun syncImeAfterDeletion(
+        deleted: Boolean,
+        hadComposing: Boolean,
+        hadEditableContent: Boolean,
+        forceRestart: Boolean = false
+    ) {
+        val action = resolveImeDeleteSyncAction(
+            deleted = deleted,
+            hadComposing = hadComposing,
+            hadEditableContent = hadEditableContent,
+            hadUnflushedInput = imeHasUnflushedText,
+            forceRestart = forceRestart
+        )
+        if (!action.shouldClearComposing && !action.shouldClearEditable &&
+            !action.shouldUpdateSelection && !action.shouldRestartInput
+        ) {
+            return
+        }
+        if (action.shouldClearComposing && composingStart >= 0) {
+            clearComposing()
+        } else if (action.shouldClearEditable) {
+            clearImeEditable()
+        }
+        imeHasUnflushedText = false
+        if (imeBatchEditDepth > 0) {
+            if (action.shouldUpdateSelection) pendingImeSelectionSync = true
+            if (action.shouldRestartInput) pendingImeRestartInput = true
+            return
+        }
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+        if (action.shouldUpdateSelection) {
+            imm.updateSelection(this, cursorCol, cursorCol, -1, -1)
+        }
+        if (action.shouldRestartInput) {
+            imm.restartInput(this)
+        }
+    }
+
+    private fun syncImeAfterComposingFlush() {
+        clearComposing()
+        imeHasUnflushedText = false
+        if (imeBatchEditDepth > 0) {
+            pendingImeSelectionSync = true
+            pendingImeRestartInput = true
+            return
+        }
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager ?: return
+        imm.updateSelection(this, cursorCol, cursorCol, -1, -1)
+        imm.restartInput(this)
     }
 
     fun insertOrReplaceText(rawText: String, isComposing: Boolean) {
+        if (rawText.isNotEmpty()) {
+            pendingImeRestartInput = false
+        }
         if (hasSelection()) deleteSelectionInternal()
         if (lines.isEmpty()) {
             lines.add("")
@@ -1144,10 +1270,26 @@ class LargeTextEditorView @JvmOverloads constructor(
         val prevCol = cursorCol
         val current = lines[cursorLine]
 
+        val flushedHangulComposing = shouldFinalizeHangulComposing(current, composingStart, composingEnd, rawText)
+        if (flushedHangulComposing) {
+            cursorCol = composingEnd.coerceIn(0, current.length)
+            clearComposing()
+            imeHasUnflushedText = false
+        }
+
+        val effectiveIsComposing = isComposing &&
+            rawText.isNotEmpty() &&
+            !flushedHangulComposing &&
+            !isNonHangulNonWordDelimiter(rawText)
+
+        if (!effectiveIsComposing && imeEditable.isNotEmpty()) {
+            clearImeEditable()
+        }
+
         val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
         val prefixIndent = current.substring(0, min(indentLen, cursorCol))
 
-        if (!isComposing && rawText == "\n" && composingStart < 0) {
+        if (!effectiveIsComposing && rawText == "\n" && composingStart < 0) {
             val listMatch = matchListPrefix(current, indentLen)
             if (listMatch != null && cursorCol >= indentLen + listMatch.prefix.length) {
                 if (listMatch.isEmptyItem && cursorCol == current.length) {
@@ -1160,6 +1302,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                     markModified()
                     if (prevLine == 0) refreshLanguageDetection()
                     ensureCursorVisible()
+                    if (flushedHangulComposing) syncImeAfterComposingFlush() else syncImeSelection()
                     notifyStatus()
                     invalidate()
                     return
@@ -1167,7 +1310,7 @@ class LargeTextEditorView @JvmOverloads constructor(
             }
         }
 
-        val text = if (!isComposing && rawText == "\n") {
+        val text = if (!effectiveIsComposing && rawText == "\n") {
             val listMatch = if (composingStart < 0) matchListPrefix(current, indentLen) else null
             if (listMatch != null && cursorCol >= indentLen + listMatch.prefix.length) {
                 "\n$prefixIndent${listMatch.nextPrefix}"
@@ -1178,24 +1321,13 @@ class LargeTextEditorView @JvmOverloads constructor(
             }
         } else rawText
 
-        if (composingStart >= 0 && composingEnd > composingStart && composingEnd <= current.length && rawText.isNotEmpty()) {
-            val isHangul: (Char) -> Boolean = { ch ->
-                ch in '\uAC00'..'\uD7A3' || ch in '\u1100'..'\u11FF' || ch in '\u3130'..'\u318F'
-            }
-            val composingText = current.substring(composingStart, composingEnd)
-            if (composingText.any(isHangul) && rawText.none(isHangul)) {
-                cursorCol = composingEnd
-                clearComposing()
-            }
-        }
-
         val replaceStart = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= current.length) composingStart else cursorCol
         val replaceEnd = if (composingStart >= 0 && composingEnd >= composingStart && composingEnd <= current.length) composingEnd else cursorCol
 
         val before = current.substring(0, replaceStart)
         val after = current.substring(replaceEnd)
 
-        if (!isComposing && rawText.length == 1 && composingStart < 0 && rawText[0].code < 128) {
+        if (!effectiveIsComposing && rawText.length == 1 && composingStart < 0 && rawText[0].code < 128) {
             val pairs = getAutoPairMap()
             if (pairs != null) {
                 val ch = rawText[0]
@@ -1204,6 +1336,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                 if (ch in closingChars && after.startsWith(ch) && !isTripleBacktick) {
                     cursorCol = replaceStart + 1
                     ensureCursorVisible()
+                    if (flushedHangulComposing) syncImeAfterComposingFlush() else syncImeSelection()
                     notifyStatus()
                     invalidate()
                     return
@@ -1213,11 +1346,13 @@ class LargeTextEditorView @JvmOverloads constructor(
                     val updated = before + ch + closeCh + after
                     lines[cursorLine] = updated
                     cursorCol = replaceStart + 1
+                    imeHasUnflushedText = true
                     updateSingleLineWrap(cursorLine)
                     pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
                     markModified()
                     if (prevLine == 0) refreshLanguageDetection()
                     ensureCursorVisible()
+                    if (flushedHangulComposing) syncImeAfterComposingFlush() else syncImeSelection()
                     notifyStatus()
                     invalidate()
                     return
@@ -1245,6 +1380,7 @@ class LargeTextEditorView @JvmOverloads constructor(
             cursorLine += parts.size - 1
             cursorCol = lastPart.length
             clearComposing()
+            imeHasUnflushedText = true
             pushUndo(EditRecord(prevLine, listOf(current), newLines, prevLine, prevCol, cursorLine, cursorCol))
             markModified()
         } else {
@@ -1253,49 +1389,62 @@ class LargeTextEditorView @JvmOverloads constructor(
             cursorCol = replaceStart + text.length
             updateSingleLineWrap(cursorLine)
 
-            if (isComposing && text.isNotEmpty()) {
+            if (effectiveIsComposing && text.isNotEmpty()) {
                 composingStart = replaceStart
                 composingEnd = replaceStart + text.length
+                imeHasUnflushedText = true
             } else {
-                if (!isComposing) {
+                if (!effectiveIsComposing) {
                     pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
                     markModified()
+                    if (text.isNotEmpty()) imeHasUnflushedText = true
                 }
                 clearComposing()
             }
         }
         if (prevLine == 0) refreshLanguageDetection()
         ensureCursorVisible()
+        if (flushedHangulComposing) syncImeAfterComposingFlush() else syncImeSelection()
         notifyStatus()
         invalidate()
     }
 
-    fun deleteBackward() {
+    private fun deleteBackwardCore(): Boolean {
         if (hasSelection()) {
             deleteSelectionInternal()
-            return
+            return true
         }
-        if (lines.isEmpty()) return
+        if (lines.isEmpty()) return false
         val prevLine = cursorLine
         val prevCol = cursorCol
+        val current = lines[cursorLine]
+        var deleted = false
 
-        if (composingStart >= 0 && composingEnd > composingStart) {
-            val current = lines[cursorLine]
-            lines[cursorLine] = current.removeRange(composingStart, min(current.length, composingEnd))
-            cursorCol = composingStart
-            clearComposing()
-            updateSingleLineWrap(cursorLine)
-        } else if (cursorCol > 0) {
-            val current = lines[cursorLine]
-            val pairs = getAutoPairMap()
-            val isEmptyPair = pairs != null && cursorCol < current.length && pairs[current[cursorCol - 1]] == current[cursorCol]
-            val updated = if (isEmptyPair) current.removeRange(cursorCol - 1, cursorCol + 1) else current.removeRange(cursorCol - 1, cursorCol)
-            lines[cursorLine] = updated
-            cursorCol--
-            updateSingleLineWrap(cursorLine)
-            pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
-            markModified()
+        if ((composingStart >= 0 && composingEnd > composingStart && composingStart < current.length) || cursorCol > 0) {
+            val emptyAutoPair = if (composingStart < 0 && cursorCol > 0) {
+                val pairs = getAutoPairMap()
+                pairs != null && cursorCol < current.length && pairs[current[cursorCol - 1]] == current[cursorCol]
+            } else {
+                false
+            }
+            val result = applyDeleteBackwardOnSingleLine(
+                line = current,
+                cursorCol = cursorCol,
+                composingStart = composingStart,
+                composingEnd = composingEnd,
+                emptyAutoPair = emptyAutoPair
+            )
+            if (result.deleted) {
+                lines[cursorLine] = result.line
+                cursorCol = result.cursorCol
+                clearComposing()
+                updateSingleLineWrap(cursorLine)
+                pushUndo(EditRecord(cursorLine, listOf(current), listOf(result.line), prevLine, prevCol, cursorLine, cursorCol))
+                markModified()
+                deleted = true
+            }
         } else if (cursorLine > 0) {
+            if (composingStart >= 0) clearComposing()
             val prev = lines[cursorLine - 1]
             val curr = lines.removeAt(cursorLine)
             lineWrapCache.removeAt(cursorLine)
@@ -1307,27 +1456,73 @@ class LargeTextEditorView @JvmOverloads constructor(
             invalidateWrapsFrom(cursorLine)
             pushUndo(EditRecord(cursorLine, listOf(prev, curr), listOf(merged), prevLine, prevCol, cursorLine, cursorCol))
             markModified()
+            deleted = true
         }
-        ensureCursorVisible()
-        notifyStatus()
-        invalidate()
+        if (deleted) {
+            ensureCursorVisible()
+            notifyStatus()
+            invalidate()
+        }
+        return deleted
     }
 
-    fun deleteForward() {
+    private fun deleteCodePointBackwardCore(): Boolean {
         if (hasSelection()) {
             deleteSelectionInternal()
-            return
+            return true
         }
-        if (lines.isEmpty()) return
+        if (lines.isEmpty()) return false
+        val current = lines[cursorLine]
+        if (composingStart < 0 && cursorCol >= 2 &&
+            Character.isLowSurrogate(current[cursorCol - 1]) &&
+            Character.isHighSurrogate(current[cursorCol - 2])
+        ) {
+            val prevLine = cursorLine
+            val prevCol = cursorCol
+            val updated = current.removeRange(cursorCol - 2, cursorCol)
+            lines[cursorLine] = updated
+            cursorCol -= 2
+            updateSingleLineWrap(cursorLine)
+            pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+            markModified()
+            ensureCursorVisible()
+            notifyStatus()
+            invalidate()
+            return true
+        }
+        return deleteBackwardCore()
+    }
+
+    fun deleteBackward() {
+        val hadComposing = composingStart >= 0
+        val hadEditableContent = imeEditable.isNotEmpty()
+        val deleted = deleteBackwardCore()
+        syncImeAfterDeletion(
+            deleted = deleted,
+            hadComposing = hadComposing,
+            hadEditableContent = hadEditableContent,
+            forceRestart = false
+        )
+    }
+
+    private fun deleteForwardCore(): Boolean {
+        if (hasSelection()) {
+            deleteSelectionInternal()
+            return true
+        }
+        if (lines.isEmpty()) return false
+        if (composingStart >= 0) clearComposing()
         val prevLine = cursorLine
         val prevCol = cursorCol
         val current = lines[cursorLine]
+        var deleted = false
         if (cursorCol < current.length) {
             val updated = current.removeRange(cursorCol, cursorCol + 1)
             lines[cursorLine] = updated
             updateSingleLineWrap(cursorLine)
             pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
             markModified()
+            deleted = true
         } else if (cursorLine + 1 < lines.size) {
             val next = lines.removeAt(cursorLine + 1)
             lineWrapCache.removeAt(cursorLine + 1)
@@ -1337,10 +1532,53 @@ class LargeTextEditorView @JvmOverloads constructor(
             invalidateWrapsFrom(cursorLine)
             pushUndo(EditRecord(cursorLine, listOf(current, next), listOf(merged), prevLine, prevCol, cursorLine, cursorCol))
             markModified()
+            deleted = true
         }
-        ensureCursorVisible()
-        notifyStatus()
-        invalidate()
+        if (deleted) {
+            ensureCursorVisible()
+            notifyStatus()
+            invalidate()
+        }
+        return deleted
+    }
+
+    private fun deleteCodePointForwardCore(): Boolean {
+        if (hasSelection()) {
+            deleteSelectionInternal()
+            return true
+        }
+        if (lines.isEmpty()) return false
+        if (composingStart >= 0) clearComposing()
+        val current = lines[cursorLine]
+        if (cursorCol + 1 < current.length &&
+            Character.isHighSurrogate(current[cursorCol]) &&
+            Character.isLowSurrogate(current[cursorCol + 1])
+        ) {
+            val prevLine = cursorLine
+            val prevCol = cursorCol
+            val updated = current.removeRange(cursorCol, cursorCol + 2)
+            lines[cursorLine] = updated
+            updateSingleLineWrap(cursorLine)
+            pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+            markModified()
+            ensureCursorVisible()
+            notifyStatus()
+            invalidate()
+            return true
+        }
+        return deleteForwardCore()
+    }
+
+    fun deleteForward() {
+        val hadComposing = composingStart >= 0
+        val hadEditableContent = imeEditable.isNotEmpty()
+        val deleted = deleteForwardCore()
+        syncImeAfterDeletion(
+            deleted = deleted,
+            hadComposing = hadComposing,
+            hadEditableContent = hadEditableContent,
+            forceRestart = false
+        )
     }
 
     private fun isWordChar(ch: Char): Boolean = ch.isLetterOrDigit() || ch == '_'
@@ -1399,39 +1637,77 @@ class LargeTextEditorView @JvmOverloads constructor(
         invalidate()
     }
 
-    fun deleteWordBackward() {
+    private fun deleteWordBackwardCore(): Boolean {
         if (hasSelection()) {
             deleteSelectionInternal()
-            return
+            return true
         }
+        if (lines.isEmpty()) return false
         if (cursorCol == 0) {
-            deleteBackward()
-            return
+            return deleteBackwardCore()
         }
         selAnchorLine = cursorLine
         selAnchorCol = cursorCol
         moveCursorByWord(forward = false, extendSelection = true)
+        if (!hasSelection()) return false
         deleteSelectionInternal()
+        return true
     }
 
-    fun deleteWordForward() {
+    fun deleteWordBackward() {
+        val hadComposing = composingStart >= 0
+        val hadEditableContent = imeEditable.isNotEmpty()
+        val deleted = deleteWordBackwardCore()
+        syncImeAfterDeletion(
+            deleted = deleted,
+            hadComposing = hadComposing,
+            hadEditableContent = hadEditableContent,
+            forceRestart = true
+        )
+    }
+
+    private fun deleteWordForwardCore(): Boolean {
         if (hasSelection()) {
             deleteSelectionInternal()
-            return
+            return true
         }
-        val line = lines.getOrNull(cursorLine) ?: return
+        val line = lines.getOrNull(cursorLine) ?: return false
         if (cursorCol >= line.length) {
-            deleteForward()
-            return
+            return deleteForwardCore()
         }
         selAnchorLine = cursorLine
         selAnchorCol = cursorCol
         moveCursorByWord(forward = true, extendSelection = true)
+        if (!hasSelection()) return false
         deleteSelectionInternal()
+        return true
+    }
+
+    fun deleteWordForward() {
+        val hadComposing = composingStart >= 0
+        val hadEditableContent = imeEditable.isNotEmpty()
+        val deleted = deleteWordForwardCore()
+        syncImeAfterDeletion(
+            deleted = deleted,
+            hadComposing = hadComposing,
+            hadEditableContent = hadEditableContent,
+            forceRestart = true
+        )
+    }
+
+    private fun handleDeleteKey(action: DeleteKeyAction): Boolean {
+        return when (action) {
+            DeleteKeyAction.BACKWARD_CHAR -> { deleteBackward(); true }
+            DeleteKeyAction.BACKWARD_WORD -> { deleteWordBackward(); true }
+            DeleteKeyAction.FORWARD_CHAR -> { deleteForward(); true }
+            DeleteKeyAction.FORWARD_WORD -> { deleteWordForward(); true }
+            DeleteKeyAction.NONE -> false
+        }
     }
 
     fun moveCursorBy(dLine: Int, dCol: Int, extendSelection: Boolean = false) {
         if (lines.isEmpty()) return
+        val hadComposing = composingStart >= 0
         clearComposing()
         val keepSel = isSelectionMode || extendSelection
         if (keepSel) {
@@ -1455,12 +1731,18 @@ class LargeTextEditorView @JvmOverloads constructor(
             else if (cursorLine < lines.size - 1) { cursorLine++; cursorCol = 0 }
         }
         ensureCursorVisible()
+        if (hadComposing) {
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.restartInput(this)
+        } else {
+            syncImeSelection()
+        }
         notifyStatus()
         invalidate()
     }
 
     fun moveCursorHomeEnd(toEnd: Boolean, extendSelection: Boolean = false) {
         if (lines.isEmpty()) return
+        val hadComposing = composingStart >= 0
         clearComposing()
         val keepSel = isSelectionMode || extendSelection
         if (keepSel) {
@@ -1473,53 +1755,263 @@ class LargeTextEditorView @JvmOverloads constructor(
         }
         cursorCol = if (toEnd) lines[cursorLine].length else 0
         ensureCursorVisible()
+        if (hadComposing) {
+            (context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager)?.restartInput(this)
+        } else {
+            syncImeSelection()
+        }
         notifyStatus()
         invalidate()
     }
 
     override fun onCheckIsTextEditor(): Boolean = true
 
+    fun indentCurrentOrSelectedLines() {
+        if (lines.isEmpty()) return
+        val tabStr = EditorSettings.getTabString()
+        val normSel = getNormalizedSelection()
+        if (normSel != null && normSel.first.first != normSel.second.first) {
+            val (startPos, endPos) = normSel
+            val fromLine = startPos.first.coerceIn(0, lines.lastIndex)
+            val toLine = (if (endPos.second == 0 && endPos.first > fromLine) endPos.first - 1 else endPos.first)
+                .coerceIn(fromLine, lines.lastIndex)
+            val prevAnchorLine = selAnchorLine
+            val prevAnchorCol = selAnchorCol
+            val prevCursorLine = cursorLine
+            val prevCursorCol = cursorCol
+            val oldLines = (fromLine..toLine).map { lines[it] }
+            val newLines = oldLines.map { tabStr + it }
+            for (i in fromLine..toLine) {
+                lines[i] = newLines[i - fromLine]
+                updateSingleLineWrap(i)
+            }
+            if (selAnchorLine in fromLine..toLine) {
+                selAnchorCol = (selAnchorCol + tabStr.length).coerceIn(0, lines[selAnchorLine].length)
+            }
+            if (cursorLine in fromLine..toLine) {
+                cursorCol = (cursorCol + tabStr.length).coerceIn(0, lines[cursorLine].length)
+            }
+            clearComposing()
+            pushUndo(
+                EditRecord(
+                    startLine = fromLine,
+                    oldLines = oldLines,
+                    newLines = newLines,
+                    prevCursorLine = prevCursorLine,
+                    prevCursorCol = prevCursorCol,
+                    afterCursorLine = cursorLine,
+                    afterCursorCol = cursorCol,
+                    prevSelAnchorLine = prevAnchorLine,
+                    prevSelAnchorCol = prevAnchorCol
+                )
+            )
+            markModified()
+            ensureCursorVisible()
+            syncImeSelection()
+            notifyStatus()
+            invalidate()
+        } else {
+            insertOrReplaceText(tabStr, isComposing = false)
+        }
+    }
+
+    fun outdentCurrentOrSelectedLines() = unindentSelectionOrCurrentLine()
+
+    fun unindentSelectionOrCurrentLine() {
+        if (lines.isEmpty()) return
+        val hadComposing = composingStart >= 0
+        clearComposing()
+        val tabWidth = EditorSettings.tabWidth.coerceIn(1, 8)
+        val normSel = getNormalizedSelection()
+        if (normSel != null) {
+            val (startPos, endPos) = normSel
+            val fromLine = startPos.first.coerceIn(0, lines.lastIndex)
+            val toLine = (if (endPos.second == 0 && endPos.first > fromLine) endPos.first - 1 else endPos.first)
+                .coerceIn(fromLine, lines.lastIndex)
+            val oldLines = (fromLine..toLine).map { lines[it] }
+            val (newLines, removedList) = applyShiftTabOutdentOnLines(oldLines, tabWidth)
+            if (removedList.all { it == 0 }) return
+            val prevAnchorLine = selAnchorLine
+            val prevAnchorCol = selAnchorCol
+            val prevCursorLine = cursorLine
+            val prevCursorCol = cursorCol
+            for (i in fromLine..toLine) {
+                lines[i] = newLines[i - fromLine]
+                updateSingleLineWrap(i)
+            }
+            if (selAnchorLine in fromLine..toLine) {
+                selAnchorCol = max(0, selAnchorCol - removedList[selAnchorLine - fromLine]).coerceAtMost(lines[selAnchorLine].length)
+            }
+            if (cursorLine in fromLine..toLine) {
+                cursorCol = max(0, cursorCol - removedList[cursorLine - fromLine]).coerceAtMost(lines[cursorLine].length)
+            }
+            pushUndo(
+                EditRecord(
+                    startLine = fromLine,
+                    oldLines = oldLines,
+                    newLines = newLines,
+                    prevCursorLine = prevCursorLine,
+                    prevCursorCol = prevCursorCol,
+                    afterCursorLine = cursorLine,
+                    afterCursorCol = cursorCol,
+                    prevSelAnchorLine = prevAnchorLine,
+                    prevSelAnchorCol = prevAnchorCol
+                )
+            )
+        } else {
+            val current = lines[cursorLine]
+            val (updated, removedCount) = outdentSingleLine(current, tabWidth)
+            if (removedCount == 0) return
+            val prevCursorCol = cursorCol
+            lines[cursorLine] = updated
+            cursorCol = max(0, cursorCol - removedCount).coerceAtMost(updated.length)
+            updateSingleLineWrap(cursorLine)
+            pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), cursorLine, prevCursorCol, cursorLine, cursorCol))
+        }
+        markModified()
+        saveToActiveTab()
+        ensureCursorVisible()
+        if (hadComposing) syncImeAfterComposingFlush() else syncImeSelection()
+        notifyStatus()
+        invalidate()
+    }
+
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection {
-        outAttrs.inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        outAttrs.inputType = resolveEditorInputType()
         outAttrs.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        clearImeEditable()
+        imeBatchEditDepth = 0
+        pendingImeSelectionSync = false
+        pendingImeRestartInput = false
+        val normSel = getNormalizedSelection()
+        if (normSel != null && normSel.first.first == cursorLine && normSel.second.first == cursorLine) {
+            outAttrs.initialSelStart = normSel.first.second
+            outAttrs.initialSelEnd = normSel.second.second
+        } else {
+            outAttrs.initialSelStart = cursorCol
+            outAttrs.initialSelEnd = cursorCol
+        }
         return object : BaseInputConnection(this, true) {
-            private val editable = SpannableStringBuilder()
-            override fun getEditable(): Editable = editable
+            override fun getEditable(): Editable = imeEditable
+
+            override fun beginBatchEdit(): Boolean {
+                imeBatchEditDepth++
+                return super.beginBatchEdit()
+            }
+
+            override fun endBatchEdit(): Boolean {
+                if (imeBatchEditDepth > 0) imeBatchEditDepth--
+                val res = super.endBatchEdit()
+                if (imeBatchEditDepth == 0) {
+                    if (pendingImeRestartInput) {
+                        pendingImeRestartInput = false
+                        pendingImeSelectionSync = false
+                        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                        imm?.updateSelection(this@LargeTextEditorView, cursorCol, cursorCol, -1, -1)
+                        imm?.restartInput(this@LargeTextEditorView)
+                    } else if (pendingImeSelectionSync) {
+                        pendingImeSelectionSync = false
+                        syncImeSelectionImmediate()
+                    }
+                }
+                return res
+            }
 
             override fun setComposingText(text: CharSequence?, newCursorPosition: Int): Boolean {
-                insertOrReplaceText(text?.toString() ?: "", isComposing = true)
+                val incoming = text?.toString() ?: ""
+                clearImeEditable()
+                insertOrReplaceText(incoming, isComposing = true)
                 return true
+            }
+
+            override fun setComposingRegion(start: Int, end: Int): Boolean {
+                clearImeEditable()
+                return false
             }
 
             override fun finishComposingText(): Boolean {
                 if (composingStart >= 0) {
                     clearComposing()
                     invalidate()
+                    syncImeSelection()
+                } else {
+                    clearImeEditable()
                 }
                 return true
             }
 
             override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {
-                insertOrReplaceText(text?.toString() ?: "", isComposing = false)
+                val incoming = text?.toString() ?: ""
+                clearImeEditable()
+                insertOrReplaceText(incoming, isComposing = false)
+                clearImeEditable()
                 return true
             }
 
             override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
-                repeat(beforeLength) { deleteBackward() }
+                val hadComposing = composingStart >= 0
+                val hadEditableContent = imeEditable.isNotEmpty()
+                var deleted = false
+                repeat(max(0, beforeLength)) {
+                    if (deleteBackwardCore()) deleted = true
+                }
+                repeat(max(0, afterLength)) {
+                    if (deleteForwardCore()) deleted = true
+                }
+                syncImeAfterDeletion(
+                    deleted = deleted,
+                    hadComposing = hadComposing,
+                    hadEditableContent = hadEditableContent,
+                    forceRestart = false
+                )
+                return true
+            }
+
+            override fun deleteSurroundingTextInCodePoints(beforeLength: Int, afterLength: Int): Boolean {
+                val hadComposing = composingStart >= 0
+                val hadEditableContent = imeEditable.isNotEmpty()
+                var deleted = false
+                repeat(max(0, beforeLength)) {
+                    if (deleteCodePointBackwardCore()) deleted = true
+                }
+                repeat(max(0, afterLength)) {
+                    if (deleteCodePointForwardCore()) deleted = true
+                }
+                syncImeAfterDeletion(
+                    deleted = deleted,
+                    hadComposing = hadComposing,
+                    hadEditableContent = hadEditableContent,
+                    forceRestart = false
+                )
                 return true
             }
 
             override fun sendKeyEvent(event: KeyEvent): Boolean {
+                val isCtrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0
+                val isAlt = event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0
+                if (event.keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || event.keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
+                    isHardwareShiftPressed = (event.action == KeyEvent.ACTION_DOWN)
+                }
+                if (!isCtrl && !isAlt && event.keyCode == KeyEvent.KEYCODE_TAB) {
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        val tabAction = resolveTabKeyAction(event.isShiftPressed || isHardwareShiftPressed, event.metaState)
+                        if (tabAction == TabKeyAction.OUTDENT) {
+                            unindentSelectionOrCurrentLine()
+                        } else {
+                            indentCurrentOrSelectedLines()
+                        }
+                    }
+                    return true
+                }
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    if (event.keyCode == KeyEvent.KEYCODE_DEL) {
-                        if (event.isCtrlPressed) deleteWordBackward() else deleteBackward()
+                    val deleteAction = resolveDeleteKeyAction(event.keyCode, isCtrl)
+                    if (handleDeleteKey(deleteAction)) {
                         return true
                     }
-                    if (event.keyCode == KeyEvent.KEYCODE_FORWARD_DEL) {
-                        if (event.isCtrlPressed) deleteWordForward() else deleteForward()
+                    if (event.keyCode == KeyEvent.KEYCODE_ENTER) {
+                        insertOrReplaceText("\n", isComposing = false)
                         return true
                     }
-                    if (event.keyCode == KeyEvent.KEYCODE_ENTER) { insertOrReplaceText("\n", isComposing = false); return true }
                 }
                 return super.sendKeyEvent(event)
             }
@@ -1562,8 +2054,13 @@ class LargeTextEditorView @JvmOverloads constructor(
                 pointerMoved = false
                 pointerButtonState = event.buttonState
                 val isLeftClick = (pointerButtonState and MotionEvent.BUTTON_PRIMARY) != 0 || pointerButtonState == 0
-                isMouseDragSelecting = isMouse && isLeftClick && !(showLineNumbers && event.x < getGutterWidth() - 10f)
-                if (isMouseDragSelecting) {
+                val inGutter = showLineNumbers && event.x < getGutterWidth() - 10f
+                val isShift = resolveTouchShiftState(event.metaState, isHardwareShiftPressed)
+                isShiftClickSelecting = isShift && isLeftClick && !inGutter
+                isMouseDragSelecting = isMouse && isLeftClick && !inGutter
+                if (isShiftClickSelecting) {
+                    moveCursorToTouch(event.x, event.y, keepSelection = true)
+                } else if (isMouseDragSelecting) {
                     moveCursorToTouch(event.x, event.y, keepSelection = false)
                     selAnchorLine = cursorLine
                     selAnchorCol = cursorCol
@@ -1573,7 +2070,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                 if (!pointerMoved && (abs(event.x - pointerDownX) > moveSlop || abs(event.y - pointerDownY) > moveSlop)) {
                     pointerMoved = true
                 }
-                if (isMouseDragSelecting && pointerMoved) {
+                if ((isMouseDragSelecting || isShiftClickSelecting) && pointerMoved) {
                     val lh = getLineHeight()
                     if (event.y < lh) scrollByOffset(0f, -lh * 0.6f)
                     else if (event.y > height - lh) scrollByOffset(0f, lh * 0.6f)
@@ -1582,7 +2079,12 @@ class LargeTextEditorView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 val isRightClick = (pointerButtonState and MotionEvent.BUTTON_SECONDARY) != 0
-                if (isMouseDragSelecting) {
+                if (isShiftClickSelecting) {
+                    isShiftClickSelecting = false
+                    isMouseDragSelecting = false
+                    showKeyboard()
+                    performClick()
+                } else if (isMouseDragSelecting) {
                     if (!pointerMoved) {
                         clearSelection()
                         moveCursorToTouch(event.x, event.y, keepSelection = false)
@@ -1607,7 +2109,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                 }
             }
         }
-        if (!isMouseDragSelecting) {
+        if (!isMouseDragSelecting && !isShiftClickSelecting) {
             gestureDetector.onTouchEvent(event)
         }
         return true
@@ -1632,8 +2134,11 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
+            isHardwareShiftPressed = true
+        }
         val isCtrl = event != null && (event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0)
-        val isShift = event != null && (event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0)
+        val isShift = (event != null && (event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0)) || isHardwareShiftPressed
         val isAlt = event != null && (event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0)
         if (isAlt) {
             return super.onKeyDown(keyCode, event)
@@ -1643,8 +2148,8 @@ class LargeTextEditorView @JvmOverloads constructor(
             return when (keyCode) {
                 KeyEvent.KEYCODE_DPAD_LEFT -> { moveCursorByWord(forward = false, extendSelection = shift); true }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> { moveCursorByWord(forward = true, extendSelection = shift); true }
-                KeyEvent.KEYCODE_DEL -> { deleteWordBackward(); true }
-                KeyEvent.KEYCODE_FORWARD_DEL -> { deleteWordForward(); true }
+                KeyEvent.KEYCODE_DEL -> handleDeleteKey(resolveDeleteKeyAction(keyCode, true))
+                KeyEvent.KEYCODE_FORWARD_DEL -> handleDeleteKey(resolveDeleteKeyAction(keyCode, true))
                 KeyEvent.KEYCODE_MOVE_HOME -> {
                     if (shift && selAnchorLine < 0) { selAnchorLine = cursorLine; selAnchorCol = cursorCol }
                     else if (!shift) clearSelection()
@@ -1701,10 +2206,21 @@ class LargeTextEditorView @JvmOverloads constructor(
                 if (EditorSettings.volumeKeyScroll) { scrollByOffset(0f, -pageJump); true }
                 else super.onKeyDown(keyCode, event)
             }
-            KeyEvent.KEYCODE_DEL -> { deleteBackward(); true }
-            KeyEvent.KEYCODE_FORWARD_DEL -> { deleteForward(); true }
+            KeyEvent.KEYCODE_DEL -> handleDeleteKey(resolveDeleteKeyAction(keyCode, false))
+            KeyEvent.KEYCODE_FORWARD_DEL -> handleDeleteKey(resolveDeleteKeyAction(keyCode, false))
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> { insertOrReplaceText("\n", isComposing = false); true }
-            KeyEvent.KEYCODE_TAB -> { insertOrReplaceText(EditorSettings.getTabString(), isComposing = false); true }
+            KeyEvent.KEYCODE_TAB -> {
+                val tabAction = resolveTabKeyAction(
+                    isShiftPressed = event?.isShiftPressed == true || isHardwareShiftPressed,
+                    metaState = event?.metaState ?: 0
+                )
+                if (tabAction == TabKeyAction.OUTDENT) {
+                    unindentSelectionOrCurrentLine()
+                } else {
+                    indentCurrentOrSelectedLines()
+                }
+                true
+            }
             KeyEvent.KEYCODE_DPAD_LEFT -> { moveCursorBy(0, -1, shift); true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { moveCursorBy(0, 1, shift); true }
             KeyEvent.KEYCODE_DPAD_UP -> { moveCursorBy(-1, 0, shift); true }
@@ -1721,6 +2237,18 @@ class LargeTextEditorView @JvmOverloads constructor(
                 }
             }
         }
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
+            isHardwareShiftPressed = false
+        }
+        if (keyCode == KeyEvent.KEYCODE_TAB) {
+            val isCtrl = event != null && (event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0)
+            val isAlt = event != null && (event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0)
+            if (!isCtrl && !isAlt) return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -1848,30 +2376,6 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     private fun getAutoPairMap(): Map<Char, Char>? {
         return resolveAutoPairMap(detectedLang, autoPairEnabled)
-    }
-
-    private data class ListPrefixMatch(
-        val prefix: String,
-        val nextPrefix: String,
-        val isEmptyItem: Boolean
-    )
-
-    private fun matchListPrefix(line: String, indentLen: Int): ListPrefixMatch? {
-        val rest = line.substring(indentLen)
-        return when {
-            rest.startsWith("- [ ] ") -> ListPrefixMatch("- [ ] ", "- [ ] ", rest.length == 6)
-            rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> ListPrefixMatch(rest.substring(0, 6), "- [ ] ", rest.length == 6)
-            rest.startsWith("- ") -> ListPrefixMatch("- ", "- ", rest.length == 2)
-            rest.startsWith("* ") -> ListPrefixMatch("* ", "* ", rest.length == 2)
-            else -> {
-                val m = Regex("""^(\d+)\.\s""").find(rest)
-                if (m != null) {
-                    val num = m.groupValues[1].toIntOrNull() ?: 1
-                    val p = m.value
-                    ListPrefixMatch(p, "${num + 1}. ", rest.length == p.length)
-                } else null
-            }
-        }
     }
 
     fun toggleMarkdownCheckbox() {
@@ -2036,6 +2540,218 @@ class LargeTextEditorView @JvmOverloads constructor(
         val bookmarkCount: Int
     )
 
+    enum class DeleteKeyAction {
+        NONE,
+        BACKWARD_CHAR,
+        BACKWARD_WORD,
+        FORWARD_CHAR,
+        FORWARD_WORD
+    }
+
+    enum class TabKeyAction {
+        INDENT,
+        OUTDENT
+    }
+
+    data class SelectionState(
+        val anchorLine: Int,
+        val anchorCol: Int,
+        val cursorLine: Int,
+        val cursorCol: Int
+    ) {
+        val hasSelection: Boolean
+            get() = anchorLine >= 0 && anchorCol >= 0 && (anchorLine != cursorLine || anchorCol != cursorCol)
+    }
+
+    data class ImeDeleteSyncAction(
+        val shouldClearComposing: Boolean,
+        val shouldClearEditable: Boolean,
+        val shouldUpdateSelection: Boolean,
+        val shouldRestartInput: Boolean
+    )
+
+    data class LineImeEditResult(
+        val line: String,
+        val cursorCol: Int,
+        val composingStart: Int,
+        val composingEnd: Int,
+        val deleted: Boolean
+    )
+
+    class ImeSyncSession(initialLine: String = "", initialCursorCol: Int = initialLine.length) {
+        var line: String = initialLine
+            private set
+        var cursorCol: Int = initialCursorCol.coerceIn(0, initialLine.length)
+            private set
+        var composingStart: Int = -1
+            private set
+        var composingEnd: Int = -1
+            private set
+        val editable: StringBuilder = StringBuilder()
+        var hasUnflushedInput: Boolean = false
+            private set
+        var restartInputCount: Int = 0
+            private set
+        private val _selectionUpdates = mutableListOf<List<Int>>()
+        val selectionUpdates: List<List<Int>> get() = _selectionUpdates
+
+        fun simulateStaleImeEditable(staleText: String) {
+            editable.clear()
+            editable.append(staleText)
+        }
+
+        fun setComposingText(text: String) {
+            val hadHangulFlush = shouldFinalizeHangulComposing(line, composingStart, composingEnd, text)
+            val effectiveComposing = text.isNotEmpty() && !hadHangulFlush && !isNonHangulNonWordDelimiter(text)
+            editable.clear()
+            val res = applyImeTextOnSingleLine(line, cursorCol, composingStart, composingEnd, text, isComposing = true)
+            line = res.line
+            cursorCol = res.cursorCol
+            composingStart = res.composingStart
+            composingEnd = res.composingEnd
+            if (effectiveComposing) {
+                editable.append(text)
+                hasUnflushedInput = true
+            } else {
+                editable.clear()
+                if (text.isNotEmpty()) hasUnflushedInput = true
+            }
+            if (hadHangulFlush) {
+                restartInputCount++
+            }
+            _selectionUpdates.add(listOf(cursorCol, cursorCol, composingStart, composingEnd))
+        }
+
+        fun commitText(text: String) {
+            val hadHangulFlush = shouldFinalizeHangulComposing(line, composingStart, composingEnd, text)
+            editable.clear()
+            val res = applyImeTextOnSingleLine(line, cursorCol, composingStart, composingEnd, text, isComposing = false)
+            line = res.line
+            cursorCol = res.cursorCol
+            composingStart = res.composingStart
+            composingEnd = res.composingEnd
+            editable.clear()
+            if (text.isNotEmpty()) {
+                hasUnflushedInput = true
+            }
+            if (hadHangulFlush) {
+                restartInputCount++
+            }
+            _selectionUpdates.add(listOf(cursorCol, cursorCol, -1, -1))
+        }
+
+        private fun applyDeleteSync(
+            deleted: Boolean,
+            hadComposing: Boolean,
+            hadEditableContent: Boolean,
+            forceRestart: Boolean
+        ) {
+            val action = resolveImeDeleteSyncAction(
+                deleted = deleted,
+                hadComposing = hadComposing,
+                hadEditableContent = hadEditableContent,
+                hadUnflushedInput = hasUnflushedInput,
+                forceRestart = forceRestart
+            )
+            if (!action.shouldClearComposing && !action.shouldClearEditable &&
+                !action.shouldUpdateSelection && !action.shouldRestartInput
+            ) {
+                return
+            }
+            if (action.shouldClearComposing) {
+                composingStart = -1
+                composingEnd = -1
+            }
+            if (action.shouldClearEditable) {
+                editable.clear()
+            }
+            hasUnflushedInput = false
+            if (action.shouldUpdateSelection) {
+                _selectionUpdates.add(listOf(cursorCol, cursorCol, -1, -1))
+            }
+            if (action.shouldRestartInput) {
+                restartInputCount++
+            }
+        }
+
+        fun deleteBackward(emptyAutoPair: Boolean = false) {
+            val hadComposing = composingStart >= 0
+            val hadEditableContent = editable.isNotEmpty()
+            val res = applyDeleteBackwardOnSingleLine(
+                line = line,
+                cursorCol = cursorCol,
+                composingStart = composingStart,
+                composingEnd = composingEnd,
+                emptyAutoPair = emptyAutoPair
+            )
+            line = res.line
+            cursorCol = res.cursorCol
+            composingStart = res.composingStart
+            composingEnd = res.composingEnd
+            applyDeleteSync(res.deleted, hadComposing, hadEditableContent, forceRestart = false)
+        }
+
+        fun deleteSurroundingText(beforeLength: Int, afterLength: Int) {
+            val hadComposing = composingStart >= 0
+            val hadEditableContent = editable.isNotEmpty()
+            var anyDeleted = false
+            repeat(max(0, beforeLength)) {
+                val res = applyDeleteBackwardOnSingleLine(line, cursorCol, composingStart, composingEnd)
+                line = res.line
+                cursorCol = res.cursorCol
+                composingStart = res.composingStart
+                composingEnd = res.composingEnd
+                if (res.deleted) anyDeleted = true
+            }
+            repeat(max(0, afterLength)) {
+                if (cursorCol < line.length) {
+                    if (composingStart >= 0) {
+                        composingStart = -1
+                        composingEnd = -1
+                    }
+                    line = line.removeRange(cursorCol, cursorCol + 1)
+                    anyDeleted = true
+                }
+            }
+            applyDeleteSync(anyDeleted, hadComposing, hadEditableContent, forceRestart = false)
+        }
+
+        fun deleteWordBackward() {
+            val hadComposing = composingStart >= 0
+            val hadEditableContent = editable.isNotEmpty()
+            composingStart = -1
+            composingEnd = -1
+            if (cursorCol <= 0) {
+                applyDeleteSync(false, hadComposing, hadEditableContent, forceRestart = true)
+                return
+            }
+            var c = cursorCol
+            while (c > 0 && line[c - 1].isWhitespace()) c--
+            if (c > 0) {
+                val isWord: (Char) -> Boolean = { ch -> ch.isLetterOrDigit() || ch == '_' }
+                if (isWord(line[c - 1])) {
+                    while (c > 0 && isWord(line[c - 1])) c--
+                } else {
+                    while (c > 0 && !isWord(line[c - 1]) && !line[c - 1].isWhitespace()) c--
+                }
+            }
+            val deleted = c < cursorCol
+            if (deleted) {
+                line = line.removeRange(c, cursorCol)
+                cursorCol = c
+            }
+            applyDeleteSync(deleted, hadComposing, hadEditableContent, forceRestart = true)
+        }
+
+        fun sendDeleteKeyEvent(keyCode: Int, isCtrlPressed: Boolean): Boolean {
+            return when (resolveDeleteKeyAction(keyCode, isCtrlPressed)) {
+                DeleteKeyAction.BACKWARD_CHAR -> { deleteBackward(); true }
+                DeleteKeyAction.BACKWARD_WORD -> { deleteWordBackward(); true }
+                else -> false
+            }
+        }
+    }
+
     companion object {
         const val LAZY_WRAP_THRESHOLD = 10_000
         val MARKDOWN_AUTO_PAIR_MAP: Map<Char, Char> = mapOf(
@@ -2188,6 +2904,266 @@ class LargeTextEditorView @JvmOverloads constructor(
             val targetSp = (currentFontSizeSp * scaleFactor).coerceIn(minSp, maxSp)
             val deltaPx = abs(targetSp * safeDensity - currentFontSizeSp * safeDensity)
             return if (deltaPx < minDeltaPx) null else targetSp
+        }
+
+        fun resolveDeleteKeyAction(keyCode: Int, isCtrlPressed: Boolean): DeleteKeyAction {
+            return when (keyCode) {
+                KeyEvent.KEYCODE_DEL -> if (isCtrlPressed) DeleteKeyAction.BACKWARD_WORD else DeleteKeyAction.BACKWARD_CHAR
+                KeyEvent.KEYCODE_FORWARD_DEL -> if (isCtrlPressed) DeleteKeyAction.FORWARD_WORD else DeleteKeyAction.FORWARD_CHAR
+                else -> DeleteKeyAction.NONE
+            }
+        }
+
+        fun resolveImeDeleteSyncAction(
+            deleted: Boolean,
+            hadComposing: Boolean,
+            hadEditableContent: Boolean,
+            hadUnflushedInput: Boolean,
+            forceRestart: Boolean = false
+        ): ImeDeleteSyncAction {
+            if (!deleted && !hadComposing) {
+                return ImeDeleteSyncAction(
+                    shouldClearComposing = false,
+                    shouldClearEditable = hadEditableContent,
+                    shouldUpdateSelection = false,
+                    shouldRestartInput = false
+                )
+            }
+            return ImeDeleteSyncAction(
+                shouldClearComposing = true,
+                shouldClearEditable = true,
+                shouldUpdateSelection = true,
+                shouldRestartInput = hadComposing || hadEditableContent || hadUnflushedInput || forceRestart
+            )
+        }
+
+        fun resolveTabKeyAction(isShiftPressed: Boolean, metaState: Int): TabKeyAction {
+            val isShift = isShiftPressed || (metaState and KeyEvent.META_SHIFT_MASK) != 0
+            return if (isShift) TabKeyAction.OUTDENT else TabKeyAction.INDENT
+        }
+
+        fun resolveTouchShiftState(eventMetaState: Int, isHardwareShiftPressed: Boolean): Boolean =
+            (eventMetaState and KeyEvent.META_SHIFT_MASK) != 0 || isHardwareShiftPressed
+
+        fun applyShiftClickSelection(
+            current: SelectionState,
+            clickedLine: Int,
+            clickedCol: Int,
+            isShift: Boolean
+        ): SelectionState {
+            return if (isShift) {
+                val keepAnchorLine = if (current.anchorLine >= 0 && current.anchorCol >= 0) current.anchorLine else current.cursorLine
+                val keepAnchorCol = if (current.anchorLine >= 0 && current.anchorCol >= 0) current.anchorCol else current.cursorCol
+                SelectionState(
+                    anchorLine = keepAnchorLine,
+                    anchorCol = keepAnchorCol,
+                    cursorLine = clickedLine,
+                    cursorCol = clickedCol
+                )
+            } else {
+                SelectionState(
+                    anchorLine = -1,
+                    anchorCol = -1,
+                    cursorLine = clickedLine,
+                    cursorCol = clickedCol
+                )
+            }
+        }
+
+        fun outdentSingleLine(line: String, tabWidth: Int): Pair<String, Int> {
+            if (line.isEmpty()) return line to 0
+            if (line[0] == '\t') {
+                return line.substring(1) to 1
+            }
+            val maxSpaces = tabWidth.coerceIn(1, 8)
+            var removeCount = 0
+            while (removeCount < maxSpaces && removeCount < line.length && line[removeCount] == ' ') {
+                removeCount++
+            }
+            return if (removeCount > 0) line.substring(removeCount) to removeCount else line to 0
+        }
+
+        fun applyTabIndentOnSingleLine(line: String, cursorCol: Int, tabStr: String): Pair<String, Int> {
+            val safeCol = cursorCol.coerceIn(0, line.length)
+            return (line.substring(0, safeCol) + tabStr + line.substring(safeCol)) to (safeCol + tabStr.length)
+        }
+
+        fun applyShiftTabOutdentOnSingleLine(line: String, cursorCol: Int, tabWidth: Int): Pair<String, Int> {
+            val (updated, removed) = outdentSingleLine(line, tabWidth)
+            val newCol = (cursorCol - removed).coerceIn(0, updated.length)
+            return updated to newCol
+        }
+
+        fun applyShiftTabOutdentOnLines(targetLines: List<String>, tabWidth: Int): Pair<List<String>, List<Int>> {
+            val newLines = ArrayList<String>(targetLines.size)
+            val removedCounts = ArrayList<Int>(targetLines.size)
+            for (line in targetLines) {
+                val (updated, removed) = outdentSingleLine(line, tabWidth)
+                newLines.add(updated)
+                removedCounts.add(removed)
+            }
+            return newLines to removedCounts
+        }
+
+        private val MD_ORDERED_LIST_PREFIX_REGEX = Regex("""^(\d+)\.\s""")
+        private val MD_EMPTY_QUOTE_REGEX = Regex("""^(?:>[ \t]*)+$""")
+        private val MD_QUOTE_PREFIX_REGEX = Regex("""^((?:>[ \t]*)*>[ \t]+)""")
+
+        data class ListPrefixMatch(
+            val prefix: String,
+            val nextPrefix: String,
+            val isEmptyItem: Boolean
+        )
+
+        fun matchListPrefix(line: String, indentLen: Int): ListPrefixMatch? {
+            val rest = line.substring(indentLen.coerceIn(0, line.length))
+            return when {
+                rest.startsWith("- [ ] ") -> ListPrefixMatch("- [ ] ", "- [ ] ", rest.length == 6)
+                rest.startsWith("- [x] ") || rest.startsWith("- [X] ") -> ListPrefixMatch(rest.substring(0, 6), "- [ ] ", rest.length == 6)
+                rest.startsWith("- ") -> ListPrefixMatch("- ", "- ", rest.length == 2)
+                rest.startsWith("* ") -> ListPrefixMatch("* ", "* ", rest.length == 2)
+                MD_EMPTY_QUOTE_REGEX.matches(rest) -> {
+                    val nextPrefix = if (rest.endsWith(" ") || rest.endsWith("\t")) rest else "$rest "
+                    ListPrefixMatch(rest, nextPrefix, isEmptyItem = true)
+                }
+                else -> {
+                    val quoteMatch = MD_QUOTE_PREFIX_REGEX.find(rest)
+                    if (quoteMatch != null) {
+                        val p = quoteMatch.groupValues[1]
+                        return ListPrefixMatch(p, p, rest.length == p.length)
+                    }
+                    val m = MD_ORDERED_LIST_PREFIX_REGEX.find(rest)
+                    if (m != null) {
+                        val num = m.groupValues[1].toIntOrNull() ?: 1
+                        val p = m.value
+                        ListPrefixMatch(p, "${num + 1}. ", rest.length == p.length)
+                    } else null
+                }
+            }
+        }
+
+        fun applySmartEnterOnLines(
+            targetLines: MutableList<String>,
+            cursorLine: Int,
+            cursorCol: Int,
+            autoIndent: Boolean = true
+        ): Pair<Int, Int> {
+            if (targetLines.isEmpty()) {
+                targetLines.add("")
+                targetLines.add("")
+                return 1 to 0
+            }
+            val safeLine = cursorLine.coerceIn(0, targetLines.lastIndex)
+            val current = targetLines[safeLine]
+            val safeCol = cursorCol.coerceIn(0, current.length)
+            val indentLen = current.takeWhile { it == ' ' || it == '\t' }.length
+            val prefixIndent = current.substring(0, min(indentLen, safeCol))
+            val listMatch = matchListPrefix(current, indentLen)
+            if (listMatch != null && safeCol >= indentLen + listMatch.prefix.length) {
+                if (listMatch.isEmptyItem && safeCol == current.length) {
+                    targetLines[safeLine] = ""
+                    return safeLine to 0
+                }
+                val insertText = "\n$prefixIndent${listMatch.nextPrefix}"
+                val parts = insertText.split('\n')
+                val firstLine = current.substring(0, safeCol) + parts[0]
+                val secondLine = parts[1] + current.substring(safeCol)
+                targetLines[safeLine] = firstLine
+                targetLines.add(safeLine + 1, secondLine)
+                return (safeLine + 1) to parts[1].length
+            }
+            val insertIndent = if (autoIndent) prefixIndent else ""
+            val firstLine = current.substring(0, safeCol)
+            val secondLine = insertIndent + current.substring(safeCol)
+            targetLines[safeLine] = firstLine
+            targetLines.add(safeLine + 1, secondLine)
+            return (safeLine + 1) to insertIndent.length
+        }
+
+        fun isHangulChar(ch: Char): Boolean =
+            ch in '\uAC00'..'\uD7A3' ||
+                ch in '\u1100'..'\u11FF' ||
+                ch in '\u3130'..'\u318F' ||
+                ch in '\uA960'..'\uA97F' ||
+                ch in '\uD7B0'..'\uD7FF'
+
+        fun isNonHangulNonWordDelimiter(text: String): Boolean =
+            text.isNotEmpty() && text.none { isHangulChar(it) || it.isLetterOrDigit() }
+
+        fun shouldFinalizeHangulComposing(
+            line: String,
+            composingStart: Int,
+            composingEnd: Int,
+            incomingText: String
+        ): Boolean {
+            if (composingStart < 0 || composingEnd <= composingStart || composingEnd > line.length || incomingText.isEmpty()) {
+                return false
+            }
+            val composingText = line.substring(composingStart, composingEnd)
+            return composingText.any(::isHangulChar) && incomingText.none(::isHangulChar)
+        }
+
+        fun resolveEditorInputType(): Int =
+            InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_MULTI_LINE or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+
+        fun applyDeleteBackwardOnSingleLine(
+            line: String,
+            cursorCol: Int,
+            composingStart: Int,
+            composingEnd: Int,
+            emptyAutoPair: Boolean = false
+        ): LineImeEditResult {
+            val safeCol = cursorCol.coerceIn(0, line.length)
+            if (safeCol > 0) {
+                val removeEnd = if (composingStart < 0 && emptyAutoPair && safeCol < line.length) {
+                    safeCol + 1
+                } else {
+                    safeCol
+                }
+                val updated = line.removeRange(safeCol - 1, removeEnd)
+                return LineImeEditResult(updated, safeCol - 1, -1, -1, true)
+            }
+            if (composingStart >= 0 && composingEnd > composingStart && composingStart < line.length) {
+                val safeEnd = min(line.length, composingEnd)
+                val updated = line.removeRange(composingStart, safeEnd)
+                return LineImeEditResult(updated, composingStart, -1, -1, true)
+            }
+            return LineImeEditResult(line, safeCol, -1, -1, false)
+        }
+
+        fun applyImeTextOnSingleLine(
+            line: String,
+            cursorCol: Int,
+            composingStart: Int,
+            composingEnd: Int,
+            text: String,
+            isComposing: Boolean
+        ): LineImeEditResult {
+            var effCursorCol = cursorCol.coerceIn(0, line.length)
+            var effCompStart = composingStart
+            var effCompEnd = composingEnd
+            val flushedHangul = shouldFinalizeHangulComposing(line, effCompStart, effCompEnd, text)
+            if (flushedHangul) {
+                effCursorCol = effCompEnd
+                effCompStart = -1
+                effCompEnd = -1
+            }
+            val effectiveIsComposing = isComposing &&
+                text.isNotEmpty() &&
+                !flushedHangul &&
+                !isNonHangulNonWordDelimiter(text)
+            val hasValidComposing = effCompStart >= 0 && effCompEnd >= effCompStart && effCompEnd <= line.length
+            val replaceStart = if (hasValidComposing) effCompStart else effCursorCol
+            val replaceEnd = if (hasValidComposing) effCompEnd else effCursorCol
+            val updated = line.substring(0, replaceStart) + text + line.substring(replaceEnd)
+            val nextCursorCol = replaceStart + text.length
+            return if (effectiveIsComposing && text.isNotEmpty()) {
+                LineImeEditResult(updated, nextCursorCol, replaceStart, nextCursorCol, true)
+            } else {
+                LineImeEditResult(updated, nextCursorCol, -1, -1, replaceStart != replaceEnd || text.isNotEmpty())
+            }
         }
     }
 }

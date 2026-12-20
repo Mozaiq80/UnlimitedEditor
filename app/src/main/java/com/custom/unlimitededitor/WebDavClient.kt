@@ -40,6 +40,120 @@ object WebDavClient {
         return URLEncoder.encode(segment, "UTF-8").replace("+", "%20")
     }
 
+    fun buildRenamedUrl(sourceUrl: String, newName: String): String {
+        val cleanName = newName.trim()
+        if (cleanName.isEmpty() || cleanName.contains('/') || cleanName.contains('\\')) {
+            throw IllegalArgumentException("Invalid name")
+        }
+        val isDir = sourceUrl.endsWith("/")
+        val trimmed = sourceUrl.trimEnd('/')
+        val slashIdx = trimmed.lastIndexOf('/')
+        if (slashIdx <= "https://".length) {
+            throw IllegalArgumentException("Invalid source URL")
+        }
+        val base = trimmed.substring(0, slashIdx + 1)
+        val encoded = encodeSegment(cleanName)
+        return if (isDir) "$base$encoded/" else "$base$encoded"
+    }
+
+    fun deleteResource(
+        resourceUrl: String,
+        username: String,
+        password: String,
+        context: Context? = null
+    ) {
+        val url = URL(resourceUrl)
+        val conn = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = "DELETE"
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            if (username.isNotEmpty() || password.isNotEmpty()) {
+                setRequestProperty("Authorization", buildAuthHeader(username, password))
+            }
+        }
+        try {
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val respMsg = conn.responseMessage ?: ""
+                val msg = context?.getString(R.string.err_webdav_server_response, "HTTP $code ($respMsg)")
+                    ?: "Delete failed HTTP $code ($respMsg)"
+                throw IllegalStateException(msg)
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    fun renameResource(
+        sourceUrl: String,
+        newName: String,
+        username: String,
+        password: String,
+        context: Context? = null
+    ): String {
+        val destUrl = buildRenamedUrl(sourceUrl, newName)
+        if (destUrl == sourceUrl) return destUrl
+        val url = URL(sourceUrl)
+        val isHttps = url.protocol.equals("https", ignoreCase = true)
+        val host = url.host
+        val port = if (url.port > 0) url.port else if (isHttps) 443 else 80
+        val rawPath: String = try {
+            url.toURI().rawPath ?: ""
+        } catch (_: Exception) {
+            url.path ?: ""
+        }
+        val path = rawPath.ifEmpty { "/" }
+
+        val socket: Socket = if (isHttps) {
+            SSLSocketFactory.getDefault().createSocket(host, port)
+        } else {
+            Socket(host, port)
+        }
+        socket.soTimeout = 15_000
+
+        try {
+            val sb = StringBuilder()
+            sb.append("MOVE ").append(path).append(" HTTP/1.1\r\n")
+            sb.append("Host: ").append(host).append(if ((isHttps && port != 443) || (!isHttps && port != 80)) ":$port" else "").append("\r\n")
+            sb.append("Destination: ").append(destUrl).append("\r\n")
+            sb.append("Overwrite: F\r\n")
+            sb.append("Content-Length: 0\r\n")
+            if (username.isNotEmpty() || password.isNotEmpty()) {
+                sb.append("Authorization: ").append(buildAuthHeader(username, password)).append("\r\n")
+            }
+            sb.append("Connection: close\r\n\r\n")
+
+            val out = socket.getOutputStream()
+            out.write(sb.toString().toByteArray(Charsets.UTF_8))
+            out.flush()
+
+            val inp = socket.getInputStream()
+            val headerBytes = ByteArrayOutputStream()
+            var prev3 = 0
+            var prev2 = 0
+            var prev1 = 0
+            while (true) {
+                val b = inp.read()
+                if (b < 0) break
+                headerBytes.write(b)
+                if (prev3 == 13 && prev2 == 10 && prev1 == 13 && b == 10) break
+                prev3 = prev2; prev2 = prev1; prev1 = b
+            }
+
+            val headerStr = headerBytes.toString("ISO-8859-1")
+            val statusLine = headerStr.lineSequence().firstOrNull() ?: ""
+            val statusCode = statusLine.split(' ').getOrNull(1)?.toIntOrNull() ?: 0
+            if (statusCode !in 200..299) {
+                val msg = context?.getString(R.string.err_webdav_server_response, statusLine)
+                    ?: "Server response error: $statusLine"
+                throw IllegalStateException(msg)
+            }
+            return destUrl
+        } finally {
+            try { socket.close() } catch (_: Exception) { }
+        }
+    }
+
     fun downloadBytes(fileUrl: String, username: String, password: String): ByteArray {
         val url = URL(fileUrl)
         val conn = (url.openConnection() as HttpURLConnection).apply {

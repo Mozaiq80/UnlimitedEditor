@@ -16,8 +16,10 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.text.InputType
+import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
 import android.view.KeyEvent
@@ -141,8 +143,14 @@ class MainActivity : AppCompatActivity() {
     private val quickBarButtons = ArrayList<TextView>()
     private var currentQuickBarMode: QuickBarMode? = null
     private var isPhoneQuickBarCursorPage: Boolean = false
+    private var btnPhonePageToggle: TextView? = null
+    private var lastConfigDensityDpi: Int = -1
+    private var lastConfigFontScale: Float = -1f
+    private var lastConfigDisplayId: Int? = null
+    private var lastConfigDexMode: Boolean = false
 
     private val flatButtons = ArrayList<TextView>()
+    private val menuBarButtons = HashSet<TextView>()
     private val tabs: ArrayList<TabSession> get() = EditorSessionStore.tabs
     private var currentTabIndex: Int
         get() = EditorSessionStore.currentTabIndex
@@ -240,6 +248,10 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         EditorSettings.load(this)
+        lastConfigDensityDpi = resources.configuration.densityDpi
+        lastConfigFontScale = resources.configuration.fontScale
+        lastConfigDisplayId = currentDisplayId()
+        lastConfigDexMode = isSamsungDexMode(resources.configuration)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -250,7 +262,7 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
         fun makeDivider(): View = View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 2)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
         }
 
         val menuScroll = HorizontalScrollView(this).apply {
@@ -259,20 +271,25 @@ class MainActivity : AppCompatActivity() {
         }
         menuBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(10, 6, 10, 6)
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val btnSidebarToggle = makeFlatBtn("📁", bold = true) { toggleSidebar() }
-        menuBar.addView(btnSidebarToggle)
+        val menuItemMinH = dpToPx(if (isDexOrHardwareKeyboardMode()) 32 else 40)
+        val menuItemPadV = dpToPx(if (isDexOrHardwareKeyboardMode()) 4 else 8)
+        val btnSidebarToggle = makeFlatBtn("📁", 14f, bold = false) { toggleSidebar() }
+        btnFileMenu = makeFlatBtn("${getString(R.string.menu_file)} \u25BE", 14f, bold = false) { showFileDropdown(it) }
+        val btnEditMenu = makeFlatBtn("${getString(R.string.menu_edit)} \u25BE", 14f, bold = false) { showEditDropdown(it) }
+        val btnNavigateMenu = makeFlatBtn("${getString(R.string.menu_navigate)} \u25BE", 14f, bold = false) { showNavigateDropdown(it) }
+        val btnToolsMenu = makeFlatBtn("${getString(R.string.menu_tools)} \u25BE", 14f, bold = false) { showToolsDropdown(it) }
+        val btnSettingsDirect = makeFlatBtn(getString(R.string.menu_settings), 14f, bold = false) { showSettingsDialog() }
 
-        btnFileMenu = makeFlatBtn("${getString(R.string.menu_file)} \u25BE", bold = true) { showFileDropdown(it) }
-        val btnEditMenu = makeFlatBtn("${getString(R.string.menu_edit)} \u25BE", bold = true) { showEditDropdown(it) }
-        val btnNavigateMenu = makeFlatBtn("${getString(R.string.menu_navigate)} \u25BE", bold = true) { showNavigateDropdown(it) }
-        val btnToolsMenu = makeFlatBtn("${getString(R.string.menu_tools)} \u25BE", bold = true) { showToolsDropdown(it) }
-        val btnSettingsDirect = makeFlatBtn(getString(R.string.menu_settings), bold = true) { showSettingsDialog() }
-
-        listOf(btnFileMenu, btnEditMenu, btnNavigateMenu, btnToolsMenu, btnSettingsDirect).forEach {
+        listOf(btnSidebarToggle, btnFileMenu, btnEditMenu, btnNavigateMenu, btnToolsMenu, btnSettingsDirect).forEach {
+            it.setPadding(dpToPx(12), menuItemPadV, dpToPx(12), menuItemPadV)
+            it.minimumHeight = menuItemMinH
+            it.minHeight = menuItemMinH
+            (it.layoutParams as? LinearLayout.LayoutParams)?.setMargins(dpToPx(2), 0, dpToPx(2), 0)
+            menuBarButtons.add(it)
             menuBar.addView(it)
         }
         menuScroll.addView(menuBar)
@@ -284,7 +301,7 @@ class MainActivity : AppCompatActivity() {
         }
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(10, 6, 10, 6)
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             gravity = Gravity.CENTER_VERTICAL
         }
         tabScroll.addView(tabBar)
@@ -316,7 +333,7 @@ class MainActivity : AppCompatActivity() {
         }
         quickBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(8, 6, 8, 6)
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             gravity = Gravity.CENTER_VERTICAL
         }
         rebuildQuickBar(resources.configuration, force = true)
@@ -325,15 +342,15 @@ class MainActivity : AppCompatActivity() {
         bottomDivider = makeDivider()
         bottomBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(18, 8, 14, 10)
+            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
             gravity = Gravity.CENTER_VERTICAL
         }
 
         statusText = TextView(this).apply {
             text = getString(R.string.status_line_col, 1, 1, 1, "")
-            textSize = 12.5f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(10, 6, 10, 6)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            typeface = Typeface.DEFAULT
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             isFocusable = true
             setOnClickListener { showJumpDialog() }
             setOnFocusChangeListener { v, hasFocus ->
@@ -401,6 +418,15 @@ class MainActivity : AppCompatActivity() {
             onOpenPublishAccounts = { showPublishAccountsDialog { fileExplorerSidebar.refresh() } },
             onOpenGitHubFile = { item -> downloadAndOpenGitHubFile(item) },
             onOpenNotionPage = { page -> downloadAndOpenNotionPage(page) },
+            onRenameSafFile = { uri, name -> showRenameSafFileDialog(uri, name) },
+            onDeleteSafFile = { uri, name -> confirmDeleteSafFile(uri, name) },
+            onRenameWebDavFile = { url, name -> showRenameWebDavFileDialog(url, name) },
+            onDeleteWebDavFile = { url, name -> confirmDeleteWebDavFile(url, name) },
+            onRenameGitHubFile = { item -> showRenameGitHubFileDialog(item) },
+            onDeleteGitHubFile = { item -> confirmDeleteGitHubFile(item) },
+            onRenameNotionPage = { page -> showRenameNotionPageDialog(page) },
+            onDeleteNotionPage = { page -> confirmDeleteNotionPage(page) },
+            onSaveCurrentTabToSelectedStorage = { targetMode -> requestSaveCurrentTabToStorage(targetMode) },
             onCloseSidebar = { if (isSidebarVisible) toggleSidebar() }
         ).apply {
             visibility = View.GONE
@@ -578,34 +604,258 @@ class MainActivity : AppCompatActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        val newDisplayId = currentDisplayId()
+        val newDexMode = isSamsungDexMode(newConfig)
+        val metricsChanged = hasDisplayMetricsOrDexChanged(
+            prevDensityDpi = lastConfigDensityDpi,
+            newDensityDpi = newConfig.densityDpi,
+            prevFontScale = lastConfigFontScale,
+            newFontScale = newConfig.fontScale,
+            prevDisplayId = lastConfigDisplayId,
+            newDisplayId = newDisplayId,
+            prevDexMode = lastConfigDexMode,
+            newDexMode = newDexMode
+        )
+        lastConfigDensityDpi = newConfig.densityDpi
+        lastConfigFontScale = newConfig.fontScale
+        lastConfigDisplayId = newDisplayId
+        lastConfigDexMode = newDexMode
+
         if (::quickBar.isInitialized) {
             rebuildQuickBar(newConfig, force = true)
         }
         editorView.post {
             editorView.applyAllSettings()
             applyCompactHeaderIfNeeded()
-            updateSidebarLayout()
+            updateSidebarLayout(refreshData = false)
+            if (metricsChanged || isSidebarVisible) {
+                fileExplorerSidebar.onDisplayMetricsChanged()
+            } else {
+                fileExplorerSidebar.applyTheme(editorView.currentTheme)
+            }
             updateStatusBarCompactness()
             rebuildTabBar()
             applyEmptyStateTheme(editorView.currentTheme)
-            fileExplorerSidebar.applyTheme(editorView.currentTheme)
             updateInteractiveStatusBar()
+        }
+    }
+
+    private fun dpToPx(dp: Int): Int =
+        (dp * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+    private fun styleThemedInput(editText: EditText, theme: EditorTheme) {
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        editText.typeface = Typeface.DEFAULT
+        editText.setTextColor(theme.text)
+        editText.setHintTextColor(theme.mutedText)
+        editText.minimumHeight = dpToPx(44)
+        editText.minHeight = dpToPx(44)
+        editText.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+        editText.background = GradientDrawable().apply {
+            setColor(theme.surfaceBg)
+            cornerRadius = dpToPx(8).toFloat()
+            setStroke(dpToPx(1), theme.chromeBorder)
+        }
+        editText.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = dpToPx(8)
+        }
+    }
+
+    private fun makeThemedSpinnerAdapter(items: List<String>, theme: EditorTheme): ArrayAdapter<String> {
+        return object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, items) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity)
+                tv.text = getItem(position) ?: ""
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                tv.typeface = Typeface.DEFAULT
+                tv.setTextColor(theme.text)
+                tv.maxLines = 1
+                tv.ellipsize = android.text.TextUtils.TruncateAt.END
+                tv.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+                return tv
+            }
+
+            override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
+                val tv = (convertView as? TextView) ?: TextView(this@MainActivity)
+                tv.text = getItem(position) ?: ""
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                tv.typeface = Typeface.DEFAULT
+                tv.setTextColor(theme.text)
+                tv.setBackgroundColor(theme.bg)
+                tv.setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+                return tv
+            }
+        }
+    }
+
+    private fun styleThemedSpinner(spinner: Spinner, theme: EditorTheme) {
+        spinner.minimumHeight = dpToPx(44)
+        spinner.background = GradientDrawable().apply {
+            setColor(theme.surfaceBg)
+            cornerRadius = dpToPx(8).toFloat()
+            setStroke(dpToPx(1), theme.chromeBorder)
+        }
+        spinner.setPopupBackgroundDrawable(GradientDrawable().apply {
+            setColor(theme.bg)
+            cornerRadius = dpToPx(10).toFloat()
+            setStroke(dpToPx(1), theme.chromeBorder)
+        })
+        spinner.layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            bottomMargin = dpToPx(8)
+        }
+    }
+
+    private fun makeThemedSecondaryButton(
+        label: String,
+        theme: EditorTheme,
+        onClick: () -> Unit
+    ): TextView {
+        return TextView(this).apply {
+            text = label
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.text)
+            gravity = Gravity.CENTER
+            minimumHeight = dpToPx(40)
+            minHeight = dpToPx(40)
+            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                setColor(theme.surfaceBg)
+                cornerRadius = dpToPx(8).toFloat()
+                setStroke(dpToPx(1), theme.chromeBorder)
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun styleThemedRadioButton(rb: RadioButton, theme: EditorTheme) {
+        rb.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        rb.typeface = Typeface.DEFAULT
+        rb.setTextColor(theme.text)
+        rb.buttonTintList = android.content.res.ColorStateList.valueOf(theme.accent)
+        rb.minimumHeight = dpToPx(40)
+        rb.minHeight = dpToPx(40)
+    }
+
+    private fun makeThemedDialogShell(
+        title: String,
+        bodyView: View,
+        negativeText: String,
+        positiveText: String,
+        theme: EditorTheme
+    ): Triple<LinearLayout, TextView, TextView> {
+        val shell = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(theme.bg)
+                cornerRadius = dpToPx(16).toFloat()
+                setStroke(dpToPx(1), theme.chromeBorder)
+            }
+        }
+        val titleTv = TextView(this).apply {
+            tag = "dialog_shell_title"
+            text = title
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.text)
+            setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(12))
+        }
+        val topDivider = View(this).apply {
+            setBackgroundColor(theme.chromeBorder)
+        }
+        val bottomDivider = View(this).apply {
+            setBackgroundColor(theme.chromeBorder)
+        }
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(dpToPx(16), dpToPx(12), dpToPx(16), dpToPx(12))
+        }
+        val negBtn = TextView(this).apply {
+            text = negativeText
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.mutedText)
+            gravity = Gravity.CENTER
+            minimumHeight = dpToPx(40)
+            minHeight = dpToPx(40)
+            setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8))
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = dpToPx(8).toFloat()
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                marginEnd = dpToPx(8)
+            }
+        }
+        val posBtn = TextView(this).apply {
+            text = positiveText
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.textOnAccent)
+            gravity = Gravity.CENTER
+            minimumHeight = dpToPx(44)
+            minHeight = dpToPx(44)
+            setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(8))
+            isClickable = true
+            isFocusable = true
+            background = GradientDrawable().apply {
+                setColor(theme.accent)
+                cornerRadius = dpToPx(8).toFloat()
+            }
+        }
+        footer.addView(negBtn)
+        footer.addView(posBtn)
+
+        shell.addView(titleTv, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        shell.addView(topDivider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1)))
+        shell.addView(bodyView, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        shell.addView(bottomDivider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1)))
+        shell.addView(footer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        return Triple(shell, negBtn, posBtn)
+    }
+
+    private fun configureThemedDialogWindow(dialog: android.app.Dialog) {
+        dialog.window?.apply {
+            setBackgroundDrawableResource(android.R.color.transparent)
+            val width = (resources.displayMetrics.widthPixels * 0.92f).toInt()
+                .coerceAtMost(dpToPx(560))
+            val maxHeight = (resources.displayMetrics.heightPixels * 0.88f).toInt()
+            setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
+            decorView.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                if (v.height > maxHeight) {
+                    setLayout(width, maxHeight)
+                }
+            }
         }
     }
 
     private fun makeFlatBtn(label: String, sizeSp: Float = 13f, bold: Boolean = false, onClick: (View) -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = sizeSp
-            if (bold) typeface = Typeface.DEFAULT_BOLD
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
+            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             gravity = Gravity.CENTER
-            setPadding(24, 12, 24, 12)
+            setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
             isFocusable = true
             isFocusableInTouchMode = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(4, 2, 4, 2) }
+            ).apply { setMargins(dpToPx(2), dpToPx(2), dpToPx(2), dpToPx(2)) }
             setOnClickListener { onClick(it) }
             setOnFocusChangeListener { _, hasFocus ->
                 val active = (this == btnSelectMode && ::editorView.isInitialized && editorView.isSelectionMode) ||
@@ -691,12 +941,14 @@ class MainActivity : AppCompatActivity() {
         btnUndo = null
         btnSelectMode = null
         btnScrapMode = null
+        btnPhonePageToggle = null
 
         val isPhoneTouch = (targetMode == QuickBarMode.PHONE_TOUCH)
-        val btnTextSize = if (isPhoneTouch) 12f else 12.5f
-        val slimMarginPx = (2 * resources.displayMetrics.density).toInt().coerceAtLeast(2)
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density).toInt().coerceAtLeast(1)
+        val btnTextSize = if (isPhoneTouch) PHONE_QUICK_BAR_BUTTON_TEXT_SP else 12.5f
         if (isPhoneTouch) {
-            quickBar.setPadding(4, 2, 4, 2)
+            quickBar.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
         }
 
         val specs = buildQuickBarSpecs(targetMode, isPhoneQuickBarCursorPage)
@@ -706,7 +958,7 @@ class MainActivity : AppCompatActivity() {
                 QuickBarAction.TOGGLE_PHONE_PAGE -> {
                     val label = if (isPhoneQuickBarCursorPage) "\u26A1" else "\u2328"
                     fullCd = getString(if (isPhoneQuickBarCursorPage) R.string.quick_cd_page_actions else R.string.quick_cd_page_cursor)
-                    makeFlatBtn(label, if (isPhoneTouch) 12f else 13f, bold = true) {
+                    makeFlatBtn(label, if (isPhoneTouch) PHONE_QUICK_BAR_TOGGLE_TEXT_SP else 13f, bold = true) {
                         isPhoneQuickBarCursorPage = !isPhoneQuickBarCursorPage
                         quickBar.post {
                             rebuildQuickBar(resources.configuration, force = true)
@@ -714,7 +966,7 @@ class MainActivity : AppCompatActivity() {
                                 quickScroll.scrollTo(0, 0)
                             }
                         }
-                    }
+                    }.also { btnPhonePageToggle = it }
                 }
                 QuickBarAction.SAVE -> {
                     fullCd = getString(R.string.cmd_save)
@@ -837,10 +1089,23 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             if (isPhoneTouch) {
-                btn.setPadding(10, 12, 10, 12)
+                val minH = dp(PHONE_QUICK_BAR_MIN_HEIGHT_DP.toFloat())
+                btn.minHeight = minH
+                btn.minimumHeight = minH
+                if (spec.action == QuickBarAction.TOGGLE_PHONE_PAGE) {
+                    val minW = dp(PHONE_QUICK_BAR_TOGGLE_MIN_WIDTH_DP.toFloat())
+                    btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, PHONE_QUICK_BAR_TOGGLE_TEXT_SP)
+                    btn.minWidth = minW
+                    btn.minimumWidth = minW
+                    btn.setPadding(dp(10f), dp(8f), dp(10f), dp(8f))
+                    (btn.layoutParams as? LinearLayout.LayoutParams)?.setMargins(dp(2f), dp(2f), dp(4f), dp(2f))
+                } else {
+                    btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, PHONE_QUICK_BAR_BUTTON_TEXT_SP)
+                    btn.setPadding(dp(5f), dp(8f), dp(5f), dp(8f))
+                    (btn.layoutParams as? LinearLayout.LayoutParams)?.setMargins(dp(2f), dp(2f), dp(2f), dp(2f))
+                }
                 btn.maxLines = 1
                 btn.isSingleLine = true
-                (btn.layoutParams as? LinearLayout.LayoutParams)?.setMargins(slimMarginPx, 2, slimMarginPx, 2)
                 if (!fullCd.isNullOrEmpty()) {
                     btn.contentDescription = fullCd
                 }
@@ -857,28 +1122,27 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyCompactHeaderIfNeeded() {
         val isNarrow = resources.configuration.screenWidthDp <= 600
+        val isDex = isDexOrHardwareKeyboardMode()
+        val menuMinH = dpToPx(if (isDex) 32 else 40)
+        val menuPadV = dpToPx(if (isDex) 4 else 8)
+        menuBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+        for (i in 0 until menuBar.childCount) {
+            (menuBar.getChildAt(i) as? TextView)?.apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                typeface = Typeface.DEFAULT
+                setPadding(dpToPx(if (isNarrow) 8 else 12), menuPadV, dpToPx(if (isNarrow) 8 else 12), menuPadV)
+                minimumHeight = menuMinH
+                minHeight = menuMinH
+            }
+        }
         if (isNarrow) {
-            menuBar.setPadding(6, 2, 6, 2)
-            tabBar.setPadding(6, 2, 6, 2)
-            quickBar.setPadding(6, 2, 6, 2)
-            bottomBar.setPadding(10, 4, 10, 4)
-            for (i in 0 until menuBar.childCount) {
-                (menuBar.getChildAt(i) as? TextView)?.apply {
-                    textSize = 11.5f
-                    setPadding(12, 6, 12, 6)
-                }
-            }
+            tabBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            quickBar.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4))
+            bottomBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
         } else {
-            menuBar.setPadding(10, 6, 10, 6)
-            tabBar.setPadding(10, 6, 10, 6)
-            quickBar.setPadding(8, 6, 8, 6)
-            bottomBar.setPadding(18, 8, 14, 10)
-            for (i in 0 until menuBar.childCount) {
-                (menuBar.getChildAt(i) as? TextView)?.apply {
-                    textSize = 13f
-                    setPadding(18, 10, 18, 10)
-                }
-            }
+            tabBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            quickBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            bottomBar.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
         }
     }
 
@@ -901,7 +1165,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
+        if (!hasFocus) {
+            if (::editorView.isInitialized) editorView.isHardwareShiftPressed = false
+            return
+        }
         activeNotionClipboardSync?.invoke()
         if (!isScrapMode) return
         val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -1359,7 +1626,7 @@ class MainActivity : AppCompatActivity() {
         }
         addSwitchRow(getString(R.string.settings_app_lock), getString(R.string.settings_app_lock_desc), EditorSettings.appLockEnabled) { checked ->
             if (checked && !canUseAppLock()) {
-                Toast.makeText(this, getString(R.string.app_lock_unavailable), Toast.LENGTH_LONG).show()
+                showSmartNotification(getString(R.string.app_lock_unavailable), isLongError = false)
                 EditorSettings.appLockEnabled = false
             } else {
                 EditorSettings.appLockEnabled = checked
@@ -1428,25 +1695,31 @@ class MainActivity : AppCompatActivity() {
 
     // --- 외부 발행 플랫폼 계정 설정 (WordPress / GitHub / Notion) ---
     private fun showPublishAccountsDialog(onSaved: (() -> Unit)? = null) {
-        val scroll = ScrollView(this).apply { setPadding(36, 16, 36, 16) }
-        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val theme = editorView.currentTheme
+        val scroll = ScrollView(this)
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dpToPx(16), dpToPx(8), dpToPx(16), dpToPx(16))
+        }
 
-        fun addHeader(title: String) {
+        fun addHeader(title: String, isFirst: Boolean = false) {
             container.addView(TextView(this).apply {
                 text = title
-                textSize = 13.5f
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.parseColor("#0284C7"))
-                setPadding(0, 18, 0, 6)
+                setTextColor(theme.infoText)
+                setPadding(0, if (isFirst) dpToPx(8) else dpToPx(16), 0, dpToPx(8))
             })
         }
 
         fun addCaption(caption: String, linkUrl: String? = null) {
             container.addView(TextView(this).apply {
                 text = caption
-                textSize = 11.5f
-                setTextColor(if (linkUrl != null) Color.parseColor("#0284C7") else Color.GRAY)
-                setPadding(4, 2, 4, 8)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT
+                setTextColor(if (linkUrl != null) theme.infoText else theme.mutedText)
+                setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(8))
+                setLineSpacing(0f, 1.25f)
                 if (linkUrl != null) {
                     paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
                     setOnClickListener { openExternalUrl(linkUrl) }
@@ -1454,20 +1727,23 @@ class MainActivity : AppCompatActivity() {
             })
         }
 
-        addHeader(getString(R.string.publish_sec_wordpress))
+        addHeader(getString(R.string.publish_sec_wordpress), isFirst = true)
         val wpUrl = EditText(this).apply {
             hint = getString(R.string.hint_wp_url)
             setText(EditorSettings.wpSiteUrl)
             inputType = InputType.TYPE_TEXT_VARIATION_URI
+            styleThemedInput(this, theme)
         }
         val wpUser = EditText(this).apply {
             hint = getString(R.string.hint_wp_user)
             setText(EditorSettings.wpUsername)
+            styleThemedInput(this, theme)
         }
         val hasSavedWpPass = EditorSettings.wpAppPassword.isNotEmpty()
         val wpPass = EditText(this).apply {
             hint = if (hasSavedWpPass) getString(R.string.hint_secret_saved) else getString(R.string.hint_wp_app_pass)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            styleThemedInput(this, theme)
         }
         container.addView(wpUrl)
         container.addView(wpUser)
@@ -1477,23 +1753,28 @@ class MainActivity : AppCompatActivity() {
         val ghRepo = EditText(this).apply {
             hint = getString(R.string.hint_gh_repo)
             setText(EditorSettings.ghOwnerRepo)
+            styleThemedInput(this, theme)
         }
         val ghBranch = EditText(this).apply {
             hint = getString(R.string.hint_gh_branch)
             setText(EditorSettings.ghBranch)
+            styleThemedInput(this, theme)
         }
         val hasSavedGhToken = EditorSettings.ghToken.isNotEmpty()
         val ghToken = EditText(this).apply {
             hint = if (hasSavedGhToken) getString(R.string.hint_secret_saved) else getString(R.string.hint_gh_token)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            styleThemedInput(this, theme)
         }
         val ghPostsDir = EditText(this).apply {
             hint = getString(R.string.hint_gh_posts_dir)
             setText(EditorSettings.ghPostsDir)
+            styleThemedInput(this, theme)
         }
         val ghImagesDir = EditText(this).apply {
             hint = getString(R.string.hint_gh_images_dir)
             setText(EditorSettings.ghImagesDir)
+            styleThemedInput(this, theme)
         }
         container.addView(ghRepo)
         container.addView(ghBranch)
@@ -1505,49 +1786,40 @@ class MainActivity : AppCompatActivity() {
         addCaption(getString(R.string.caption_gh_images_dir))
 
         addHeader(getString(R.string.publish_sec_notion))
-        val theme = editorView.currentTheme
-        val density = resources.displayMetrics.density
-        val guideCardBg = if (theme == EditorTheme.CONSOLE_CHROME) theme.bg else theme.chromeBg
-        val guideCardBorder = theme.chromeBorder
-        val guideTitleColor = if (theme == EditorTheme.CONSOLE_CHROME) theme.chromeBorder else theme.accent
-        val guideBodyColor = theme.text
 
         var isNotionGuideExpanded =
             EditorSettings.notionToken.trim().isEmpty() || EditorSettings.notionParentPageId.trim().isEmpty()
 
         val notionGuideCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val padH = (12 * density).toInt()
-            val padV = (10 * density).toInt()
-            setPadding(padH, padV, padH, padV)
+            setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = (4 * density).toInt()
-                bottomMargin = (10 * density).toInt()
+                bottomMargin = dpToPx(12)
             }
             background = GradientDrawable().apply {
-                setColor(guideCardBg)
-                cornerRadius = 10f * density
-                setStroke((1.5f * density).toInt().coerceAtLeast(1), guideCardBorder)
+                setColor(theme.surfaceBg)
+                cornerRadius = dpToPx(10).toFloat()
+                setStroke(dpToPx(1), theme.chromeBorder)
             }
         }
         val notionGuideTitleTv = TextView(this).apply {
-            textSize = 12.5f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(guideTitleColor)
+            setTextColor(theme.infoText)
             isClickable = true
             isFocusable = true
-            val titlePadV = (2 * density).toInt()
-            setPadding(0, titlePadV, 0, titlePadV)
+            setPadding(0, dpToPx(4), 0, dpToPx(4))
         }
         val notionGuideBodyTv = TextView(this).apply {
             text = getString(R.string.notion_guide_card_body)
-            textSize = 11.5f
-            setTextColor(guideBodyColor)
-            setLineSpacing(0f, 1.25f)
-            setPadding(0, (6 * density).toInt(), 0, (2 * density).toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT
+            setTextColor(theme.text)
+            setLineSpacing(0f, 1.3f)
+            setPadding(0, dpToPx(8), 0, 0)
         }
         fun updateNotionGuideCard() {
             val indicator = if (isNotionGuideExpanded) "\u25BE " else "\u25B8 "
@@ -1567,37 +1839,50 @@ class MainActivity : AppCompatActivity() {
         val notionToken = EditText(this).apply {
             hint = if (hasSavedNotionToken) getString(R.string.hint_secret_saved) else getString(R.string.hint_notion_token)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            styleThemedInput(this, theme)
         }
         val notionPageId = EditText(this).apply {
             hint = getString(R.string.hint_notion_page_id)
             setText(EditorSettings.notionParentPageId)
+            styleThemedInput(this, theme)
         }
         val notionSelectedPageTv = TextView(this).apply {
-            textSize = 12f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#15803D"))
-            setPadding(4, 2, 4, 6)
+            setTextColor(theme.successText)
+            setPadding(dpToPx(4), 0, dpToPx(4), dpToPx(8))
             visibility = View.GONE
         }
         val notionBtnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, 4, 0, 4)
-        }
-        val btnOpenNotionIntegrations = Button(this).apply {
-            text = getString(R.string.btn_notion_open_integrations)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener {
-                Toast.makeText(
-                    this@MainActivity,
-                    getString(R.string.toast_notion_open_integrations_guide),
-                    Toast.LENGTH_LONG
-                ).show()
-                openExternalUrl("https://www.notion.so/my-integrations")
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dpToPx(8)
             }
         }
-        val btnSelectNotionPage = Button(this).apply {
-            text = getString(R.string.btn_notion_select_page)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val btnOpenNotionIntegrations = makeThemedSecondaryButton(
+            getString(R.string.btn_notion_open_integrations),
+            theme
+        ) {
+            showSmartNotification(
+                getString(R.string.toast_notion_open_integrations_guide),
+                isLongError = false
+            )
+            openExternalUrl("https://www.notion.so/my-integrations")
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dpToPx(4)
+            }
+        }
+        val btnSelectNotionPage = makeThemedSecondaryButton(
+            getString(R.string.btn_notion_select_page),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dpToPx(4)
+            }
         }
         notionBtnRow.addView(btnOpenNotionIntegrations)
         notionBtnRow.addView(btnSelectNotionPage)
@@ -1617,7 +1902,7 @@ class MainActivity : AppCompatActivity() {
                 .setCancelable(false)
                 .show()
             lifecycleScope.launch(Dispatchers.IO) {
-                val res = PublishManager.listNotionPages(currentToken)
+                val res = PublishManager.listNotionPages(currentToken, context = this@MainActivity)
                 withContext(Dispatchers.Main) {
                     if (loadingDialog.isShowing) {
                         try {
@@ -1645,7 +1930,7 @@ class MainActivity : AppCompatActivity() {
                             .showManaged()
                         return@withContext
                     }
-                    val pages = res.data.orEmpty()
+                    val pages = PublishManager.sortNotionPagesAsTree(res.data.orEmpty())
                     if (pages.isEmpty()) {
                         AlertDialog.Builder(this@MainActivity)
                             .setTitle(getString(R.string.dialog_notion_no_pages_title))
@@ -1665,11 +1950,10 @@ class MainActivity : AppCompatActivity() {
                                 notionPageId.setText(normalizedId)
                                 notionSelectedPageTv.text = getString(R.string.label_notion_selected_page, chosen.title)
                                 notionSelectedPageTv.visibility = View.VISIBLE
-                                Toast.makeText(
-                                    this@MainActivity,
+                                showSmartNotification(
                                     getString(R.string.toast_notion_page_selected_next),
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                    isLongError = false
+                                )
                             }
                         }
                         .setNegativeButton(getString(R.string.btn_close), null)
@@ -1678,12 +1962,16 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        val btnCreateDefaultFolders = Button(this).apply {
-            text = getString(R.string.btn_notion_create_default_folders)
+        val btnCreateDefaultFolders = makeThemedSecondaryButton(
+            getString(R.string.btn_notion_create_default_folders),
+            theme
+        ) {}.apply {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply {
+                bottomMargin = dpToPx(8)
+            }
             setOnClickListener {
                 val currentToken = EditorSettings.resolveUpdatedSecret(
                     EditorSettings.notionToken,
@@ -1739,6 +2027,9 @@ class MainActivity : AppCompatActivity() {
                             return@withContext
                         }
                         val folderRes = res.data ?: return@withContext
+                        if (folderRes.createdTitles.isNotEmpty() && ::fileExplorerSidebar.isInitialized) {
+                            fileExplorerSidebar.scheduleNotionRefresh()
+                        }
                         val msg = if (folderRes.createdTitles.isEmpty()) {
                             getString(R.string.toast_notion_folders_already_exist)
                         } else {
@@ -1748,7 +2039,7 @@ class MainActivity : AppCompatActivity() {
                                 folderRes.skippedTitles.size
                             )
                         }
-                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                        showSmartNotification(msg, isLongError = false)
                     }
                 }
             }
@@ -1763,41 +2054,49 @@ class MainActivity : AppCompatActivity() {
 
         scroll.addView(container)
 
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.publish_accounts_title))
-            .setView(scroll)
-            .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
-                EditorSettings.wpSiteUrl = wpUrl.text.toString().trim()
-                EditorSettings.wpUsername = wpUser.text.toString().trim()
-                EditorSettings.wpAppPassword = EditorSettings.resolveUpdatedSecret(
-                    EditorSettings.wpAppPassword,
-                    wpPass.text.toString(),
-                    trimInput = true
-                )
+        val (dialogShell, btnCancel, btnSave) = makeThemedDialogShell(
+            title = getString(R.string.publish_accounts_title),
+            bodyView = scroll,
+            negativeText = getString(R.string.btn_cancel),
+            positiveText = getString(R.string.btn_save),
+            theme = theme
+        )
+        val dialog = android.app.Dialog(this).apply {
+            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            setContentView(dialogShell)
+        }
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnSave.setOnClickListener {
+            EditorSettings.wpSiteUrl = wpUrl.text.toString().trim()
+            EditorSettings.wpUsername = wpUser.text.toString().trim()
+            EditorSettings.wpAppPassword = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.wpAppPassword,
+                wpPass.text.toString(),
+                trimInput = true
+            )
 
-                EditorSettings.ghOwnerRepo = ghRepo.text.toString().trim()
-                EditorSettings.ghBranch = ghBranch.text.toString().trim().ifEmpty { "main" }
-                EditorSettings.ghToken = EditorSettings.resolveUpdatedSecret(
-                    EditorSettings.ghToken,
-                    ghToken.text.toString(),
-                    trimInput = true
-                )
-                EditorSettings.ghPostsDir = ghPostsDir.text.toString().trim()
-                EditorSettings.ghImagesDir = ghImagesDir.text.toString().trim()
+            EditorSettings.ghOwnerRepo = ghRepo.text.toString().trim()
+            EditorSettings.ghBranch = ghBranch.text.toString().trim().ifEmpty { "main" }
+            EditorSettings.ghToken = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.ghToken,
+                ghToken.text.toString(),
+                trimInput = true
+            )
+            EditorSettings.ghPostsDir = ghPostsDir.text.toString().trim()
+            EditorSettings.ghImagesDir = ghImagesDir.text.toString().trim()
 
-                EditorSettings.notionToken = EditorSettings.resolveUpdatedSecret(
-                    EditorSettings.notionToken,
-                    notionToken.text.toString(),
-                    trimInput = true
-                )
-                EditorSettings.notionParentPageId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
+            EditorSettings.notionToken = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.notionToken,
+                notionToken.text.toString(),
+                trimInput = true
+            )
+            EditorSettings.notionParentPageId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
 
-                EditorSettings.save(this)
-                Toast.makeText(this, getString(R.string.toast_publish_accounts_saved), Toast.LENGTH_SHORT).show()
-                onSaved?.invoke()
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .create()
+            EditorSettings.save(this)
+            Toast.makeText(this, getString(R.string.toast_publish_accounts_saved), Toast.LENGTH_SHORT).show()
+            dialog.dismiss()
+            onSaved?.invoke()
+        }
 
         var lastHandledNotionClip: String? = null
         fun tryAutoFillNotionFromClipboard() {
@@ -1815,7 +2114,7 @@ class MainActivity : AppCompatActivity() {
                 if (!hasSavedNotionToken && EditorSettings.notionToken.trim().isEmpty() && notionToken.text.toString().trim().isEmpty()) {
                     notionToken.setText(clipText)
                     lastHandledNotionClip = clipText
-                    Toast.makeText(this, getString(R.string.toast_notion_token_autofilled), Toast.LENGTH_LONG).show()
+                    showSmartNotification(getString(R.string.toast_notion_token_autofilled), isLongError = false)
                 }
                 return
             }
@@ -1850,11 +2149,13 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         )
+        configureThemedDialogWindow(dialog)
     }
 
     // --- 다중 플랫폼 외부 발행 / 게시 다이얼로그 (Ctrl+P) ---
     private fun showPublishDialog() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
+        val theme = editorView.currentTheme
         val initialState = resolvePublishDialogInitialState(
             tab = tab,
             lastTargetIndex = lastPublishTargetIdx,
@@ -1862,33 +2163,44 @@ class MainActivity : AppCompatActivity() {
         )
         val defaultTitle = initialState.initialTitle
 
+        val scroll = ScrollView(this)
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(38, 20, 38, 12)
+            setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(16))
+        }
+        scroll.addView(layout)
+
+        fun makeFieldLabel(text: String, topMarginDp: Int = 0): TextView {
+            return TextView(this).apply {
+                this.text = text
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT
+                setTextColor(theme.mutedText)
+                setPadding(dpToPx(4), dpToPx(topMarginDp), 0, dpToPx(4))
+            }
         }
 
         val targetOptions = PublishTargetType.values().map { getString(it.labelResId) }
         val targetSpinner = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, targetOptions)
+            adapter = makeThemedSpinnerAdapter(targetOptions, theme)
+            styleThemedSpinner(this, theme)
             setSelection(initialState.initialTargetIndex.coerceIn(0, targetOptions.lastIndex))
         }
 
         val titleInput = EditText(this).apply {
             hint = getString(R.string.publish_post_title_hint)
             setText(defaultTitle)
+            styleThemedInput(this, theme)
         }
 
         val notionParentContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 6, 0, 4)
             visibility = View.GONE
         }
-        val notionParentLabel = TextView(this).apply {
-            text = getString(R.string.publish_notion_parent_label)
-            textSize = 12f
-            setTextColor(Color.GRAY)
+        val notionParentLabel = makeFieldLabel(getString(R.string.publish_notion_parent_label), topMarginDp = 8)
+        val notionParentSpinner = Spinner(this).apply {
+            styleThemedSpinner(this, theme)
         }
-        val notionParentSpinner = Spinner(this)
         notionParentContainer.addView(notionParentLabel)
         notionParentContainer.addView(notionParentSpinner)
 
@@ -1897,9 +2209,10 @@ class MainActivity : AppCompatActivity() {
         var selectedNotionParentId: String = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId)
 
         fun populateNotionParentSpinner(pages: List<NotionPageSummary>, fallbackLabel: String? = null) {
-            notionParentPages = pages
-            val items = if (pages.isNotEmpty()) {
-                pages.map { PublishManager.formatNotionPageTreeLabel(it, includeDate = false) }
+            val orderedPages = PublishManager.sortNotionPagesAsTree(pages)
+            notionParentPages = orderedPages
+            val items = if (orderedPages.isNotEmpty()) {
+                orderedPages.map { PublishManager.formatNotionPageTreeLabel(it, includeDate = false) }
             } else {
                 listOf(
                     fallbackLabel ?: if (selectedNotionParentId.isNotEmpty()) {
@@ -1909,18 +2222,14 @@ class MainActivity : AppCompatActivity() {
                     }
                 )
             }
-            notionParentSpinner.adapter = ArrayAdapter(
-                this@MainActivity,
-                android.R.layout.simple_spinner_dropdown_item,
-                items
-            )
-            if (pages.isNotEmpty()) {
-                val matchIdx = pages.indexOfFirst {
+            notionParentSpinner.adapter = makeThemedSpinnerAdapter(items, theme)
+            if (orderedPages.isNotEmpty()) {
+                val matchIdx = orderedPages.indexOfFirst {
                     PublishManager.normalizeNotionPageId(it.id) == selectedNotionParentId
                 }
                 val targetIdx = if (matchIdx >= 0) matchIdx else 0
                 notionParentSpinner.setSelection(targetIdx)
-                selectedNotionParentId = PublishManager.normalizeNotionPageId(pages[targetIdx].id)
+                selectedNotionParentId = PublishManager.normalizeNotionPageId(orderedPages[targetIdx].id)
             }
         }
 
@@ -1935,33 +2244,37 @@ class MainActivity : AppCompatActivity() {
 
         val notionModeGroup = RadioGroup(this).apply {
             orientation = RadioGroup.VERTICAL
-            setPadding(0, 6, 0, 6)
+            setPadding(0, dpToPx(4), 0, dpToPx(8))
         }
         val rbNotionUpdate = RadioButton(this).apply {
             id = View.generateViewId()
             text = getString(R.string.publish_notion_mode_update)
             isChecked = true
+            styleThemedRadioButton(this, theme)
         }
         val rbNotionCreateNew = RadioButton(this).apply {
             id = View.generateViewId()
             text = getString(R.string.publish_notion_mode_new)
+            styleThemedRadioButton(this, theme)
         }
         notionModeGroup.addView(rbNotionUpdate)
         notionModeGroup.addView(rbNotionCreateNew)
 
         val statusGroup = RadioGroup(this).apply {
             orientation = RadioGroup.HORIZONTAL
-            setPadding(0, 8, 0, 8)
+            setPadding(0, dpToPx(4), 0, dpToPx(8))
         }
         val rbDraft = RadioButton(this).apply {
             id = View.generateViewId()
             text = getString(R.string.publish_mode_draft)
             isChecked = true
-            setPadding(0, 0, 24, 0)
+            styleThemedRadioButton(this, theme)
+            setPadding(0, 0, dpToPx(16), 0)
         }
         val rbPublish = RadioButton(this).apply {
             id = View.generateViewId()
             text = getString(R.string.publish_mode_publish)
+            styleThemedRadioButton(this, theme)
         }
         statusGroup.addView(rbDraft)
         statusGroup.addView(rbPublish)
@@ -1969,41 +2282,77 @@ class MainActivity : AppCompatActivity() {
         val imgCount = MarkdownConverter.extractImages(tab.lines.joinToString("\n")).size
         val infoTv = TextView(this).apply {
             text = getString(R.string.publish_detected_images, imgCount)
-            textSize = 12f
-            setTextColor(Color.parseColor("#0369A1"))
-            setPadding(4, 6, 4, 10)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT
+            setTextColor(theme.infoText)
+            setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
+            background = GradientDrawable().apply {
+                setColor(theme.surfaceBg)
+                cornerRadius = dpToPx(8).toFloat()
+                setStroke(dpToPx(1), theme.chromeBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dpToPx(4)
+                bottomMargin = dpToPx(12)
+            }
         }
 
         val progressTv = TextView(this).apply {
             text = ""
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#15803D"))
-            setPadding(4, 4, 4, 8)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT
+            setTextColor(theme.successText)
+            setLineSpacing(0f, 1.25f)
         }
 
         val btnRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = dpToPx(12)
+            }
         }
-        val btnAccountCfg = Button(this).apply {
-            text = getString(R.string.publish_btn_account_token)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val btnAccountCfg = makeThemedSecondaryButton(
+            getString(R.string.publish_btn_account_token),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = dpToPx(4)
+            }
         }
-        val btnTestConn = Button(this).apply {
-            text = getString(R.string.publish_btn_test_wp)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        val btnTestConn = makeThemedSecondaryButton(
+            getString(R.string.publish_btn_test_wp),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dpToPx(4)
+            }
         }
         btnRow.addView(btnAccountCfg)
         btnRow.addView(btnTestConn)
 
         val logScroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 180)
+            setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
+            background = GradientDrawable().apply {
+                setColor(theme.surfaceBg)
+                cornerRadius = dpToPx(8).toFloat()
+                setStroke(dpToPx(1), theme.chromeBorder)
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dpToPx(96)
+            )
         }
         logScroll.addView(progressTv)
 
-        layout.addView(TextView(this).apply { text = getString(R.string.publish_target_platform_label); textSize = 12f; setTextColor(Color.GRAY) })
+        layout.addView(makeFieldLabel(getString(R.string.publish_target_platform_label)))
         layout.addView(targetSpinner)
-        layout.addView(TextView(this).apply { text = getString(R.string.publish_post_title_hint); textSize = 12f; setTextColor(Color.GRAY); setPadding(0, 10, 0, 0) })
+        layout.addView(makeFieldLabel(getString(R.string.publish_post_title_hint), topMarginDp = 8))
         layout.addView(titleInput)
         layout.addView(notionParentContainer)
         layout.addView(notionModeGroup)
@@ -2012,12 +2361,18 @@ class MainActivity : AppCompatActivity() {
         layout.addView(btnRow)
         layout.addView(logScroll)
 
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.publish_dialog_title, tab.title))
-            .setView(layout)
-            .setPositiveButton(getString(R.string.publish_btn_execute), null)
-            .setNegativeButton(getString(R.string.btn_close), null)
-            .create()
+        val (dialogShell, btnClose, btnRun) = makeThemedDialogShell(
+            title = getString(R.string.publish_dialog_title, tab.title),
+            bodyView = scroll,
+            negativeText = getString(R.string.btn_close),
+            positiveText = getString(R.string.publish_btn_execute),
+            theme = theme
+        )
+        val dialog = android.app.Dialog(this).apply {
+            requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
+            setContentView(dialogShell)
+        }
+        btnClose.setOnClickListener { dialog.dismiss() }
 
         fun loadNotionParentPagesIfNeeded(force: Boolean = false) {
             val token = EditorSettings.notionToken.trim()
@@ -2031,7 +2386,7 @@ class MainActivity : AppCompatActivity() {
             }
             populateNotionParentSpinner(emptyList(), getString(R.string.msg_notion_loading_pages))
             lifecycleScope.launch(Dispatchers.IO) {
-                val res = PublishManager.listNotionPages(token)
+                val res = PublishManager.listNotionPages(token, context = this@MainActivity)
                 withContext(Dispatchers.Main) {
                     if (isFinishing || isDestroyed) return@withContext
                     if (res.success && !res.data.isNullOrEmpty()) {
@@ -2089,7 +2444,8 @@ class MainActivity : AppCompatActivity() {
         btnTestConn.setOnClickListener {
             val targetType = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition) ?: PublishTargetType.WORDPRESS
             btnTestConn.isEnabled = false
-            progressTv.setTextColor(Color.parseColor("#0284C7"))
+            btnTestConn.alpha = 0.5f
+            progressTv.setTextColor(theme.infoText)
             progressTv.text = when (targetType) {
                 PublishTargetType.WORDPRESS -> getString(R.string.publish_testing_wp)
                 PublishTargetType.GITHUB -> getString(R.string.publish_testing_github)
@@ -2103,128 +2459,825 @@ class MainActivity : AppCompatActivity() {
                 }
                 withContext(Dispatchers.Main) {
                     btnTestConn.isEnabled = true
-                    progressTv.setTextColor(if (res.success) Color.parseColor("#15803D") else Color.parseColor("#B91C1C"))
+                    btnTestConn.alpha = 1f
+                    progressTv.setTextColor(if (res.success) theme.successText else theme.errorText)
                     progressTv.text = res.message
-                    if (targetType == PublishTargetType.NOTION &&
-                        !res.success &&
-                        res.message.contains("HTTP 401") &&
-                        !isFinishing &&
-                        !isDestroyed
-                    ) {
-                        AlertDialog.Builder(this@MainActivity)
-                            .setTitle(getString(R.string.dialog_notion_auth_error_title))
-                            .setMessage(getString(R.string.msg_notion_error_401))
-                            .setPositiveButton(getString(R.string.btn_ok), null)
-                            .showManaged()
-                    }
-                }
-            }
-        }
-
-        dialog.setOnShowListener {
-            val btnRun = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            btnRun.setOnClickListener {
-                val targetType = PublishTargetType.values()[targetSpinner.selectedItemPosition]
-                lastPublishTargetIdx = targetSpinner.selectedItemPosition
-                val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
-                val isDraft = rbDraft.isChecked
-                val overwriteNotion = targetType == PublishTargetType.NOTION &&
-                    !tab.notionPageId.isNullOrBlank() &&
-                    rbNotionUpdate.isChecked
-                editorView.saveToActiveTab()
-                val rawMd = tab.lines.joinToString("\n")
-
-                btnRun.isEnabled = false
-                progressTv.setTextColor(Color.parseColor("#0284C7"))
-                progressTv.text = getString(R.string.publish_preparing)
-
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val outcome = PublishManager.publish(
-                        this@MainActivity,
-                        PublishRequest(
-                            target = targetType,
-                            title = postTitle,
-                            rawMarkdown = rawMd,
-                            originalFileName = tab.title,
-                            isDraft = isDraft,
-                            webDavFileUrl = tab.webDavUrl,
-                            remoteGitHubPath = tab.remoteGitHubPath,
-                            notionPageId = tab.notionPageId,
-                            overwriteExistingNotionPage = overwriteNotion,
-                            notionParentPageIdOverride = selectedNotionParentId.ifEmpty { null }
-                        )
-                    ) { msg ->
-                        runOnUiThread { progressTv.text = msg }
-                    }
-
-                    withContext(Dispatchers.Main) {
-                        btnRun.isEnabled = true
-                        if (outcome.success) {
-                            if (targetType == PublishTargetType.NOTION) {
-                                val currentLang = if (tabs.getOrNull(currentTabIndex) === tab) {
-                                    editorView.getSyntaxLanguage()
-                                } else {
-                                    tab.syntaxLangOverride ?: SyntaxHighlighter.detectLanguage(tab.title, tab.lines.firstOrNull { it.isNotBlank() } ?: "")
-                                }
-                                applyPostNotionPublishMetadata(
-                                    tab = tab,
-                                    publishedPageId = outcome.notionPageId,
-                                    publishedTitle = postTitle,
-                                    currentLang = currentLang
-                                )
-                                if (tab.uri == null && tab.webDavUrl == null && tab.remoteGitHubPath == null) {
-                                    tab.isModified = false
-                                }
-                                if (tabs.getOrNull(currentTabIndex) === tab) {
-                                    editorView.refreshLanguageDetection()
-                                    editorView.invalidate()
-                                }
-                                rebuildTabBar()
-                                updateInteractiveStatusBar()
-                                saveOpenTabsState()
-                                dialog.setTitle(getString(R.string.publish_dialog_title, tab.title))
-                                rbNotionUpdate.isChecked = true
-                                updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
-                            }
-                            progressTv.setTextColor(Color.parseColor("#15803D"))
-                            progressTv.text = outcome.message
-                            if (!outcome.publishedUrl.isNullOrEmpty()) {
-                                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                cm.setPrimaryClip(ClipData.newPlainText("Published URL", outcome.publishedUrl))
-                                Toast.makeText(this@MainActivity, getString(R.string.toast_publish_url_copied), Toast.LENGTH_LONG).show()
-                            } else {
-                                Toast.makeText(this@MainActivity, outcome.message, Toast.LENGTH_LONG).show()
-                            }
+                    if (!res.success && !isFinishing && !isDestroyed) {
+                        if (targetType == PublishTargetType.NOTION && res.message.contains("HTTP 401")) {
+                            AlertDialog.Builder(this@MainActivity)
+                                .setTitle(getString(R.string.dialog_notion_auth_error_title))
+                                .setMessage(getString(R.string.msg_notion_error_401))
+                                .setPositiveButton(getString(R.string.btn_ok), null)
+                                .showManaged()
                         } else {
-                            progressTv.setTextColor(Color.parseColor("#B91C1C"))
-                            progressTv.text = outcome.message
+                            showSmartNotification(res.message, isLongError = true)
                         }
                     }
                 }
             }
         }
 
-        registerAndShowManagedDialog(dialog)
-    }
+        btnRun.setOnClickListener {
+            val targetType = PublishTargetType.values()[targetSpinner.selectedItemPosition]
+            lastPublishTargetIdx = targetSpinner.selectedItemPosition
+            val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
+            val isDraft = rbDraft.isChecked
+            val overwriteNotion = targetType == PublishTargetType.NOTION &&
+                !tab.notionPageId.isNullOrBlank() &&
+                rbNotionUpdate.isChecked
+            editorView.saveToActiveTab()
+            val rawMd = tab.lines.joinToString("\n")
 
-    private fun showRemoteImportSourceDialog() {
-        val sources = arrayOf(
-            getString(R.string.import_source_github),
-            getString(R.string.import_source_notion)
-        )
-        AlertDialog.Builder(this)
-            .setTitle(getString(R.string.dialog_import_remote_title))
-            .setItems(sources) { _, which ->
-                when (which) {
-                    0 -> openGitHubImportBrowser(null)
-                    1 -> openNotionImportBrowser()
+            btnRun.isEnabled = false
+            btnRun.alpha = 0.5f
+            progressTv.setTextColor(theme.infoText)
+            progressTv.text = getString(R.string.publish_preparing)
+
+            val effectiveParentId = notionParentPages.getOrNull(notionParentSpinner.selectedItemPosition)
+                ?.let { PublishManager.normalizeNotionPageId(it.id) }
+                ?.ifEmpty { null }
+                ?: selectedNotionParentId.ifEmpty { null }
+
+            lifecycleScope.launch(Dispatchers.IO) {
+                val outcome = PublishManager.publish(
+                    this@MainActivity,
+                    PublishRequest(
+                        target = targetType,
+                        title = postTitle,
+                        rawMarkdown = rawMd,
+                        originalFileName = tab.title,
+                        isDraft = isDraft,
+                        webDavFileUrl = tab.webDavUrl,
+                        remoteGitHubPath = tab.remoteGitHubPath,
+                        notionPageId = tab.notionPageId,
+                        overwriteExistingNotionPage = overwriteNotion,
+                        notionParentPageIdOverride = effectiveParentId
+                    )
+                ) { msg ->
+                    runOnUiThread { progressTv.text = msg }
+                }
+
+                withContext(Dispatchers.Main) {
+                    btnRun.isEnabled = true
+                    btnRun.alpha = 1f
+                    if (outcome.success) {
+                        if (targetType == PublishTargetType.NOTION) {
+                            val currentLang = if (tabs.getOrNull(currentTabIndex) === tab) {
+                                editorView.getSyntaxLanguage()
+                            } else {
+                                tab.syntaxLangOverride ?: SyntaxHighlighter.detectLanguage(tab.title, tab.lines.firstOrNull { it.isNotBlank() } ?: "")
+                            }
+                            applyPostNotionPublishMetadata(
+                                tab = tab,
+                                publishedPageId = outcome.notionPageId,
+                                publishedTitle = postTitle,
+                                currentLang = currentLang
+                            )
+                            if (tab.uri == null && tab.webDavUrl == null && tab.remoteGitHubPath == null) {
+                                tab.isModified = false
+                            }
+                            if (tabs.getOrNull(currentTabIndex) === tab) {
+                                editorView.refreshLanguageDetection()
+                                editorView.invalidate()
+                            }
+                            rebuildTabBar()
+                            updateInteractiveStatusBar()
+                            saveOpenTabsState()
+                            dialogShell.findViewWithTag<TextView>("dialog_shell_title")?.text =
+                                getString(R.string.publish_dialog_title, tab.title)
+                            rbNotionUpdate.isChecked = true
+                            notionParentLoadedToken = null
+                            updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
+                            if (::fileExplorerSidebar.isInitialized) {
+                                val savedPageId = outcome.notionPageId ?: tab.notionPageId
+                                val savedParentId = if (overwriteNotion) {
+                                    null
+                                } else {
+                                    effectiveParentId ?: EditorSettings.notionParentPageId
+                                }
+                                if (!savedPageId.isNullOrBlank()) {
+                                    fileExplorerSidebar.notifyNotionPageSaved(savedPageId, postTitle, savedParentId)
+                                } else {
+                                    fileExplorerSidebar.scheduleNotionRefresh()
+                                }
+                            }
+                        }
+                        progressTv.setTextColor(theme.successText)
+                        progressTv.text = outcome.message
+                        if (!outcome.publishedUrl.isNullOrEmpty()) {
+                            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                            cm.setPrimaryClip(ClipData.newPlainText("Published URL", outcome.publishedUrl))
+                            showSmartNotification(getString(R.string.toast_publish_url_copied), isLongError = false)
+                        } else {
+                            showSmartNotification(outcome.message, isLongError = false)
+                        }
+                    } else {
+                        progressTv.setTextColor(theme.errorText)
+                        progressTv.text = outcome.message
+                        showSmartNotification(outcome.message, isLongError = true)
+                    }
                 }
             }
-            .setNeutralButton(getString(R.string.btn_publish_settings)) { _, _ ->
-                showPublishAccountsDialog()
+        }
+
+        registerAndShowManagedDialog(dialog)
+        configureThemedDialogWindow(dialog)
+    }
+
+    private fun showRemoteStoragePickerDialog(isSaveMode: Boolean) {
+        if (!isSaveMode) {
+            val sources = arrayOf(
+                getString(R.string.explorer_tab_webdav),
+                getString(R.string.import_source_github),
+                getString(R.string.import_source_notion)
+            )
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_remote_open_title))
+                .setItems(sources) { _, which ->
+                    when (which) {
+                        0 -> showWebDavBrowserDialog(isSaveMode = false)
+                        1 -> openGitHubImportBrowser(null)
+                        2 -> openNotionImportBrowser()
+                    }
+                }
+                .setNeutralButton(getString(R.string.btn_publish_settings)) { _, _ ->
+                    showPublishAccountsDialog()
+                }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .showManaged()
+        } else {
+            val targets = arrayOf(
+                getString(R.string.explorer_tab_webdav),
+                getString(R.string.import_source_github),
+                getString(R.string.import_source_notion),
+                getString(R.string.remote_source_local)
+            )
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_remote_save_title))
+                .setItems(targets) { _, which ->
+                    val mode = when (which) {
+                        0 -> FileExplorerSidebar.Mode.WEBDAV
+                        1 -> FileExplorerSidebar.Mode.GITHUB
+                        2 -> FileExplorerSidebar.Mode.NOTION
+                        else -> FileExplorerSidebar.Mode.SAF
+                    }
+                    requestSaveCurrentTabToStorage(mode)
+                }
+                .setNeutralButton(getString(R.string.btn_publish_settings)) { _, _ ->
+                    showPublishAccountsDialog()
+                }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .showManaged()
+        }
+    }
+
+    private fun storageModeDisplayName(mode: FileExplorerSidebar.Mode?): String = when (mode) {
+        FileExplorerSidebar.Mode.SAF -> getString(R.string.explorer_tab_local)
+        FileExplorerSidebar.Mode.WEBDAV -> getString(R.string.explorer_tab_webdav)
+        FileExplorerSidebar.Mode.GITHUB -> getString(R.string.explorer_tab_github)
+        FileExplorerSidebar.Mode.NOTION -> getString(R.string.explorer_tab_notion)
+        null -> getString(R.string.storage_source_unsaved)
+    }
+
+    private fun requestSaveCurrentTabToStorage(targetMode: FileExplorerSidebar.Mode) {
+        val tab = tabs.getOrNull(currentTabIndex)
+        if (tab == null) {
+            Toast.makeText(this, getString(R.string.toast_no_open_tab_to_upload), Toast.LENGTH_SHORT).show()
+            return
+        }
+        editorView.saveToActiveTab()
+        if (shouldConfirmCrossStorageSave(tab, targetMode)) {
+            val sourceLabel = storageModeDisplayName(getTabSourceMode(tab))
+            val targetLabel = storageModeDisplayName(targetMode)
+            AlertDialog.Builder(this)
+                .setTitle(getString(R.string.dialog_cross_storage_save_title))
+                .setMessage(getString(R.string.dialog_cross_storage_save_msg, tab.title, sourceLabel, targetLabel))
+                .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
+                    executeSaveCurrentTabToStorage(tab, targetMode)
+                }
+                .setNegativeButton(getString(R.string.btn_cancel), null)
+                .showManaged()
+        } else {
+            executeSaveCurrentTabToStorage(tab, targetMode)
+        }
+    }
+
+    private fun executeSaveCurrentTabToStorage(tab: TabSession, targetMode: FileExplorerSidebar.Mode) {
+        when (targetMode) {
+            FileExplorerSidebar.Mode.SAF -> {
+                if (tab.uri != null) {
+                    saveCurrentTabToUri(tab.uri!!)
+                } else {
+                    launchSaveAsPicker(tab.title)
+                }
+            }
+            FileExplorerSidebar.Mode.WEBDAV -> {
+                val sidebarDir = if (::fileExplorerSidebar.isInitialized) {
+                    fileExplorerSidebar.getCurrentWebDavDirUrl().ifBlank { null }
+                } else null
+                showWebDavBrowserDialog(isSaveMode = true, initialDirOverride = sidebarDir)
+            }
+            FileExplorerSidebar.Mode.GITHUB -> {
+                if (!FileExplorerSidebar.isGitHubConfigured(EditorSettings.ghOwnerRepo, EditorSettings.ghToken)) {
+                    Toast.makeText(this, getString(R.string.toast_github_not_configured), Toast.LENGTH_SHORT).show()
+                    showPublishAccountsDialog { fileExplorerSidebar.refresh() }
+                    return
+                }
+                val sourceMode = getTabSourceMode(tab)
+                val defaultDir = if (::fileExplorerSidebar.isInitialized) {
+                    fileExplorerSidebar.getCurrentGitHubDirPath().trim('/')
+                } else ""
+                val defaultPath = if (sourceMode == FileExplorerSidebar.Mode.GITHUB && !tab.remoteGitHubPath.isNullOrBlank()) {
+                    tab.remoteGitHubPath!!.trim('/')
+                } else if (defaultDir.isNotEmpty()) {
+                    "$defaultDir/${tab.title}"
+                } else {
+                    tab.title
+                }
+                val input = EditText(this).apply {
+                    hint = getString(R.string.hint_github_save_path)
+                    setText(defaultPath)
+                    setSelection(text.length)
+                    isSingleLine = true
+                }
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                val wrapper = FrameLayout(this).apply {
+                    setPadding(pad, pad / 2, pad, 0)
+                    addView(input)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.dialog_github_save_path_title))
+                    .setView(wrapper)
+                    .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
+                        val path = input.text.toString().trim().trim('/')
+                        if (path.isEmpty()) {
+                            Toast.makeText(this, getString(R.string.toast_enter_filename), Toast.LENGTH_SHORT).show()
+                            return@setPositiveButton
+                        }
+                        val shouldBind = (sourceMode == null || sourceMode == FileExplorerSidebar.Mode.GITHUB)
+                        saveCurrentTabToGitHub(tab, path, bindSource = shouldBind) {
+                            fileExplorerSidebar.refresh()
+                        }
+                    }
+                    .setNegativeButton(getString(R.string.btn_cancel), null)
+                    .showManaged()
+            }
+            FileExplorerSidebar.Mode.NOTION -> {
+                if (!FileExplorerSidebar.isNotionConfigured(EditorSettings.notionToken)) {
+                    Toast.makeText(this, getString(R.string.toast_notion_not_configured), Toast.LENGTH_SHORT).show()
+                    showPublishAccountsDialog { fileExplorerSidebar.refresh() }
+                    return
+                }
+                val sourceMode = getTabSourceMode(tab)
+                if (sourceMode == FileExplorerSidebar.Mode.NOTION && !tab.notionPageId.isNullOrBlank()) {
+                    saveCurrentTabToNotion(tab, tab.notionPageId!!)
+                    return
+                }
+                val defaultTitle = MarkdownConverter.extractTitle(
+                    tab.lines,
+                    tab.title,
+                    getString(R.string.doc_untitled_title)
+                )
+                val input = EditText(this).apply {
+                    hint = getString(R.string.publish_post_title_hint)
+                    setText(defaultTitle)
+                    setSelection(text.length)
+                    isSingleLine = true
+                }
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                val wrapper = FrameLayout(this).apply {
+                    setPadding(pad, pad / 2, pad, 0)
+                    addView(input)
+                }
+                AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.dialog_notion_save_title))
+                    .setView(wrapper)
+                    .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
+                        val title = input.text.toString().trim().ifEmpty { defaultTitle }
+                        val shouldBind = (sourceMode == null)
+                        saveCurrentTabAsNewNotionPage(tab, title, bindSource = shouldBind)
+                    }
+                    .setNegativeButton(getString(R.string.btn_cancel), null)
+                    .showManaged()
+            }
+        }
+    }
+
+    private fun saveCurrentTabAsNewNotionPage(
+        tab: TabSession,
+        pageTitle: String,
+        bindSource: Boolean,
+        onSuccess: (() -> Unit)? = null
+    ) {
+        statusText.text = getString(R.string.status_saving_notion)
+        val rawMd = tab.lines.joinToString("\n")
+        val loadingDialog = showLoadingProgressDialog(getString(R.string.status_saving_notion))
+        lifecycleScope.launch(Dispatchers.IO) {
+            val outcome = PublishManager.publish(
+                this@MainActivity,
+                PublishRequest(
+                    target = PublishTargetType.NOTION,
+                    title = pageTitle,
+                    rawMarkdown = rawMd,
+                    originalFileName = tab.title,
+                    isDraft = false,
+                    webDavFileUrl = tab.webDavUrl,
+                    overwriteExistingNotionPage = false
+                )
+            ) {}
+            withContext(Dispatchers.Main) {
+                dismissDialogSafely(loadingDialog)
+                if (isFinishing || isDestroyed) return@withContext
+                if (outcome.success) {
+                    if (bindSource) {
+                        val currentLang = if (tabs.getOrNull(currentTabIndex) === tab) {
+                            editorView.getSyntaxLanguage()
+                        } else {
+                            tab.syntaxLangOverride ?: SyntaxHighlighter.detectLanguage(
+                                tab.title,
+                                tab.lines.firstOrNull { it.isNotBlank() } ?: ""
+                            )
+                        }
+                        applyPostNotionPublishMetadata(tab, outcome.notionPageId, pageTitle, currentLang)
+                        tab.isModified = false
+                        if (tabs.getOrNull(currentTabIndex) === tab) {
+                            editorView.refreshLanguageDetection()
+                            editorView.invalidate()
+                        }
+                        saveOpenTabsState()
+                        rebuildTabBar()
+                        updateInteractiveStatusBar()
+                    }
+                    if (::fileExplorerSidebar.isInitialized) {
+                        val savedPageId = outcome.notionPageId
+                        val parentId = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId).ifEmpty { null }
+                        if (!savedPageId.isNullOrBlank()) {
+                            fileExplorerSidebar.notifyNotionPageSaved(savedPageId, pageTitle, parentId)
+                        } else {
+                            fileExplorerSidebar.scheduleNotionRefresh()
+                        }
+                    }
+                    statusText.text = getString(R.string.status_saved_notion)
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_notion_save_success, pageTitle),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    onSuccess?.invoke()
+                } else {
+                    statusText.text = getString(R.string.status_save_failed_short)
+                    showSmartNotification(
+                        getString(R.string.toast_save_failed, outcome.message),
+                        isLongError = true
+                    )
+                }
+            }
+        }
+    }
+
+    private fun showRenameSafFileDialog(uri: Uri, currentName: String) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_remote_new_name)
+            setText(currentName)
+            setSelection(currentName.length)
+            isSingleLine = true
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val wrapper = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_rename_title))
+            .setView(wrapper)
+            .setPositiveButton(getString(R.string.btn_apply)) { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isEmpty() || newName.contains('/') || newName.contains('\\')) {
+                    Toast.makeText(this, getString(R.string.err_invalid_remote_name), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (newName == currentName) return@setPositiveButton
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_renaming))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val renamedUri = DocumentsContract.renameDocument(contentResolver, uri, newName)
+                            ?: throw IllegalStateException(getString(R.string.err_unknown))
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            val oldUriStr = uri.toString()
+                            for (tab in tabs) {
+                                if (tab.uri?.toString() == oldUriStr) {
+                                    tab.uri = renamedUri
+                                    tab.title = newName
+                                    tab.syntaxLangOverride = null
+                                }
+                            }
+                            if (tabs.getOrNull(currentTabIndex)?.uri?.toString() == renamedUri.toString()) {
+                                editorView.refreshLanguageDetection()
+                                editorView.invalidate()
+                            }
+                            rebuildTabBar()
+                            updateInteractiveStatusBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_rename_success, newName),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            showSmartNotification(
+                                getString(R.string.toast_remote_rename_failed, e.message ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
             .showManaged()
+    }
+
+    private fun confirmDeleteSafFile(uri: Uri, name: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_delete_title))
+            .setMessage(getString(R.string.dialog_remote_delete_msg, name))
+            .setPositiveButton(getString(R.string.explorer_action_delete)) { _, _ ->
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_deleting))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val deleted = DocumentsContract.deleteDocument(contentResolver, uri)
+                        if (!deleted) {
+                            throw IllegalStateException(getString(R.string.err_unknown))
+                        }
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            val oldUriStr = uri.toString()
+                            for (tab in tabs) {
+                                if (tab.uri?.toString() == oldUriStr) {
+                                    tab.uri = null
+                                    tab.isModified = true
+                                }
+                            }
+                            rebuildTabBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_delete_success, name),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            showSmartNotification(
+                                getString(R.string.toast_remote_delete_failed, e.message ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun showRenameWebDavFileDialog(fileUrl: String, currentName: String) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_remote_new_name)
+            setText(currentName)
+            setSelection(currentName.length)
+            isSingleLine = true
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val wrapper = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_rename_title))
+            .setView(wrapper)
+            .setPositiveButton(getString(R.string.btn_apply)) { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isEmpty() || newName.contains('/') || newName.contains('\\')) {
+                    Toast.makeText(this, getString(R.string.err_invalid_remote_name), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (newName == currentName) return@setPositiveButton
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_renaming))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val destUrl = WebDavClient.renameResource(
+                            sourceUrl = fileUrl,
+                            newName = newName,
+                            username = EditorSettings.webDavUsername,
+                            password = EditorSettings.webDavPassword,
+                            context = this@MainActivity
+                        )
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            for (tab in tabs) {
+                                if (tab.webDavUrl == fileUrl) {
+                                    tab.webDavUrl = destUrl
+                                    tab.title = newName
+                                    tab.syntaxLangOverride = null
+                                }
+                            }
+                            if (tabs.getOrNull(currentTabIndex)?.webDavUrl == destUrl) {
+                                editorView.refreshLanguageDetection()
+                                editorView.invalidate()
+                            }
+                            rebuildTabBar()
+                            updateInteractiveStatusBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_rename_success, newName),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            showSmartNotification(
+                                getString(R.string.toast_remote_rename_failed, e.message ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun confirmDeleteWebDavFile(fileUrl: String, name: String) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_delete_title))
+            .setMessage(getString(R.string.dialog_remote_delete_msg, name))
+            .setPositiveButton(getString(R.string.explorer_action_delete)) { _, _ ->
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_deleting))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        WebDavClient.deleteResource(
+                            resourceUrl = fileUrl,
+                            username = EditorSettings.webDavUsername,
+                            password = EditorSettings.webDavPassword,
+                            context = this@MainActivity
+                        )
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            for (tab in tabs) {
+                                if (tab.webDavUrl == fileUrl) {
+                                    tab.webDavUrl = null
+                                    tab.isModified = true
+                                }
+                            }
+                            rebuildTabBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_delete_success, name),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            dismissDialogSafely(loadingDialog)
+                            if (isFinishing || isDestroyed) return@withContext
+                            showSmartNotification(
+                                getString(R.string.toast_remote_delete_failed, e.message ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun showRenameGitHubFileDialog(item: GitHubContentItem) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_remote_new_name)
+            setText(item.name)
+            setSelection(item.name.length)
+            isSingleLine = true
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val wrapper = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_rename_title))
+            .setView(wrapper)
+            .setPositiveButton(getString(R.string.btn_apply)) { _, _ ->
+                val newName = input.text.toString().trim()
+                if (newName.isEmpty() || newName.contains('/') || newName.contains('\\')) {
+                    Toast.makeText(this, getString(R.string.err_invalid_remote_name), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (newName == item.name) return@setPositiveButton
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_renaming))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = PublishManager.renameGitHubFile(item, newName, this@MainActivity)
+                    withContext(Dispatchers.Main) {
+                        dismissDialogSafely(loadingDialog)
+                        if (isFinishing || isDestroyed) return@withContext
+                        if (res.success && res.data != null) {
+                            val newPath = res.data
+                            val oldNormalized = item.path.trim('/')
+                            for (tab in tabs) {
+                                if (tab.remoteGitHubPath?.trim('/') == oldNormalized) {
+                                    tab.remoteGitHubPath = newPath
+                                    tab.title = newName
+                                    tab.syntaxLangOverride = null
+                                }
+                            }
+                            if (tabs.getOrNull(currentTabIndex)?.remoteGitHubPath == newPath) {
+                                editorView.refreshLanguageDetection()
+                                editorView.invalidate()
+                            }
+                            rebuildTabBar()
+                            updateInteractiveStatusBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_rename_success, newName),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            showSmartNotification(
+                                getString(R.string.toast_remote_rename_failed, res.errorMessage ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun confirmDeleteGitHubFile(item: GitHubContentItem) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_delete_title))
+            .setMessage(getString(R.string.dialog_remote_delete_msg, item.name))
+            .setPositiveButton(getString(R.string.explorer_action_delete)) { _, _ ->
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_deleting))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = PublishManager.deleteGitHubFile(item, this@MainActivity)
+                    withContext(Dispatchers.Main) {
+                        dismissDialogSafely(loadingDialog)
+                        if (isFinishing || isDestroyed) return@withContext
+                        if (res.success) {
+                            val oldNormalized = item.path.trim('/')
+                            for (tab in tabs) {
+                                if (tab.remoteGitHubPath?.trim('/') == oldNormalized) {
+                                    tab.remoteGitHubPath = null
+                                    tab.isModified = true
+                                }
+                            }
+                            rebuildTabBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.refresh()
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_delete_success, item.name),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            showSmartNotification(
+                                getString(R.string.toast_remote_delete_failed, res.errorMessage ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun showRenameNotionPageDialog(page: NotionPageSummary) {
+        val input = EditText(this).apply {
+            hint = getString(R.string.hint_remote_new_name)
+            setText(page.title)
+            setSelection(page.title.length)
+            isSingleLine = true
+        }
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val wrapper = FrameLayout(this).apply {
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_rename_title))
+            .setView(wrapper)
+            .setPositiveButton(getString(R.string.btn_apply)) { _, _ ->
+                val newTitle = input.text.toString().trim()
+                if (newTitle.isEmpty()) {
+                    Toast.makeText(this, getString(R.string.err_invalid_remote_name), Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (newTitle == page.title) return@setPositiveButton
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_renaming))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = PublishManager.renameNotionPage(page.id, newTitle, this@MainActivity)
+                    withContext(Dispatchers.Main) {
+                        dismissDialogSafely(loadingDialog)
+                        if (isFinishing || isDestroyed) return@withContext
+                        if (res.success) {
+                            val normId = PublishManager.normalizeNotionPageId(page.id)
+                            val safeBase = newTitle.replace(Regex("""[\\/:*?"<>|]"""), "_").ifEmpty { "notion_page" }
+                            val tabTitle = if (safeBase.endsWith(".md", ignoreCase = true)) safeBase else "$safeBase.md"
+                            for (tab in tabs) {
+                                val tabNorm = tab.notionPageId?.let { PublishManager.normalizeNotionPageId(it) }.orEmpty()
+                                if (tabNorm == normId) {
+                                    tab.notionTitle = newTitle
+                                    tab.title = tabTitle
+                                }
+                            }
+                            rebuildTabBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.notifyNotionPageSaved(page.id, newTitle, page.parentPageId)
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_rename_success, newTitle),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            showSmartNotification(
+                                getString(R.string.toast_remote_rename_failed, res.errorMessage ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun confirmDeleteNotionPage(page: NotionPageSummary) {
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.dialog_remote_delete_title))
+            .setMessage(getString(R.string.dialog_remote_delete_msg, page.title))
+            .setPositiveButton(getString(R.string.explorer_action_delete)) { _, _ ->
+                val loadingDialog = showLoadingProgressDialog(getString(R.string.msg_remote_deleting))
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = PublishManager.deleteNotionPage(page.id, this@MainActivity)
+                    withContext(Dispatchers.Main) {
+                        dismissDialogSafely(loadingDialog)
+                        if (isFinishing || isDestroyed) return@withContext
+                        if (res.success) {
+                            val normId = PublishManager.normalizeNotionPageId(page.id)
+                            for (tab in tabs) {
+                                val tabNorm = tab.notionPageId?.let { PublishManager.normalizeNotionPageId(it) }.orEmpty()
+                                if (tabNorm == normId) {
+                                    tab.notionPageId = null
+                                    tab.notionTitle = null
+                                    tab.isModified = true
+                                }
+                            }
+                            rebuildTabBar()
+                            saveOpenTabsState()
+                            fileExplorerSidebar.notifyNotionPageDeleted(page.id)
+                            Toast.makeText(
+                                this@MainActivity,
+                                getString(R.string.toast_remote_delete_success, page.title),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            showSmartNotification(
+                                getString(R.string.toast_remote_delete_failed, res.errorMessage ?: getString(R.string.err_unknown)),
+                                isLongError = true
+                            )
+                        }
+                    }
+                }
+            }
+            .setNegativeButton(getString(R.string.btn_cancel), null)
+            .showManaged()
+    }
+
+    private fun showRemoteImportSourceDialog() {
+        showRemoteStoragePickerDialog(isSaveMode = false)
     }
 
     private fun openGitHubImportBrowser(currentPath: String? = null) {
@@ -2243,11 +3296,10 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 if (!res.success) {
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                     return@withContext
                 }
                 val items = res.data.orEmpty()
@@ -2333,11 +3385,10 @@ class MainActivity : AppCompatActivity() {
                         replaceExistingIndex = replaceExistingIndex
                     )
                 } else {
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -2359,14 +3410,13 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 loadingDialog.dismiss()
                 if (!res.success) {
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                     return@withContext
                 }
-                val pages = res.data.orEmpty()
+                val pages = PublishManager.sortNotionPagesAsTree(res.data.orEmpty())
                 if (pages.isEmpty()) {
                     Toast.makeText(this@MainActivity, getString(R.string.toast_remote_list_empty), Toast.LENGTH_SHORT).show()
                     return@withContext
@@ -2437,11 +3487,10 @@ class MainActivity : AppCompatActivity() {
                         replaceExistingIndex = replaceExistingIndex
                     )
                 } else {
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_import_failed, res.errorMessage ?: getString(R.string.err_unknown)),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -2534,18 +3583,20 @@ class MainActivity : AppCompatActivity() {
             .showManaged()
     }
 
-    private fun showWebDavBrowserDialog(isSaveMode: Boolean) {
+    private fun showWebDavBrowserDialog(isSaveMode: Boolean, initialDirOverride: String? = null) {
         val activeTab = tabs.getOrNull(currentTabIndex)
         if (isSaveMode && activeTab == null) {
             Toast.makeText(this, getString(R.string.toast_no_open_tab_to_upload), Toast.LENGTH_SHORT).show()
             return
         }
 
-        val initialUrl = resolveInitialWebDavDirUrl(tabs, currentTabIndex, EditorSettings.webDavBaseUrl)
+        val initialUrl = initialDirOverride?.trim()?.takeIf { it.isNotEmpty() }
+            ?.let { WebDavClient.normalizeDirUrl(it) }
+            ?: resolveInitialWebDavDirUrl(tabs, currentTabIndex, EditorSettings.webDavBaseUrl)
         if (initialUrl.isBlank()) {
             showWebDavConfigDialog {
                 if (EditorSettings.webDavBaseUrl.isNotBlank()) {
-                    showWebDavBrowserDialog(isSaveMode)
+                    showWebDavBrowserDialog(isSaveMode, initialDirOverride)
                 }
             }
             return
@@ -2816,7 +3867,10 @@ class MainActivity : AppCompatActivity() {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
                     statusText.text = getString(R.string.status_webdav_open_failed)
-                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_download_error, e.message ?: ""), Toast.LENGTH_LONG).show()
+                    showSmartNotification(
+                        getString(R.string.toast_webdav_download_error, e.message ?: ""),
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -2858,7 +3912,10 @@ class MainActivity : AppCompatActivity() {
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     statusText.text = getString(R.string.status_webdav_save_failed)
-                    Toast.makeText(this@MainActivity, getString(R.string.toast_webdav_upload_error, e.message ?: ""), Toast.LENGTH_LONG).show()
+                    showSmartNotification(
+                        getString(R.string.toast_webdav_upload_error, e.message ?: ""),
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -3100,7 +4157,10 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    Toast.makeText(this@MainActivity, getString(R.string.toast_reopen_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                    showSmartNotification(
+                        getString(R.string.toast_reopen_failed, e.message ?: ""),
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -3117,24 +4177,23 @@ class MainActivity : AppCompatActivity() {
         popup.menu.add(2, 5, 4, getString(R.string.menu_file_save))
         popup.menu.add(2, 6, 5, getString(R.string.menu_file_save_as))
 
-        popup.menu.add(3, 3, 6, getString(R.string.menu_file_open_webdav))
-        popup.menu.add(3, 7, 7, getString(R.string.menu_file_upload_webdav))
-        popup.menu.add(3, 12, 8, getString(R.string.menu_file_import_remote))
-        popup.menu.add(3, 8, 9, getString(R.string.menu_file_publish))
+        popup.menu.add(3, 12, 6, getString(R.string.menu_file_remote_open))
+        popup.menu.add(3, 13, 7, getString(R.string.menu_file_remote_save))
 
-        popup.menu.add(4, 9, 10, getString(R.string.menu_file_close_tab))
-        popup.menu.add(4, 10, 11, getString(R.string.menu_file_exit))
+        popup.menu.add(4, 8, 8, getString(R.string.menu_file_publish))
+
+        popup.menu.add(5, 9, 9, getString(R.string.menu_file_close_tab))
+        popup.menu.add(5, 10, 10, getString(R.string.menu_file_exit))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> createNewBlankTab()
                 2 -> { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
-                3 -> showWebDavBrowserDialog(isSaveMode = false)
-                12 -> showRemoteImportSourceDialog()
+                12 -> showRemoteStoragePickerDialog(isSaveMode = false)
+                13 -> showRemoteStoragePickerDialog(isSaveMode = true)
                 4 -> showRecentFilesDialog()
                 11 -> reloadCurrentTabFromDisk()
                 5 -> saveCurrentTab()
                 6 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
-                7 -> showWebDavBrowserDialog(isSaveMode = true)
                 8 -> showPublishDialog()
                 9 -> requestCloseTab(currentTabIndex)
                 10 -> requestExitApp()
@@ -3420,13 +4479,13 @@ class MainActivity : AppCompatActivity() {
             val tab = tabs[i]
             val isSelected = (i == currentTabIndex)
             val isMod = tab.isModified
-            val isDav = tab.webDavUrl != null
 
             val chip = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(18, 10, 12, 10)
                 isFocusable = true
+                contentDescription = formatTabDisplayTitle(tab)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -3465,22 +4524,34 @@ class MainActivity : AppCompatActivity() {
                 (240 * dm.density).toInt()
             }
 
+            val displayPrefix = (if (isMod) "\u25CF " else "") + resolveTabSourceBadgePrefix(tab)
+            val titleColor = when {
+                isMod -> Color.parseColor("#C2410C")
+                isSelected -> theme.accent
+                else -> theme.text
+            }
+
+            if (displayPrefix.isNotEmpty()) {
+                val prefixTv = TextView(this).apply {
+                    text = displayPrefix
+                    textSize = 12.5f
+                    maxLines = 1
+                    isSingleLine = true
+                    if (isSelected || isMod) typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(titleColor)
+                }
+                chip.addView(prefixTv)
+            }
+
             val titleTv = TextView(this).apply {
-                val prefix = (if (isMod) "\u25CF " else "") + (if (isDav) "[DAV] " else "")
-                text = "$prefix${tab.title}"
+                text = tab.title
                 textSize = 12.5f
                 maxLines = 1
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                 maxWidth = maxTitlePx
                 if (isSelected || isMod) typeface = Typeface.DEFAULT_BOLD
-                setTextColor(
-                    when {
-                        isMod -> Color.parseColor("#C2410C")
-                        isSelected -> theme.accent
-                        else -> theme.text
-                    }
-                )
+                setTextColor(titleColor)
             }
 
             val closeBtn = TextView(this).apply {
@@ -3596,7 +4667,7 @@ class MainActivity : AppCompatActivity() {
     private fun showBookmarkListDialog() {
         val list = editorView.getBookmarksSorted()
         if (list.isEmpty()) {
-            Toast.makeText(this, getString(R.string.toast_no_bookmarks_hint), Toast.LENGTH_SHORT).show()
+            showSmartNotification(getString(R.string.toast_no_bookmarks_hint))
             return
         }
         val labels = list.map { lineIdx ->
@@ -3957,19 +5028,19 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    Toast.makeText(this@MainActivity, getString(R.string.err_file_permission), Toast.LENGTH_LONG).show()
+                    showSmartNotification(getString(R.string.err_file_permission), isLongError = true)
                 }
             } catch (_: OutOfMemoryError) {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    Toast.makeText(this@MainActivity, getString(R.string.err_file_too_large_or_binary), Toast.LENGTH_LONG).show()
+                    showSmartNotification(getString(R.string.err_file_too_large_or_binary), isLongError = true)
                 }
             } catch (e: Exception) {
                 runOnUiThread {
                     dismissDialogSafely(loadingDialog)
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    Toast.makeText(this@MainActivity, getString(R.string.err_file_open_failed, e.message ?: ""), Toast.LENGTH_SHORT).show()
+                    showSmartNotification(getString(R.string.err_file_open_failed, e.message ?: ""), isLongError = true)
                 }
             }
         }
@@ -3980,7 +5051,7 @@ class MainActivity : AppCompatActivity() {
         val uri = tab.uri
         val davUrl = tab.webDavUrl
         if (uri == null && davUrl.isNullOrEmpty()) {
-            Toast.makeText(this, getString(R.string.toast_reload_no_source), Toast.LENGTH_SHORT).show()
+            showSmartNotification(getString(R.string.toast_reload_no_source))
             return
         }
         val executeReload = {
@@ -4040,7 +5111,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveCurrentTabToGitHub(tab: TabSession, remotePath: String) {
+    private fun saveCurrentTabToGitHub(
+        tab: TabSession,
+        remotePath: String,
+        bindSource: Boolean = true,
+        onSuccess: (() -> Unit)? = null
+    ) {
         statusText.text = getString(R.string.status_saving_github)
         val rawMd = tab.lines.joinToString("\n")
         val commitTitle = MarkdownConverter.extractTitle(tab.lines, tab.title, getString(R.string.doc_untitled_title))
@@ -4060,29 +5136,36 @@ class MainActivity : AppCompatActivity() {
             withContext(Dispatchers.Main) {
                 if (isFinishing || isDestroyed) return@withContext
                 if (outcome.success) {
-                    tab.isModified = false
-                    saveOpenTabsState()
-                    rebuildTabBar()
-                    updateInteractiveStatusBar()
+                    if (bindSource) {
+                        tab.remoteGitHubPath = remotePath
+                        tab.isModified = false
+                        saveOpenTabsState()
+                        rebuildTabBar()
+                        updateInteractiveStatusBar()
+                    }
                     statusText.text = getString(R.string.status_saved_github)
                     Toast.makeText(
                         this@MainActivity,
                         getString(R.string.toast_github_save_success, remotePath),
                         Toast.LENGTH_SHORT
                     ).show()
+                    onSuccess?.invoke()
                 } else {
                     statusText.text = getString(R.string.status_save_failed_short)
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_save_failed, outcome.message),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                 }
             }
         }
     }
 
-    private fun saveCurrentTabToNotion(tab: TabSession, pageId: String) {
+    private fun saveCurrentTabToNotion(
+        tab: TabSession,
+        pageId: String,
+        onSuccess: (() -> Unit)? = null
+    ) {
         statusText.text = getString(R.string.status_saving_notion)
         val rawMd = tab.lines.joinToString("\n")
         val notionTitle = tab.notionTitle?.trim()?.takeIf { it.isNotEmpty() }
@@ -4112,19 +5195,23 @@ class MainActivity : AppCompatActivity() {
                     saveOpenTabsState()
                     rebuildTabBar()
                     updateInteractiveStatusBar()
+                    if (::fileExplorerSidebar.isInitialized) {
+                        val savedPageId = outcome.notionPageId?.takeIf { it.isNotBlank() } ?: pageId
+                        fileExplorerSidebar.notifyNotionPageSaved(savedPageId, notionTitle, parentPageId = null)
+                    }
                     statusText.text = getString(R.string.status_saved_notion)
                     Toast.makeText(
                         this@MainActivity,
                         getString(R.string.toast_notion_save_success, notionTitle),
                         Toast.LENGTH_SHORT
                     ).show()
+                    onSuccess?.invoke()
                 } else {
                     statusText.text = getString(R.string.status_save_failed_short)
-                    Toast.makeText(
-                        this@MainActivity,
+                    showSmartNotification(
                         getString(R.string.toast_save_failed, outcome.message),
-                        Toast.LENGTH_LONG
-                    ).show()
+                        isLongError = true
+                    )
                 }
             }
         }
@@ -4170,7 +5257,7 @@ class MainActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@MainActivity, getString(R.string.toast_save_failed_try_save_as), Toast.LENGTH_SHORT).show()
+                    showSmartNotification(getString(R.string.toast_save_failed_try_save_as), isLongError = true)
                 }
             }
         }
@@ -4182,13 +5269,8 @@ class MainActivity : AppCompatActivity() {
         val bg = editorView.currentTheme.bg
         val isDark = bg != Color.WHITE && Color.luminance(bg) < 0.5f
         val lang = editorView.getSyntaxLanguage()
-        val html = when (lang) {
-            SyntaxHighlighter.Lang.MARKDOWN -> MarkdownConverter.toPreviewHtml(text, isDark)
-            SyntaxHighlighter.Lang.PLAIN -> MarkdownConverter.toPlainPreviewHtml(text, isDark)
-            else -> MarkdownConverter.toCodePreviewHtml(text, isDark)
-        }
-        val enableJs = lang == SyntaxHighlighter.Lang.MARKDOWN &&
-            MarkdownConverter.previewHtmlNeedsJavaScript(html)
+        val html = MarkdownConverter.buildPreviewHtmlForLanguage(text, lang, isDark)
+        val enableJs = (lang == SyntaxHighlighter.Lang.MARKDOWN) && MarkdownConverter.previewHtmlNeedsJavaScript(html)
         val previewHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt().coerceAtLeast(300)
         val webView = android.webkit.WebView(this).apply {
             settings.javaScriptEnabled = enableJs
@@ -4200,7 +5282,7 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 previewHeight
             )
-            loadDataWithBaseURL(if (enableJs) "https://localhost/" else null, html, "text/html", "UTF-8", null)
+            loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null)
         }
         val container = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -4318,7 +5400,8 @@ class MainActivity : AppCompatActivity() {
         ))
         addCategory(getString(R.string.sc_cat_tools), listOf(
             "Ctrl + D" to getString(R.string.sc_desc_diff),
-            "Ctrl + Shift + O" to getString(R.string.sc_desc_webdav),
+            "Ctrl + Shift + O" to getString(R.string.sc_desc_remote_open),
+            "Ctrl + Shift + U" to getString(R.string.sc_desc_remote_save),
             "Ctrl + P" to getString(R.string.sc_desc_publish),
             "Ctrl + T" to getString(R.string.sc_desc_theme_cycle),
             "Ctrl + B" to getString(R.string.sc_desc_bookmark_toggle),
@@ -4397,11 +5480,44 @@ class MainActivity : AppCompatActivity() {
             .showManaged()
     }
 
+    private fun showSmartNotification(
+        message: String,
+        title: String? = null,
+        isLongError: Boolean = false
+    ) {
+        if (isFinishing || isDestroyed) return
+        if (shouldUseDialogForNotification(message, isLongError)) {
+            val density = resources.displayMetrics.density
+            val hPad = (24 * density).toInt()
+            val vPad = (16 * density).toInt()
+            val tv = TextView(this).apply {
+                text = message
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setLineSpacing(0f, 1.25f)
+                setPadding(hPad, vPad, hPad, vPad)
+                setTextIsSelectable(true)
+            }
+            val scroll = ScrollView(this).apply {
+                addView(tv)
+            }
+            val resolvedTitle = title ?: getString(
+                if (isLongError) R.string.dialog_error_title else R.string.dialog_notice_title
+            )
+            AlertDialog.Builder(this)
+                .setTitle(resolvedTitle)
+                .setView(scroll)
+                .setPositiveButton(getString(R.string.btn_ok), null)
+                .showManaged()
+        } else {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun openExternalUrl(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Exception) {
-            Toast.makeText(this, getString(R.string.err_no_browser), Toast.LENGTH_SHORT).show()
+            showSmartNotification(getString(R.string.err_no_browser), isLongError = true)
         }
     }
 
@@ -4421,10 +5537,40 @@ class MainActivity : AppCompatActivity() {
             return true
         }
 
+        if ((event.keyCode == KeyEvent.KEYCODE_SHIFT_LEFT || event.keyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) &&
+            ::editorView.isInitialized
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) editorView.isHardwareShiftPressed = true
+            else if (event.action == KeyEvent.ACTION_UP) editorView.isHardwareShiftPressed = false
+        }
+
+        val isCtrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0
+        val isShift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0
+        val isAlt = event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0
+
+        if (event.keyCode == KeyEvent.KEYCODE_TAB && !isCtrl && !isAlt &&
+            ::editorView.isInitialized &&
+            editorView.hasFocus() &&
+            !isAppLocked &&
+            activePopupMenu == null &&
+            activeDiffDialog?.isShowing != true &&
+            activeDialogs.none { it.isShowing }
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                val tabAction = LargeTextEditorView.resolveTabKeyAction(
+                    isShiftPressed = isShift || editorView.isHardwareShiftPressed,
+                    metaState = event.metaState
+                )
+                if (tabAction == LargeTextEditorView.TabKeyAction.OUTDENT) {
+                    editorView.unindentSelectionOrCurrentLine()
+                } else {
+                    editorView.indentCurrentOrSelectedLines()
+                }
+            }
+            return true
+        }
+
         if (event.action == KeyEvent.ACTION_DOWN) {
-            val isCtrl = event.isCtrlPressed || (event.metaState and KeyEvent.META_CTRL_MASK) != 0
-            val isShift = event.isShiftPressed || (event.metaState and KeyEvent.META_SHIFT_MASK) != 0
-            val isAlt = event.isAltPressed || (event.metaState and KeyEvent.META_ALT_MASK) != 0
             if (isCtrl && isShift && !isAlt && event.keyCode == KeyEvent.KEYCODE_P) {
                 editorView.clearComposing()
                 showMarkdownPreviewDialog()
@@ -4447,17 +5593,17 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
-            if (event.isCtrlPressed) {
+            if (isCtrl) {
                 when (event.keyCode) {
                     KeyEvent.KEYCODE_COMMA -> { showSettingsDialog(); return true }
                     KeyEvent.KEYCODE_N -> { createNewBlankTab(); return true }
                     KeyEvent.KEYCODE_O -> {
-                        if (event.isShiftPressed) showWebDavBrowserDialog(isSaveMode = false)
+                        if (isShift) showRemoteStoragePickerDialog(isSaveMode = false)
                         else { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
                         return true
                     }
                     KeyEvent.KEYCODE_P -> {
-                        if (event.isShiftPressed) showMarkdownPreviewDialog()
+                        if (isShift) showMarkdownPreviewDialog()
                         else showPublishDialog()
                         return true
                     }
@@ -4467,13 +5613,13 @@ class MainActivity : AppCompatActivity() {
                         return true
                     }
                     KeyEvent.KEYCODE_S -> {
-                        if (event.isShiftPressed) launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
+                        if (isShift) launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
                         else saveCurrentTab()
                         return true
                     }
                     KeyEvent.KEYCODE_U -> {
-                        if (event.isShiftPressed) {
-                            showWebDavBrowserDialog(isSaveMode = true)
+                        if (isShift) {
+                            showRemoteStoragePickerDialog(isSaveMode = true)
                             return true
                         }
                     }
@@ -4481,7 +5627,7 @@ class MainActivity : AppCompatActivity() {
                     KeyEvent.KEYCODE_Q -> { requestExitApp(); return true }
                     KeyEvent.KEYCODE_TAB -> {
                         if (tabs.size > 1) {
-                            val next = if (event.isShiftPressed) (currentTabIndex - 1 + tabs.size) % tabs.size
+                            val next = if (isShift) (currentTabIndex - 1 + tabs.size) % tabs.size
                             else (currentTabIndex + 1) % tabs.size
                             switchToTab(next)
                         }
@@ -4614,9 +5760,9 @@ class MainActivity : AppCompatActivity() {
         val theme = editorView.currentTheme
         tv.background = if (isFocused) {
             GradientDrawable().apply {
-                cornerRadius = 14f
+                cornerRadius = dpToPx(8).toFloat()
                 setColor(theme.selectionBg)
-                setStroke(6, theme.accent)
+                setStroke(dpToPx(2), theme.accent)
             }
         } else null
         tv.setTextColor(theme.text)
@@ -4625,28 +5771,47 @@ class MainActivity : AppCompatActivity() {
     private fun styleFlatButton(btn: TextView, isActive: Boolean = false, isFocused: Boolean = false) {
         if (!::editorView.isInitialized) return
         val theme = editorView.currentTheme
+        if (btn in menuBarButtons) {
+            btn.background = GradientDrawable().apply {
+                cornerRadius = dpToPx(8).toFloat()
+                if (isFocused) {
+                    setColor(theme.selectionBg)
+                    setStroke(dpToPx(2), theme.accent)
+                } else {
+                    setColor(Color.TRANSPARENT)
+                }
+            }
+            btn.setTextColor(if (isFocused) theme.text else theme.topBarText)
+            return
+        }
+        val isPageToggle = (btn == btnPhonePageToggle)
         btn.background = GradientDrawable().apply {
-            cornerRadius = 14f
+            cornerRadius = dpToPx(8).toFloat()
             when {
                 isActive -> {
                     setColor(theme.accent)
-                    if (isFocused) setStroke(5, theme.text)
+                    if (isFocused) setStroke(dpToPx(2), theme.text)
                 }
                 isFocused -> {
                     setColor(theme.selectionBg)
-                    setStroke(6, theme.accent)
+                    setStroke(dpToPx(2), theme.accent)
+                }
+                isPageToggle -> {
+                    setColor(theme.selectionBg)
+                    setStroke(dpToPx(2), theme.accent)
                 }
                 else -> {
                     setColor(theme.bg)
-                    setStroke(2, theme.chromeBorder)
+                    setStroke(dpToPx(1), theme.chromeBorder)
                 }
             }
         }
         btn.setTextColor(
             when {
-                isActive -> theme.bg
+                isActive -> theme.textOnAccent
                 isFocused -> theme.text
-                ::encodingText.isInitialized && btn == encodingText -> theme.accent
+                isPageToggle -> theme.text
+                ::encodingText.isInitialized && btn == encodingText -> theme.infoText
                 else -> theme.text
             }
         )
@@ -4655,7 +5820,7 @@ class MainActivity : AppCompatActivity() {
     private fun syncChromeColors() {
         val theme = editorView.currentTheme
         val isConsole = (theme == EditorTheme.CONSOLE_CHROME)
-        val topBarColor = if (isConsole) Color.parseColor("#21242E") else theme.chromeBg
+        val topBarColor = theme.topBarBg
         val subBarColor = if (isConsole) Color.parseColor("#9FBEE7") else theme.chromeBg
         menuBar.setBackgroundColor(topBarColor)
         tabBar.setBackgroundColor(theme.chromeBg)
@@ -5134,8 +6299,9 @@ class MainActivity : AppCompatActivity() {
             CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { saveCurrentTab() },
             CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled)) },
             CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+Shift+R") { showRecentFilesDialog() },
-            CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "Ctrl+Shift+O") { showWebDavBrowserDialog(isSaveMode = false) },
-            CommandItem("import_remote", getString(R.string.cmd_import_remote), "import pull github notion remote 원격 불러오기 가져오기", "") { showRemoteImportSourceDialog() },
+            CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "") { showWebDavBrowserDialog(isSaveMode = false) },
+            CommandItem("remote_open", getString(R.string.cmd_remote_open), "import pull webdav github notion remote 원격 저장소 불러오기 열기", "Ctrl+Shift+O") { showRemoteStoragePickerDialog(isSaveMode = false) },
+            CommandItem("remote_save", getString(R.string.cmd_remote_save), "export save copy webdav github notion saf storage 다른 저장소 저장 전송", "Ctrl+Shift+U") { showRemoteStoragePickerDialog(isSaveMode = true) },
             CommandItem("webdav_cfg", getString(R.string.cmd_webdav_config), "webdav config settings 서버 설정", "") { showWebDavConfigDialog() },
             CommandItem("compare", getString(R.string.cmd_compare), "compare diff 비교", "Ctrl+D") { showComparePickerDialog() },
             CommandItem("find", getString(R.string.cmd_find), "find search 찾기 검색", "Ctrl+F") { showFindReplaceDialog() },
@@ -5330,10 +6496,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun toggleSidebar() {
         isSidebarVisible = !isSidebarVisible
-        updateSidebarLayout()
+        updateSidebarLayout(refreshData = true)
     }
 
-    private fun updateSidebarLayout() {
+    private fun updateSidebarLayout(refreshData: Boolean = true) {
         val parentOfSidebar = fileExplorerSidebar.parent as? ViewGroup
         parentOfSidebar?.removeView(fileExplorerSidebar)
         (sidebarScrim.parent as? ViewGroup)?.removeView(sidebarScrim)
@@ -5346,7 +6512,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         fileExplorerSidebar.visibility = View.VISIBLE
-        val sidebarWidthPx = (260 * resources.displayMetrics.density).toInt()
+        fileExplorerSidebar.onDisplayMetricsChanged()
+        val sidebarWidthPx = FileExplorerSidebar.computeScaledSidebarWidthPx(resources.displayMetrics.density)
         val isWide = resources.configuration.screenWidthDp >= 720
 
         if (isWide) {
@@ -5369,7 +6536,9 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams(sidebarWidthPx, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.START)
             )
         }
-        fileExplorerSidebar.refresh()
+        if (refreshData) {
+            fileExplorerSidebar.refresh()
+        }
     }
 
     class FindDialogSession(
@@ -5513,6 +6682,19 @@ class MainActivity : AppCompatActivity() {
             SAVE_AS_SAF
         }
 
+        fun resolveTabSourceBadgePrefix(tab: TabSession): String = when {
+            !tab.webDavUrl.isNullOrBlank() -> "[W] "
+            !tab.notionPageId.isNullOrBlank() -> "[N] "
+            !tab.remoteGitHubPath.isNullOrBlank() -> "[G] "
+            else -> ""
+        }
+
+        fun formatTabDisplayTitle(tab: TabSession): String {
+            val modPrefix = if (tab.isModified) "\u25CF " else ""
+            val sourcePrefix = resolveTabSourceBadgePrefix(tab)
+            return "$modPrefix$sourcePrefix${tab.title}"
+        }
+
         fun resolveTabSaveRoute(
             hasLocalUri: Boolean,
             webDavUrl: String?,
@@ -5528,6 +6710,19 @@ class MainActivity : AppCompatActivity() {
 
         fun resolveTabSaveRoute(tab: TabSession): TabSaveRoute =
             resolveTabSaveRoute(tab.uri != null, tab.webDavUrl, tab.remoteGitHubPath, tab.notionPageId)
+
+        fun getTabSourceMode(tab: TabSession): FileExplorerSidebar.Mode? = when (resolveTabSaveRoute(tab)) {
+            TabSaveRoute.LOCAL_SAF -> FileExplorerSidebar.Mode.SAF
+            TabSaveRoute.WEBDAV -> FileExplorerSidebar.Mode.WEBDAV
+            TabSaveRoute.GITHUB -> FileExplorerSidebar.Mode.GITHUB
+            TabSaveRoute.NOTION -> FileExplorerSidebar.Mode.NOTION
+            TabSaveRoute.SAVE_AS_SAF -> null
+        }
+
+        fun shouldConfirmCrossStorageSave(tab: TabSession, targetMode: FileExplorerSidebar.Mode): Boolean {
+            val effectiveSource = getTabSourceMode(tab) ?: FileExplorerSidebar.Mode.SAF
+            return effectiveSource != targetMode
+        }
 
         data class PublishDialogInitialState(
             val initialTitle: String,
@@ -5655,6 +6850,29 @@ class MainActivity : AppCompatActivity() {
 
         val QUICK_BAR_SYMBOLS: List<String> = listOf("#", "-", "`", "[", "]", "(", ")", "{", "}", "*")
         val PHONE_CURSOR_PAGE_SYMBOLS: List<String> = listOf("\u0060", "#", "-")
+
+        const val PHONE_QUICK_BAR_MIN_HEIGHT_DP = 42
+        const val PHONE_QUICK_BAR_TOGGLE_MIN_WIDTH_DP = 44
+        const val PHONE_QUICK_BAR_TOGGLE_TEXT_SP = 16.5f
+        const val PHONE_QUICK_BAR_BUTTON_TEXT_SP = 12f
+        const val SMART_NOTIFICATION_DIALOG_THRESHOLD = 55
+
+        fun shouldUseDialogForNotification(message: String, isLongError: Boolean = false): Boolean =
+            isLongError || message.contains('\n') || message.length >= SMART_NOTIFICATION_DIALOG_THRESHOLD
+
+        fun hasDisplayMetricsOrDexChanged(
+            prevDensityDpi: Int,
+            newDensityDpi: Int,
+            prevFontScale: Float,
+            newFontScale: Float,
+            prevDisplayId: Int?,
+            newDisplayId: Int?,
+            prevDexMode: Boolean,
+            newDexMode: Boolean
+        ): Boolean = prevDensityDpi != newDensityDpi ||
+            kotlin.math.abs(prevFontScale - newFontScale) > 0.001f ||
+            prevDisplayId != newDisplayId ||
+            prevDexMode != newDexMode
 
         fun isDexOrHardwareKeyboardMode(
             isSamsungDex: Boolean,

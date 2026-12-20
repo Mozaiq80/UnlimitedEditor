@@ -1,11 +1,14 @@
 package com.custom.unlimitededitor
 
 import android.content.Context
+import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -13,8 +16,11 @@ import android.widget.BaseAdapter
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.TextView
+import androidx.appcompat.widget.PopupMenu
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -38,13 +44,139 @@ class FileExplorerSidebar(
     private val onOpenPublishAccounts: () -> Unit,
     private val onOpenGitHubFile: (GitHubContentItem) -> Unit,
     private val onOpenNotionPage: (NotionPageSummary) -> Unit,
+    private val onRenameSafFile: (Uri, String) -> Unit,
+    private val onDeleteSafFile: (Uri, String) -> Unit,
+    private val onRenameWebDavFile: (String, String) -> Unit,
+    private val onDeleteWebDavFile: (String, String) -> Unit,
+    private val onRenameGitHubFile: (GitHubContentItem) -> Unit,
+    private val onDeleteGitHubFile: (GitHubContentItem) -> Unit,
+    private val onRenameNotionPage: (NotionPageSummary) -> Unit,
+    private val onDeleteNotionPage: (NotionPageSummary) -> Unit,
+    private val onSaveCurrentTabToSelectedStorage: (Mode) -> Unit,
     private val onCloseSidebar: () -> Unit
 ) : LinearLayout(context) {
 
     enum class Mode { SAF, WEBDAV, GITHUB, NOTION }
 
     companion object {
+        const val DEFAULT_SIDEBAR_WIDTH_DP = 260
+        const val NOTION_SEARCH_REFRESH_DELAY_MS = 800L
+        const val NOTION_PENDING_MUTATION_TTL_MS = 15_000L
+
+        data class PendingNotionMutation(
+            val page: NotionPageSummary? = null,
+            val timestampMs: Long
+        )
+
         val ALL_MODES: List<Mode> = listOf(Mode.SAF, Mode.WEBDAV, Mode.GITHUB, Mode.NOTION)
+
+        fun applyOptimisticNotionUpsert(
+            currentPages: List<NotionPageSummary>,
+            pageId: String,
+            title: String,
+            parentPageId: String? = null,
+            lastEditedTime: String = ""
+        ): List<NotionPageSummary> {
+            val normId = PublishManager.normalizeNotionPageId(pageId)
+            if (normId.isEmpty()) return PublishManager.sortNotionPagesAsTree(currentPages)
+            val normParent = parentPageId?.let { PublishManager.normalizeNotionPageId(it) }?.ifEmpty { null }
+            val cleanTitle = title.trim().ifEmpty { "Untitled" }
+            val updated = ArrayList<NotionPageSummary>(currentPages.size + 1)
+            var found = false
+            for (page in currentPages) {
+                val existingId = PublishManager.normalizeNotionPageId(page.id)
+                if (existingId == normId) {
+                    updated.add(
+                        page.copy(
+                            id = normId,
+                            title = cleanTitle,
+                            parentPageId = normParent ?: page.parentPageId,
+                            lastEditedTime = lastEditedTime.ifEmpty { page.lastEditedTime }
+                        )
+                    )
+                    found = true
+                } else {
+                    updated.add(page)
+                }
+            }
+            if (!found) {
+                updated.add(
+                    0,
+                    NotionPageSummary(
+                        id = normId,
+                        title = cleanTitle,
+                        lastEditedTime = lastEditedTime,
+                        parentPageId = normParent
+                    )
+                )
+            }
+            return PublishManager.sortNotionPagesAsTree(updated)
+        }
+
+        fun applyOptimisticNotionDelete(
+            currentPages: List<NotionPageSummary>,
+            pageId: String
+        ): List<NotionPageSummary> {
+            val normId = PublishManager.normalizeNotionPageId(pageId)
+            if (normId.isEmpty()) return PublishManager.sortNotionPagesAsTree(currentPages)
+            val filtered = currentPages.filter { PublishManager.normalizeNotionPageId(it.id) != normId }
+            return PublishManager.sortNotionPagesAsTree(filtered)
+        }
+
+        fun reconcileNotionPagesWithPending(
+            serverPages: List<NotionPageSummary>,
+            pendingMutations: MutableMap<String, PendingNotionMutation>,
+            nowMs: Long = System.currentTimeMillis(),
+            ttlMs: Long = NOTION_PENDING_MUTATION_TTL_MS
+        ): List<NotionPageSummary> {
+            val byId = LinkedHashMap<String, NotionPageSummary>(serverPages.size + pendingMutations.size)
+            for (page in serverPages) {
+                val normId = PublishManager.normalizeNotionPageId(page.id)
+                if (normId.isEmpty() || byId.containsKey(normId)) continue
+                val normParent = page.parentPageId?.let { PublishManager.normalizeNotionPageId(it) }?.ifEmpty { null }
+                byId[normId] = page.copy(id = normId, parentPageId = normParent)
+            }
+
+            val toPrepend = ArrayList<NotionPageSummary>()
+            val it = pendingMutations.entries.iterator()
+            while (it.hasNext()) {
+                val (normId, mutation) = it.next()
+                if (nowMs - mutation.timestampMs > ttlMs) {
+                    it.remove()
+                    continue
+                }
+                val pendingPage = mutation.page
+                if (pendingPage == null) {
+                    if (!byId.containsKey(normId)) {
+                        it.remove()
+                    } else {
+                        byId.remove(normId)
+                    }
+                } else {
+                    val serverPage = byId[normId]
+                    if (serverPage != null) {
+                        if (serverPage.title == pendingPage.title) {
+                            it.remove()
+                        } else {
+                            byId[normId] = serverPage.copy(
+                                title = pendingPage.title,
+                                parentPageId = pendingPage.parentPageId ?: serverPage.parentPageId
+                            )
+                        }
+                    } else {
+                        toPrepend.add(pendingPage)
+                    }
+                }
+            }
+
+            val merged = ArrayList<NotionPageSummary>(toPrepend.size + byId.size)
+            merged.addAll(toPrepend)
+            merged.addAll(byId.values)
+            return PublishManager.sortNotionPagesAsTree(merged)
+        }
+
+        fun computeScaledSidebarWidthPx(density: Float, widthDp: Int = DEFAULT_SIDEBAR_WIDTH_DP): Int =
+            (widthDp * density.coerceAtLeast(0.75f)).toInt()
 
         fun resolveModeStateAfterSwitch(targetMode: Mode): Mode = targetMode
 
@@ -56,6 +188,17 @@ class FileExplorerSidebar(
 
         fun isNotionConfigured(token: String): Boolean =
             token.trim().isNotEmpty()
+
+        fun isNodeManageable(mode: Mode, node: ExplorerNode): Boolean {
+            if (node.isParentLink) return false
+            if (mode != Mode.NOTION && node.isDirectory) return false
+            return when (mode) {
+                Mode.SAF -> node.safUri != null
+                Mode.WEBDAV -> !node.webDavUrl.isNullOrBlank()
+                Mode.GITHUB -> node.githubItem != null
+                Mode.NOTION -> node.notionPage != null
+            }
+        }
     }
 
     private var currentMode = Mode.SAF
@@ -70,6 +213,10 @@ class FileExplorerSidebar(
 
     private var githubCurrentPath: String? = null
     private var githubEffectivePath: String = ""
+
+    private var cachedNotionPages: List<NotionPageSummary> = emptyList()
+    private val pendingNotionMutations = LinkedHashMap<String, PendingNotionMutation>()
+    private var notionRefreshDelayJob: Job? = null
 
     private val nodes = ArrayList<ExplorerNode>()
 
@@ -88,6 +235,44 @@ class FileExplorerSidebar(
     private val emptyHint: TextView
     private val emptyActionBtn: TextView
     private val divider: View
+    private val footerDivider: View
+    private val btnSaveToStorage: TextView
+
+    private fun dp(value: Float): Int =
+        (value * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+    private fun canManageNode(node: ExplorerNode): Boolean = isNodeManageable(currentMode, node)
+
+    private fun showNodeActionMenu(anchor: View, node: ExplorerNode) {
+        if (!canManageNode(node)) return
+        val popup = PopupMenu(context, anchor)
+        popup.menu.add(0, 1, 0, context.getString(R.string.explorer_action_rename))
+        popup.menu.add(0, 2, 1, context.getString(R.string.explorer_action_delete))
+        popup.setOnMenuItemClickListener { menuItem ->
+            when (menuItem.itemId) {
+                1 -> {
+                    when (currentMode) {
+                        Mode.SAF -> node.safUri?.let { onRenameSafFile(it, node.name) }
+                        Mode.WEBDAV -> node.webDavUrl?.let { onRenameWebDavFile(it, node.name) }
+                        Mode.GITHUB -> node.githubItem?.let { onRenameGitHubFile(it) }
+                        Mode.NOTION -> node.notionPage?.let { onRenameNotionPage(it) }
+                    }
+                    true
+                }
+                2 -> {
+                    when (currentMode) {
+                        Mode.SAF -> node.safUri?.let { onDeleteSafFile(it, node.name) }
+                        Mode.WEBDAV -> node.webDavUrl?.let { onDeleteWebDavFile(it, node.name) }
+                        Mode.GITHUB -> node.githubItem?.let { onDeleteGitHubFile(it) }
+                        Mode.NOTION -> node.notionPage?.let { onDeleteNotionPage(it) }
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+        popup.show()
+    }
 
     private val adapter = object : BaseAdapter() {
         override fun getCount(): Int = nodes.size
@@ -96,11 +281,13 @@ class FileExplorerSidebar(
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup?): View {
             val node = nodes[position]
+            val manageable = canManageNode(node)
             val row = LinearLayout(context).apply {
                 orientation = HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setPadding(16, 12, 16, 12)
-                setBackgroundColor(currentTheme.chromeBg)
+                minimumHeight = dp(44f)
+                setPadding(dp(12f), dp(8f), if (manageable) dp(4f) else dp(12f), dp(8f))
+                setBackgroundColor(currentTheme.surfaceBg)
             }
             val icon = TextView(context).apply {
                 text = when {
@@ -108,13 +295,13 @@ class FileExplorerSidebar(
                     node.isDirectory -> "📁"
                     else -> "📄"
                 }
-                textSize = 13f
-                setPadding(0, 0, 12, 0)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setPadding(0, 0, dp(8f), 0)
             }
             val label = TextView(context).apply {
                 text = node.name
-                textSize = 13f
-                setTextColor(if (node.isDirectory || node.isParentLink) currentTheme.accent else currentTheme.text)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                setTextColor(if (node.isDirectory || node.isParentLink) currentTheme.infoText else currentTheme.text)
                 typeface = if (node.isDirectory || node.isParentLink) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -122,6 +309,24 @@ class FileExplorerSidebar(
             }
             row.addView(icon)
             row.addView(label)
+            if (manageable) {
+                val moreBtn = TextView(context).apply {
+                    text = "\u22EE"
+                    contentDescription = context.getString(R.string.explorer_item_more)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    gravity = Gravity.CENTER
+                    setTextColor(currentTheme.mutedText)
+                    minimumWidth = dp(40f)
+                    minimumHeight = dp(40f)
+                    setPadding(dp(8f), dp(4f), dp(8f), dp(4f))
+                    isFocusable = false
+                    isFocusableInTouchMode = false
+                    layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+                    setOnClickListener { showNodeActionMenu(it, node) }
+                }
+                row.addView(moreBtn)
+            }
             return row
         }
     }
@@ -132,22 +337,22 @@ class FileExplorerSidebar(
         headerRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(8, 8, 8, 4)
+            setPadding(dp(8f), dp(8f), dp(8f), dp(4f))
         }
 
         fun makeTabBtn(label: String, cd: String, mode: Mode): TextView {
             return TextView(context).apply {
                 text = label
                 contentDescription = cd
-                textSize = 11f
-                typeface = Typeface.DEFAULT_BOLD
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = Typeface.DEFAULT
                 gravity = Gravity.CENTER
                 maxLines = 1
                 isSingleLine = true
                 ellipsize = TextUtils.TruncateAt.END
-                setPadding(6, 8, 6, 8)
+                setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
                 layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
-                    setMargins(2, 0, 2, 0)
+                    setMargins(dp(2f), 0, dp(2f), 0)
                 }
                 setOnClickListener { switchMode(mode) }
             }
@@ -182,31 +387,32 @@ class FileExplorerSidebar(
         toolPathRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(10, 2, 8, 6)
+            setPadding(dp(12f), dp(4f), dp(8f), dp(8f))
         }
 
         pathLabel = TextView(context).apply {
-            textSize = 11.5f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.START
-            setPadding(4, 4, 8, 4)
+            setPadding(0, dp(4f), dp(8f), dp(4f))
             layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
         }
 
         btnRefresh = TextView(context).apply {
             text = "↻"
             contentDescription = context.getString(R.string.explorer_btn_refresh)
-            textSize = 14f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
-            setPadding(10, 6, 10, 6)
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
             setOnClickListener { refresh() }
         }
 
         btnAction = TextView(context).apply {
             text = "📂"
-            textSize = 14f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
-            setPadding(10, 6, 10, 6)
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
             setOnClickListener {
                 when (currentMode) {
                     Mode.SAF -> onPickSafFolder()
@@ -219,9 +425,9 @@ class FileExplorerSidebar(
         btnClose = TextView(context).apply {
             text = "✕"
             contentDescription = context.getString(R.string.btn_close)
-            textSize = 14f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             gravity = Gravity.CENTER
-            setPadding(10, 6, 10, 6)
+            setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
             setOnClickListener { onCloseSidebar() }
         }
 
@@ -233,9 +439,10 @@ class FileExplorerSidebar(
         divider = View(context)
 
         emptyHint = TextView(context).apply {
-            textSize = 12.5f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            typeface = Typeface.DEFAULT
             gravity = Gravity.CENTER
-            setPadding(24, 36, 24, 16)
+            setPadding(dp(16f), dp(24f), dp(16f), dp(12f))
             setOnClickListener {
                 when (currentMode) {
                     Mode.SAF -> onPickSafFolder()
@@ -247,10 +454,10 @@ class FileExplorerSidebar(
 
         emptyActionBtn = TextView(context).apply {
             text = context.getString(R.string.explorer_btn_open_account_settings)
-            textSize = 12.5f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setPadding(24, 14, 24, 14)
+            setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
             visibility = View.GONE
             layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -267,49 +474,156 @@ class FileExplorerSidebar(
         }
 
         listView = ListView(context).apply {
-            dividerHeight = 1
+            dividerHeight = dp(1f)
             adapter = this@FileExplorerSidebar.adapter
             setOnItemClickListener { _, _, position, _ ->
                 if (position !in nodes.indices) return@setOnItemClickListener
                 val node = nodes[position]
                 handleNodeClick(node)
             }
+            setOnItemLongClickListener { _, view, position, _ ->
+                if (position in nodes.indices && canManageNode(nodes[position])) {
+                    showNodeActionMenu(view, nodes[position])
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+
+        footerDivider = View(context)
+        btnSaveToStorage = TextView(context).apply {
+            text = context.getString(R.string.explorer_btn_save_to_storage)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            maxLines = 2
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { onSaveCurrentTabToSelectedStorage(currentMode) }
         }
 
         addView(headerRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(toolPathRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
-        addView(divider, LayoutParams(LayoutParams.MATCH_PARENT, 1))
+        addView(divider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1f)))
         addView(emptyContainer, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
         addView(listView, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+        addView(footerDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1f)))
+        addView(btnSaveToStorage, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+            val m = dp(12f)
+            setMargins(m, m, m, m)
+        })
 
+        applyDisplayMetricsToStaticViews()
         applyTheme(currentTheme)
+    }
+
+    private fun applyDisplayMetricsToStaticViews() {
+        headerRow.setPadding(dp(8f), dp(8f), dp(8f), dp(4f))
+        val modeTabButtons = listOf(btnModeSaf, btnModeWebDav, btnModeGitHub, btnModeNotion)
+        val tabMarginH = dp(2f)
+        for (btn in modeTabButtons) {
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            btn.setPadding(dp(4f), dp(8f), dp(4f), dp(8f))
+            btn.minimumHeight = dp(36f)
+            btn.minHeight = dp(36f)
+            (btn.layoutParams as? LayoutParams)?.setMargins(tabMarginH, 0, tabMarginH, 0)
+        }
+
+        toolPathRow.setPadding(dp(12f), dp(4f), dp(8f), dp(8f))
+        pathLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        pathLabel.setPadding(0, dp(4f), dp(8f), dp(4f))
+
+        val toolButtons = listOf(btnRefresh, btnAction, btnClose)
+        for (btn in toolButtons) {
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            btn.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+            btn.minimumWidth = dp(36f)
+            btn.minWidth = dp(36f)
+            btn.minimumHeight = dp(36f)
+            btn.minHeight = dp(36f)
+        }
+
+        divider.layoutParams = (divider.layoutParams as? LayoutParams)?.apply {
+            height = dp(1f)
+        } ?: LayoutParams(LayoutParams.MATCH_PARENT, dp(1f))
+
+        emptyHint.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        emptyHint.setPadding(dp(16f), dp(24f), dp(16f), dp(12f))
+
+        emptyActionBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        emptyActionBtn.setPadding(dp(16f), dp(8f), dp(16f), dp(8f))
+        emptyActionBtn.minimumHeight = dp(40f)
+        emptyActionBtn.minHeight = dp(40f)
+
+        listView.dividerHeight = dp(1f)
+
+        footerDivider.layoutParams = (footerDivider.layoutParams as? LayoutParams)?.apply {
+            height = dp(1f)
+        } ?: LayoutParams(LayoutParams.MATCH_PARENT, dp(1f))
+        btnSaveToStorage.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        btnSaveToStorage.setPadding(dp(16f), dp(12f), dp(16f), dp(12f))
+        btnSaveToStorage.minimumHeight = dp(44f)
+        btnSaveToStorage.minHeight = dp(44f)
+        (btnSaveToStorage.layoutParams as? LayoutParams)?.let {
+            val m = dp(12f)
+            it.setMargins(m, m, m, m)
+        }
+    }
+
+    fun refreshCurrentList() {
+        listView.adapter = adapter
+        adapter.notifyDataSetChanged()
+        listView.invalidateViews()
+        requestLayout()
+    }
+
+    fun onDisplayMetricsChanged() {
+        applyDisplayMetricsToStaticViews()
+        applyTheme(currentTheme)
+        refreshCurrentList()
+        invalidate()
     }
 
     fun applyTheme(theme: EditorTheme) {
         currentTheme = theme
-        setBackgroundColor(theme.chromeBg)
-        headerRow.setBackgroundColor(theme.chromeBg)
-        toolPathRow.setBackgroundColor(theme.chromeBg)
-        pathLabel.setTextColor(theme.gutterText)
+        setBackgroundColor(theme.surfaceBg)
+        headerRow.setBackgroundColor(theme.surfaceBg)
+        toolPathRow.setBackgroundColor(theme.surfaceBg)
+        pathLabel.setTextColor(theme.mutedText)
         divider.setBackgroundColor(theme.chromeBorder)
-        btnRefresh.setTextColor(theme.text)
+        listView.divider = ColorDrawable(theme.chromeBorder)
+        listView.dividerHeight = dp(1f)
+        val iconBtnRadius = dp(8f).toFloat()
+        for (iconBtn in listOf(btnRefresh, btnAction, btnClose)) {
+            iconBtn.setTextColor(theme.text)
+            iconBtn.background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT)
+                cornerRadius = iconBtnRadius
+            }
+        }
         btnAction.text = if (currentMode == Mode.SAF) "📂" else "⚙"
-        btnAction.setTextColor(theme.text)
-        btnClose.setTextColor(theme.text)
-        emptyHint.setTextColor(theme.accent)
-        emptyActionBtn.setTextColor(theme.accent)
+        emptyHint.setTextColor(theme.mutedText)
+        emptyActionBtn.setTextColor(theme.infoText)
         emptyActionBtn.background = GradientDrawable().apply {
             setColor(theme.bg)
-            cornerRadius = 10f
-            setStroke(2, theme.accent)
+            cornerRadius = dp(8f).toFloat()
+            setStroke(dp(1f), theme.infoText)
+        }
+        footerDivider.setBackgroundColor(theme.chromeBorder)
+        btnSaveToStorage.setTextColor(theme.textOnAccent)
+        btnSaveToStorage.background = GradientDrawable().apply {
+            setColor(theme.accent)
+            cornerRadius = dp(8f).toFloat()
         }
 
         fun styleTab(tv: TextView, active: Boolean) {
-            tv.setTextColor(if (active) theme.accent else theme.gutterText)
+            tv.setTextColor(if (active) theme.infoText else theme.mutedText)
+            tv.typeface = if (active) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             tv.background = GradientDrawable().apply {
-                setColor(if (active) theme.bg else theme.chromeBg)
-                cornerRadius = 8f
-                if (active) setStroke(1, theme.chromeBorder)
+                setColor(if (active) theme.bg else Color.TRANSPARENT)
+                cornerRadius = dp(8f).toFloat()
+                if (active) setStroke(dp(1f), theme.chromeBorder)
             }
         }
         styleTab(btnModeSaf, currentMode == Mode.SAF)
@@ -319,6 +633,12 @@ class FileExplorerSidebar(
 
         adapter.notifyDataSetChanged()
     }
+
+    fun getCurrentMode(): Mode = currentMode
+
+    fun getCurrentWebDavDirUrl(): String = webDavCurrentUrl.ifBlank { EditorSettings.webDavBaseUrl.trim() }
+
+    fun getCurrentGitHubDirPath(): String = githubEffectivePath
 
     fun switchMode(mode: Mode) {
         currentMode = resolveModeStateAfterSwitch(mode)
@@ -338,12 +658,72 @@ class FileExplorerSidebar(
     }
 
     fun refresh() {
+        notionRefreshDelayJob?.cancel()
+        notionRefreshDelayJob = null
         loadGeneration++
         when (currentMode) {
             Mode.SAF -> loadSafCurrent(loadGeneration)
             Mode.WEBDAV -> loadWebDavCurrent(loadGeneration)
             Mode.GITHUB -> loadGitHubCurrent(loadGeneration)
             Mode.NOTION -> loadNotionCurrent(loadGeneration)
+        }
+    }
+
+    fun scheduleNotionRefresh(delayMs: Long = NOTION_SEARCH_REFRESH_DELAY_MS) {
+        notionRefreshDelayJob?.cancel()
+        notionRefreshDelayJob = null
+        if (currentMode != Mode.NOTION || !isNotionConfigured(EditorSettings.notionToken)) return
+        notionRefreshDelayJob = scope.launch(Dispatchers.Main) {
+            delay(delayMs)
+            notionRefreshDelayJob = null
+            if (currentMode != Mode.NOTION || !isNotionConfigured(EditorSettings.notionToken)) return@launch
+            loadGeneration++
+            loadNotionCurrent(loadGeneration, showLoadingLabel = false)
+        }
+    }
+
+    fun notifyNotionPageSaved(pageId: String, title: String, parentPageId: String? = null) {
+        val normId = PublishManager.normalizeNotionPageId(pageId)
+        if (normId.isEmpty()) {
+            scheduleNotionRefresh()
+            return
+        }
+        val normParent = parentPageId?.let { PublishManager.normalizeNotionPageId(it) }?.ifEmpty { null }
+        val existingParent = cachedNotionPages
+            .firstOrNull { PublishManager.normalizeNotionPageId(it.id) == normId }
+            ?.parentPageId
+        val resolvedParent = normParent ?: existingParent
+        val cleanTitle = title.trim().ifEmpty { "Untitled" }
+        pendingNotionMutations[normId] = PendingNotionMutation(
+            page = NotionPageSummary(
+                id = normId,
+                title = cleanTitle,
+                lastEditedTime = "",
+                parentPageId = resolvedParent
+            ),
+            timestampMs = System.currentTimeMillis()
+        )
+        cachedNotionPages = applyOptimisticNotionUpsert(cachedNotionPages, normId, cleanTitle, resolvedParent)
+        if (currentMode == Mode.NOTION) {
+            renderNotionPages(cachedNotionPages)
+            scheduleNotionRefresh()
+        }
+    }
+
+    fun notifyNotionPageDeleted(pageId: String) {
+        val normId = PublishManager.normalizeNotionPageId(pageId)
+        if (normId.isEmpty()) {
+            scheduleNotionRefresh()
+            return
+        }
+        pendingNotionMutations[normId] = PendingNotionMutation(
+            page = null,
+            timestampMs = System.currentTimeMillis()
+        )
+        cachedNotionPages = applyOptimisticNotionDelete(cachedNotionPages, normId)
+        if (currentMode == Mode.NOTION) {
+            renderNotionPages(cachedNotionPages)
+            scheduleNotionRefresh()
         }
     }
 
@@ -533,7 +913,27 @@ class FileExplorerSidebar(
         }
     }
 
-    private fun loadNotionCurrent(generation: Long) {
+    private fun renderNotionPages(pages: List<NotionPageSummary>) {
+        pathLabel.text = context.getString(R.string.explorer_notion_pages_header, pages.size)
+        nodes.clear()
+        for (page in pages) {
+            nodes.add(
+                ExplorerNode(
+                    name = PublishManager.formatNotionPageTreeLabel(page, includeDate = false),
+                    isDirectory = false,
+                    notionPage = page
+                )
+            )
+        }
+        adapter.notifyDataSetChanged()
+        if (nodes.isEmpty()) {
+            showEmptyState(context.getString(R.string.toast_remote_list_empty), showAccountBtn = true)
+        } else {
+            hideEmptyState()
+        }
+    }
+
+    private fun loadNotionCurrent(generation: Long, showLoadingLabel: Boolean = true) {
         if (!isNotionConfigured(EditorSettings.notionToken)) {
             nodes.clear()
             adapter.notifyDataSetChanged()
@@ -542,38 +942,28 @@ class FileExplorerSidebar(
             return
         }
 
-        hideEmptyState()
-        pathLabel.text = context.getString(R.string.msg_loading_remote_list)
+        if (showLoadingLabel) {
+            hideEmptyState()
+            pathLabel.text = context.getString(R.string.msg_loading_remote_list)
+        }
 
         scope.launch(Dispatchers.IO) {
             val res = PublishManager.listNotionPages(context = context)
             withContext(Dispatchers.Main) {
                 if (generation != loadGeneration || currentMode != Mode.NOTION) return@withContext
                 if (!res.success) {
+                    if (!showLoadingLabel && cachedNotionPages.isNotEmpty()) {
+                        return@withContext
+                    }
                     nodes.clear()
                     adapter.notifyDataSetChanged()
                     pathLabel.text = context.getString(R.string.explorer_tab_notion)
                     showEmptyState(res.errorMessage ?: context.getString(R.string.err_unknown), showAccountBtn = true)
                     return@withContext
                 }
-                val pages = res.data.orEmpty()
-                pathLabel.text = context.getString(R.string.explorer_notion_pages_header, pages.size)
-
-                nodes.clear()
-                for (page in pages) {
-                    nodes.add(
-                        ExplorerNode(
-                            name = PublishManager.formatNotionPageTreeLabel(page, includeDate = false),
-                            isDirectory = false,
-                            notionPage = page
-                        )
-                    )
-                }
-                adapter.notifyDataSetChanged()
-
-                if (nodes.isEmpty()) {
-                    showEmptyState(context.getString(R.string.toast_remote_list_empty), showAccountBtn = true)
-                }
+                val reconciled = reconcileNotionPagesWithPending(res.data.orEmpty(), pendingNotionMutations)
+                cachedNotionPages = reconciled
+                renderNotionPages(reconciled)
             }
         }
     }

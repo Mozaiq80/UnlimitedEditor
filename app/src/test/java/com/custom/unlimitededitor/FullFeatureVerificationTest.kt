@@ -1,6 +1,7 @@
 package com.custom.unlimitededitor
 
 import android.content.res.Configuration
+import android.text.InputType
 import android.view.Display
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
@@ -990,7 +991,7 @@ class FullFeatureVerificationTest {
 
         assertEquals("세부 메모", sorted[2].title)
         assertEquals(2, sorted[2].depth)
-        assertEquals("  \u2514 세부 메모", PublishManager.formatNotionPageTreeLabel(sorted[2], includeDate = false))
+        assertEquals("    \u2514 세부 메모", PublishManager.formatNotionPageTreeLabel(sorted[2], includeDate = false))
 
         assertEquals("할 일", sorted[3].title)
         assertEquals(1, sorted[3].depth)
@@ -1515,5 +1516,1257 @@ class FullFeatureVerificationTest {
 
         val notionNew = MainActivity.checkDuplicateNotionPageId(tabs, "11112222333344445555666677778888")
         assertEquals(MainActivity.DuplicateOpenAction.OPEN_NEW, notionNew.action)
+    }
+
+    @Test
+    fun mermaidAndGeneralMarkdownPreviewAndSyntaxHighlightWorkTogether() {
+        val doc = """
+            # H1 Title
+            ## H2 Title
+            ### H3 Title
+            #### H4 Title
+            ##### H5 Title
+            ###### H6 Title
+
+            > Blockquote with **bold** and `inline`.
+
+            - Bullet item
+            * Star item
+            + Plus item
+              - Nested bullet
+            1. Ordered first
+            2. Ordered second
+            - [ ] Unchecked item
+            - [x] Checked item
+
+            | Col A | Col B |
+            |:---|---:|
+            | val1 | val2 |
+
+            ---
+            ___
+
+            Here is **bold *nested* text**, __double__, _italic_, ~~strike~~, `code()`, [link](https://example.com), ![img](https://example.com/a.png), and <https://example.org>.
+
+            ```kotlin
+            fun greet() = "hi"
+            ```
+
+            ```mermaid
+            graph TD
+            A-->B
+            ```
+        """.trimIndent()
+
+        val html = MarkdownConverter.toHtml(doc)
+        assertTrue(html.contains("<h1>H1 Title</h1>"))
+        assertTrue(html.contains("<h2>H2 Title</h2>"))
+        assertTrue(html.contains("<h3>H3 Title</h3>"))
+        assertTrue(html.contains("<h4>H4 Title</h4>"))
+        assertTrue(html.contains("<h5>H5 Title</h5>"))
+        assertTrue(html.contains("<h6>H6 Title</h6>"))
+        assertTrue(html.contains("<blockquote>"))
+        assertTrue(html.contains("<ul>"))
+        assertTrue(html.contains("<li>Bullet item</li>"))
+        assertTrue(html.contains("<li>Star item</li>"))
+        assertTrue(html.contains("<li>Plus item</li>"))
+        assertTrue(html.contains("<li style=\"margin-left:18px;\">Nested bullet</li>"))
+        assertTrue(html.contains("<ol>"))
+        assertTrue(html.contains("<li>Ordered first</li>"))
+        assertTrue(html.contains("""<input type="checkbox" disabled /> Unchecked item"""))
+        assertTrue(html.contains("""<input type="checkbox" disabled checked /> Checked item"""))
+        assertTrue(html.contains("<table>"))
+        assertTrue(html.contains("<hr />"))
+        assertTrue(html.contains("<strong>bold <em>nested</em> text</strong>"))
+        assertTrue(html.contains("<strong>double</strong>"))
+        assertTrue(html.contains("<em>italic</em>"))
+        assertTrue(html.contains("<del>strike</del>"))
+        assertTrue(html.contains("<code>code()</code>"))
+        assertTrue(html.contains("""<a href="https://example.com" target="_blank" rel="noopener">link</a>"""))
+        assertTrue(html.contains("""<img src="https://example.com/a.png" alt="img""""))
+        assertTrue(html.contains("""<a href="https://example.org" target="_blank" rel="noopener">https://example.org</a>"""))
+        assertFalse(html.contains("""href="https://example.org&gt;"""))
+        assertTrue(html.contains("""<pre><code class="language-kotlin">"""))
+        assertTrue(html.contains("""<div class="mermaid">"""))
+
+        val preview = MarkdownConverter.toPreviewHtml(doc, isDarkTheme = false)
+        assertTrue(MarkdownConverter.previewHtmlNeedsJavaScript(preview))
+        assertTrue(preview.contains("mermaid.min.js"))
+        assertTrue(MarkdownConverter.containsMarkdownSyntax(doc))
+        assertFalse(MarkdownConverter.containsMarkdownSyntax("just plain single line text"))
+
+        val defaultColor = 0xFF1E293B.toInt()
+        val palette = intArrayOf(
+            0xFF0369A1.toInt(),
+            0xFF15803D.toInt(),
+            0xFF526071.toInt(),
+            0xFFB45309.toInt(),
+            0xFF7E22CE.toInt(),
+            0xFF0284C7.toInt()
+        )
+        val linesToHighlight = listOf(
+            "# H1 Title",
+            "> Blockquote line",
+            "- [x] Checked task",
+            "1. Ordered item",
+            "See [Guide](https://example.com/guide) and `inline` **bold** ~~old~~",
+            "```kotlin",
+            "---",
+            "| Col A | Col B |"
+        )
+        for (line in linesToHighlight) {
+            val tokens = SyntaxHighlighter.tokenizeMarkdownLine(line, 0, line.length, defaultColor, palette)
+            assertTrue("Expected tokens for $line", tokens.isNotEmpty())
+            var cursor = 0
+            for (tok in tokens) {
+                assertEquals(cursor, tok.start)
+                assertTrue(tok.end > tok.start)
+                assertTrue((tok.color ushr 24) > 0)
+                assertFalse(tok.isBold)
+                assertFalse(tok.isItalic)
+                cursor = tok.end
+            }
+            assertEquals(line.length, cursor)
+            assertTrue("Expected highlight accent for $line", tokens.any { it.color != defaultColor })
+        }
+    }
+
+    @Test
+    fun smartNotificationThresholdsAndDexDisplayMetricsAndPhoneQuickBarSizingWork() {
+        // 1. Smart notification threshold logic
+        assertFalse(MainActivity.shouldUseDialogForNotification("Saved.", isLongError = false))
+        assertFalse(MainActivity.shouldUseDialogForNotification("a".repeat(54), isLongError = false))
+        assertTrue(MainActivity.shouldUseDialogForNotification("a".repeat(55), isLongError = false))
+        assertTrue(MainActivity.shouldUseDialogForNotification("Line 1\nLine 2", isLongError = false))
+        assertTrue(MainActivity.shouldUseDialogForNotification("HTTP 401", isLongError = true))
+
+        // 2. DeX <-> Phone display metrics change detection & sidebar width scaling
+        assertFalse(
+            MainActivity.hasDisplayMetricsOrDexChanged(
+                prevDensityDpi = 240,
+                newDensityDpi = 240,
+                prevFontScale = 1.0f,
+                newFontScale = 1.0f,
+                prevDisplayId = 0,
+                newDisplayId = 0,
+                prevDexMode = false,
+                newDexMode = false
+            )
+        )
+        assertTrue(
+            MainActivity.hasDisplayMetricsOrDexChanged(
+                prevDensityDpi = 213,
+                newDensityDpi = 480,
+                prevFontScale = 1.0f,
+                newFontScale = 1.0f,
+                prevDisplayId = 0,
+                newDisplayId = 0,
+                prevDexMode = false,
+                newDexMode = false
+            )
+        )
+        assertTrue(
+            MainActivity.hasDisplayMetricsOrDexChanged(
+                prevDensityDpi = 320,
+                newDensityDpi = 320,
+                prevFontScale = 1.0f,
+                newFontScale = 1.15f,
+                prevDisplayId = 0,
+                newDisplayId = 0,
+                prevDexMode = false,
+                newDexMode = false
+            )
+        )
+        assertTrue(
+            MainActivity.hasDisplayMetricsOrDexChanged(
+                prevDensityDpi = 320,
+                newDensityDpi = 320,
+                prevFontScale = 1.0f,
+                newFontScale = 1.0f,
+                prevDisplayId = 2,
+                newDisplayId = 0,
+                prevDexMode = false,
+                newDexMode = false
+            )
+        )
+        assertTrue(
+            MainActivity.hasDisplayMetricsOrDexChanged(
+                prevDensityDpi = 320,
+                newDensityDpi = 320,
+                prevFontScale = 1.0f,
+                newFontScale = 1.0f,
+                prevDisplayId = 0,
+                newDisplayId = 0,
+                prevDexMode = true,
+                newDexMode = false
+            )
+        )
+        assertEquals(390, FileExplorerSidebar.computeScaledSidebarWidthPx(1.5f))
+        assertEquals(780, FileExplorerSidebar.computeScaledSidebarWidthPx(3.0f))
+
+        // 3. Phone QuickBar touch target and toggle button constants
+        assertTrue(MainActivity.PHONE_QUICK_BAR_MIN_HEIGHT_DP >= 42)
+        assertTrue(MainActivity.PHONE_QUICK_BAR_TOGGLE_MIN_WIDTH_DP >= 44)
+        assertTrue(MainActivity.PHONE_QUICK_BAR_TOGGLE_TEXT_SP in 16f..17f)
+    }
+
+    @Test
+    fun hangulImeDeleteAndReinputDoesNotResurrectDeletedCharacters() {
+        // 1. Both sendKeyEvent and onKeyDown resolve KEYCODE_DEL / Ctrl+DEL identically
+        assertEquals(
+            LargeTextEditorView.DeleteKeyAction.BACKWARD_CHAR,
+            LargeTextEditorView.resolveDeleteKeyAction(KeyEvent.KEYCODE_DEL, isCtrlPressed = false)
+        )
+        assertEquals(
+            LargeTextEditorView.DeleteKeyAction.BACKWARD_WORD,
+            LargeTextEditorView.resolveDeleteKeyAction(KeyEvent.KEYCODE_DEL, isCtrlPressed = true)
+        )
+        assertEquals(
+            LargeTextEditorView.DeleteKeyAction.FORWARD_CHAR,
+            LargeTextEditorView.resolveDeleteKeyAction(KeyEvent.KEYCODE_FORWARD_DEL, isCtrlPressed = false)
+        )
+        assertEquals(
+            LargeTextEditorView.DeleteKeyAction.FORWARD_WORD,
+            LargeTextEditorView.resolveDeleteKeyAction(KeyEvent.KEYCODE_FORWARD_DEL, isCtrlPressed = true)
+        )
+
+        // 2. Composing deletion: 가나다 -> Backspace -> 라 (no resurrection of 다)
+        val session = LargeTextEditorView.ImeSyncSession()
+        session.setComposingText("ㄱ")
+        session.setComposingText("가")
+        session.commitText("가")
+        session.setComposingText("ㄴ")
+        session.setComposingText("나")
+        session.commitText("나")
+        session.setComposingText("ㄷ")
+        session.setComposingText("다")
+        assertEquals("가나다", session.line)
+        assertEquals(3, session.cursorCol)
+        assertEquals(2, session.composingStart)
+        assertEquals(3, session.composingEnd)
+
+        // Simulate Samsung/DeX IME retaining stale composing text in editable
+        session.simulateStaleImeEditable("다")
+        assertTrue(session.sendDeleteKeyEvent(KeyEvent.KEYCODE_DEL, isCtrlPressed = false))
+        assertEquals("가나", session.line)
+        assertEquals(2, session.cursorCol)
+        assertEquals(-1, session.composingStart)
+        assertEquals(-1, session.composingEnd)
+        assertEquals("", session.editable.toString())
+        assertEquals(1, session.restartInputCount)
+        assertEquals(listOf(2, 2, -1, -1), session.selectionUpdates.last())
+
+        // Re-input ㄹ -> 라
+        session.setComposingText("ㄹ")
+        session.setComposingText("라")
+        assertEquals("가나라", session.line)
+
+        // 3. Consecutive deletions: 가나다 -> Backspace x2 -> 라, and Backspace x3 -> 라
+        val consecutive = LargeTextEditorView.ImeSyncSession()
+        consecutive.commitText("가")
+        consecutive.commitText("나")
+        consecutive.setComposingText("다")
+        consecutive.simulateStaleImeEditable("다")
+
+        consecutive.deleteBackward()
+        assertEquals("가나", consecutive.line)
+        assertEquals(2, consecutive.cursorCol)
+        assertEquals("", consecutive.editable.toString())
+        assertEquals(1, consecutive.restartInputCount)
+
+        // Second consecutive delete after composing already cleared should updateSelection without redundant restart
+        consecutive.deleteBackward()
+        assertEquals("가", consecutive.line)
+        assertEquals(1, consecutive.cursorCol)
+        assertEquals("", consecutive.editable.toString())
+        assertEquals(1, consecutive.restartInputCount)
+        assertEquals(listOf(1, 1, -1, -1), consecutive.selectionUpdates.last())
+
+        consecutive.setComposingText("ㄹ")
+        consecutive.setComposingText("라")
+        assertEquals("가라", consecutive.line)
+
+        // Delete remaining two characters consecutively (x2) and re-input 라
+        consecutive.deleteBackward()
+        consecutive.deleteBackward()
+        assertEquals("", consecutive.line)
+        assertEquals(0, consecutive.cursorCol)
+        consecutive.setComposingText("ㄹ")
+        consecutive.setComposingText("라")
+        assertEquals("라", consecutive.line)
+
+        // 4. deleteSurroundingText(2, 0) on 가나다 -> 가 -> 라
+        val surrounding = LargeTextEditorView.ImeSyncSession()
+        surrounding.commitText("가")
+        surrounding.commitText("나")
+        surrounding.setComposingText("다")
+        surrounding.simulateStaleImeEditable("다")
+        surrounding.deleteSurroundingText(2, 0)
+        assertEquals("가", surrounding.line)
+        assertEquals(1, surrounding.cursorCol)
+        assertEquals("", surrounding.editable.toString())
+        assertEquals(1, surrounding.restartInputCount)
+        surrounding.setComposingText("ㄹ")
+        surrounding.setComposingText("라")
+        assertEquals("가라", surrounding.line)
+
+        // 5. Ctrl+Backspace (deleteWordBackward) on "안녕 가나다" -> "안녕 " -> "안녕 라"
+        val wordDel = LargeTextEditorView.ImeSyncSession()
+        wordDel.commitText("안녕 ")
+        wordDel.commitText("가")
+        wordDel.commitText("나")
+        wordDel.setComposingText("다")
+        wordDel.simulateStaleImeEditable("다")
+        assertTrue(wordDel.sendDeleteKeyEvent(KeyEvent.KEYCODE_DEL, isCtrlPressed = true))
+        assertEquals("안녕 ", wordDel.line)
+        assertEquals(3, wordDel.cursorCol)
+        assertEquals("", wordDel.editable.toString())
+        assertEquals(1, wordDel.restartInputCount)
+        wordDel.setComposingText("ㄹ")
+        wordDel.setComposingText("라")
+        assertEquals("안녕 라", wordDel.line)
+
+        // 6. No-op deletion boundary check at cursorCol == 0 with no composing
+        val noOpAction = LargeTextEditorView.resolveImeDeleteSyncAction(
+            deleted = false,
+            hadComposing = false,
+            hadEditableContent = false,
+            hadUnflushedInput = false
+        )
+        assertFalse(noOpAction.shouldClearComposing)
+        assertFalse(noOpAction.shouldClearEditable)
+        assertFalse(noOpAction.shouldUpdateSelection)
+        assertFalse(noOpAction.shouldRestartInput)
+    }
+
+    @Test
+    fun predictiveEnglishAndHangulComposingDeleteReinputAndProtectionWork() {
+        // 1. EditorInfo inputType includes NO_SUGGESTIONS alongside multiline text
+        val inputType = LargeTextEditorView.resolveEditorInputType()
+        assertTrue((inputType and InputType.TYPE_CLASS_TEXT) == InputType.TYPE_CLASS_TEXT)
+        assertTrue((inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) == InputType.TYPE_TEXT_FLAG_MULTI_LINE)
+        assertTrue((inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) == InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS)
+
+        // 2. Whole-word Hangul composing ("가나다" isComposing=true -> Backspace -> "라")
+        val hangulWhole = LargeTextEditorView.ImeSyncSession()
+        hangulWhole.setComposingText("가나다")
+        assertEquals("가나다", hangulWhole.line)
+        assertEquals(0, hangulWhole.composingStart)
+        assertEquals(3, hangulWhole.composingEnd)
+        assertEquals(3, hangulWhole.cursorCol)
+
+        assertTrue(hangulWhole.sendDeleteKeyEvent(KeyEvent.KEYCODE_DEL, isCtrlPressed = false))
+        assertEquals("가나", hangulWhole.line)
+        assertEquals(2, hangulWhole.cursorCol)
+        assertEquals(-1, hangulWhole.composingStart)
+        assertEquals(-1, hangulWhole.composingEnd)
+        assertEquals("", hangulWhole.editable.toString())
+        assertEquals(1, hangulWhole.restartInputCount)
+        assertEquals(listOf(2, 2, -1, -1), hangulWhole.selectionUpdates.last())
+
+        hangulWhole.setComposingText("ㄹ")
+        hangulWhole.setComposingText("라")
+        assertEquals("가나라", hangulWhole.line)
+        assertEquals(3, hangulWhole.cursorCol)
+
+        // 3A. Predictive English composing ("hello" isComposing=true -> deleteSurroundingText(2, 0) -> "p")
+        val englishSurrounding = LargeTextEditorView.ImeSyncSession()
+        englishSurrounding.setComposingText("hello")
+        assertEquals("hello", englishSurrounding.line)
+        assertEquals(0, englishSurrounding.composingStart)
+        assertEquals(5, englishSurrounding.composingEnd)
+        assertEquals(5, englishSurrounding.cursorCol)
+
+        englishSurrounding.deleteSurroundingText(2, 0)
+        assertEquals("hel", englishSurrounding.line)
+        assertEquals(3, englishSurrounding.cursorCol)
+        assertEquals(-1, englishSurrounding.composingStart)
+        assertEquals(-1, englishSurrounding.composingEnd)
+        assertEquals("", englishSurrounding.editable.toString())
+        assertEquals(1, englishSurrounding.restartInputCount)
+        assertEquals(listOf(3, 3, -1, -1), englishSurrounding.selectionUpdates.last())
+
+        englishSurrounding.setComposingText("p")
+        assertEquals("help", englishSurrounding.line)
+        assertEquals(4, englishSurrounding.cursorCol)
+
+        // 3B. Predictive English composing ("hello" isComposing=true -> 2x KEYCODE_DEL -> "p")
+        val englishKeyDel = LargeTextEditorView.ImeSyncSession()
+        englishKeyDel.setComposingText("hello")
+        assertTrue(englishKeyDel.sendDeleteKeyEvent(KeyEvent.KEYCODE_DEL, isCtrlPressed = false))
+        assertEquals("hell", englishKeyDel.line)
+        assertEquals(-1, englishKeyDel.composingStart)
+        assertEquals("", englishKeyDel.editable.toString())
+        assertEquals(1, englishKeyDel.restartInputCount)
+
+        assertTrue(englishKeyDel.sendDeleteKeyEvent(KeyEvent.KEYCODE_DEL, isCtrlPressed = false))
+        assertEquals("hel", englishKeyDel.line)
+        assertEquals(3, englishKeyDel.cursorCol)
+        assertEquals(-1, englishKeyDel.composingStart)
+        assertEquals(1, englishKeyDel.restartInputCount)
+        assertEquals(listOf(3, 3, -1, -1), englishKeyDel.selectionUpdates.last())
+
+        englishKeyDel.setComposingText("p")
+        assertEquals("help", englishKeyDel.line)
+        assertEquals(4, englishKeyDel.cursorCol)
+
+        // 4. Hangul composing followed by special chars (*, `, [) stays protected
+        val starRes = LargeTextEditorView.applyImeTextOnSingleLine("내용", 2, 0, 2, "*", isComposing = false)
+        assertEquals("내용*", starRes.line)
+        assertEquals(-1, starRes.composingStart)
+
+        val tickRes = LargeTextEditorView.applyImeTextOnSingleLine("내용", 2, 0, 2, "`", isComposing = false)
+        assertEquals("내용`", tickRes.line)
+        assertEquals(-1, tickRes.composingStart)
+
+        val bracketRes = LargeTextEditorView.applyImeTextOnSingleLine("내용", 2, 0, 2, "[", isComposing = false)
+        assertEquals("내용[", bracketRes.line)
+        assertEquals(-1, bracketRes.composingStart)
+
+        // 5. Auto-pair empty pair deletion remains intact when not composing
+        val emptyPairRes = LargeTextEditorView.applyDeleteBackwardOnSingleLine("()", 1, -1, -1, emptyAutoPair = true)
+        assertEquals("", emptyPairRes.line)
+        assertEquals(0, emptyPairRes.cursorCol)
+        assertTrue(emptyPairRes.deleted)
+
+        val innerPairRes = LargeTextEditorView.applyDeleteBackwardOnSingleLine("a[]b", 2, -1, -1, emptyAutoPair = true)
+        assertEquals("ab", innerPairRes.line)
+        assertEquals(1, innerPairRes.cursorCol)
+        assertTrue(innerPairRes.deleted)
+    }
+
+    @Test
+    fun tabThenShiftTabOutdentsWithShiftPressedOrMetaShiftMask() {
+        assertEquals(
+            LargeTextEditorView.TabKeyAction.INDENT,
+            LargeTextEditorView.resolveTabKeyAction(isShiftPressed = false, metaState = 0)
+        )
+        assertEquals(
+            LargeTextEditorView.TabKeyAction.OUTDENT,
+            LargeTextEditorView.resolveTabKeyAction(isShiftPressed = true, metaState = 0)
+        )
+        assertEquals(
+            LargeTextEditorView.TabKeyAction.OUTDENT,
+            LargeTextEditorView.resolveTabKeyAction(isShiftPressed = false, metaState = KeyEvent.META_SHIFT_MASK)
+        )
+        assertEquals(
+            LargeTextEditorView.TabKeyAction.OUTDENT,
+            LargeTextEditorView.resolveTabKeyAction(isShiftPressed = true, metaState = KeyEvent.META_SHIFT_MASK)
+        )
+
+        // 4-space Tab indent -> Shift+Tab outdent round-trip
+        val (indented, indentCol) = LargeTextEditorView.applyTabIndentOnSingleLine("hello", 0, "    ")
+        assertEquals("    hello", indented)
+        assertEquals(4, indentCol)
+        val (outdented, outdentCol) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine(indented, indentCol, tabWidth = 4)
+        assertEquals("hello", outdented)
+        assertEquals(0, outdentCol)
+
+        // Hard tab outdent
+        val (tabOut, tabOutCol) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine("\tcode", 3, tabWidth = 4)
+        assertEquals("code", tabOut)
+        assertEquals(2, tabOutCol)
+
+        // Partial spaces outdent and cursor clamping
+        val (partialOut, partialCol) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine("  text", 1, tabWidth = 4)
+        assertEquals("text", partialOut)
+        assertEquals(0, partialCol)
+
+        // Multi-line outdent preserves unindented lines
+        val (multiLines, removed) = LargeTextEditorView.applyShiftTabOutdentOnLines(
+            listOf("    line1", "\tline2", "  line3", "line4"),
+            tabWidth = 4
+        )
+        assertEquals(listOf("line1", "line2", "line3", "line4"), multiLines)
+        assertEquals(listOf(4, 1, 2, 0), removed)
+    }
+
+    @Test
+    fun txtAndExtensionlessTabsStayPlainInSyntaxAndPreview() {
+        val sampleLines = listOf(
+            "# Markdown Heading",
+            "**bold text** and > quote",
+            "{ \"key\": \"value\" }",
+            "#!/bin/bash"
+        )
+        for (firstLine in sampleLines) {
+            assertEquals(SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.detectLanguage("notes.txt", firstLine))
+            assertEquals(SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.detectLanguage("NOTES.TXT", firstLine))
+            assertEquals(SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.detectLanguage("README", firstLine))
+            assertEquals(SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.detectLanguage("Untitled", firstLine))
+            assertEquals(SyntaxHighlighter.Lang.PLAIN, SyntaxHighlighter.detectLanguage("", firstLine))
+        }
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, SyntaxHighlighter.detectLanguage("doc.md", "# Title"))
+        assertEquals(SyntaxHighlighter.Lang.JSON, SyntaxHighlighter.detectLanguage("data.json", "{}"))
+
+        val mdLikeTxt = "# Heading\n\n**bold** and > quote\n\n<script>alert(1)</script>"
+        val plainPreview = MarkdownConverter.buildPreviewHtmlForLanguage(
+            mdLikeTxt,
+            SyntaxHighlighter.Lang.PLAIN,
+            isDarkTheme = false
+        )
+        assertTrue(plainPreview.contains("<pre style=\"white-space:pre-wrap;"))
+        assertTrue(plainPreview.contains("# Heading"))
+        assertTrue(plainPreview.contains("**bold**"))
+        assertTrue(plainPreview.contains("&lt;script&gt;alert(1)&lt;/script&gt;"))
+        assertFalse(plainPreview.contains("<h1>"))
+        assertFalse(plainPreview.contains("<strong>"))
+        assertFalse(plainPreview.contains("<blockquote>"))
+        assertFalse(plainPreview.contains("<script"))
+        assertFalse(MarkdownConverter.previewHtmlNeedsJavaScript(plainPreview))
+
+        val mdPreview = MarkdownConverter.buildPreviewHtmlForLanguage(
+            "# Heading\n\n**bold**",
+            SyntaxHighlighter.Lang.MARKDOWN,
+            isDarkTheme = false
+        )
+        assertTrue(mdPreview.contains("<h1>Heading</h1>"))
+        assertTrue(mdPreview.contains("<strong>bold</strong>"))
+
+        val jsonPreview = MarkdownConverter.buildPreviewHtmlForLanguage(
+            "{\"a\": 1}",
+            SyntaxHighlighter.Lang.JSON,
+            isDarkTheme = true
+        )
+        assertTrue(jsonPreview.contains("<pre><code>{&quot;a&quot;: 1}</code></pre>"))
+    }
+
+    @Test
+    fun markdownBlockquoteEnterContinuesDepthAndExitsOnEmptyQuote() {
+        // Basic quote continuation
+        val q1 = mutableListOf("> hello")
+        val (l1, c1) = LargeTextEditorView.applySmartEnterOnLines(q1, 0, q1[0].length)
+        assertEquals(listOf("> hello", "> "), q1)
+        assertEquals(1, l1)
+        assertEquals(2, c1)
+
+        // Nested quote continuation (>>)
+        val q2 = mutableListOf(">> nested")
+        val (l2, c2) = LargeTextEditorView.applySmartEnterOnLines(q2, 0, q2[0].length)
+        assertEquals(listOf(">> nested", ">> "), q2)
+        assertEquals(1, l2)
+        assertEquals(3, c2)
+
+        // Spaced nested quote continuation (> > )
+        val q3 = mutableListOf("> > deep")
+        val (l3, c3) = LargeTextEditorView.applySmartEnterOnLines(q3, 0, q3[0].length)
+        assertEquals(listOf("> > deep", "> > "), q3)
+        assertEquals(1, l3)
+        assertEquals(4, c3)
+
+        // Indented quote continuation
+        val q4 = mutableListOf("  > indented")
+        val (l4, c4) = LargeTextEditorView.applySmartEnterOnLines(q4, 0, q4[0].length)
+        assertEquals(listOf("  > indented", "  > "), q4)
+        assertEquals(1, l4)
+        assertEquals(4, c4)
+
+        // Empty quote exit for various depths
+        for (emptyQuote in listOf("> ", ">", ">> ", ">>", "> > ")) {
+            val lines = mutableListOf(emptyQuote)
+            val (nextL, nextC) = LargeTextEditorView.applySmartEnterOnLines(lines, 0, emptyQuote.length)
+            assertEquals("Exit failed for '$emptyQuote'", listOf(""), lines)
+            assertEquals(0, nextL)
+            assertEquals(0, nextC)
+        }
+
+        // Existing bullet / checkbox / ordered list behavior remains intact
+        val ul = mutableListOf("- item")
+        LargeTextEditorView.applySmartEnterOnLines(ul, 0, ul[0].length)
+        assertEquals(listOf("- item", "- "), ul)
+
+        val cb = mutableListOf("- [x] done")
+        LargeTextEditorView.applySmartEnterOnLines(cb, 0, cb[0].length)
+        assertEquals(listOf("- [x] done", "- [ ] "), cb)
+
+        val ol = mutableListOf("1. first")
+        LargeTextEditorView.applySmartEnterOnLines(ol, 0, ol[0].length)
+        assertEquals(listOf("1. first", "2. "), ol)
+    }
+
+    @Test
+    fun hangulComposingFollowedByAllSpecialSymbolsPreservesHangulWithoutLeak() {
+        val symbols = listOf(
+            "!", "@", "#", "$", "%", "^", "&", "*", "(", ")",
+            "-", "_", "=", "+", "[", "]", "{", "}", "|", ";",
+            ":", "'", "\"", ",", ".", "<", ">", "?", "/", "`",
+            "~", "\\", " ", "\n"
+        )
+        for (sym in symbols) {
+            // Test commitText(sym) right after Hangul composing
+            val commitSession = LargeTextEditorView.ImeSyncSession()
+            commitSession.setComposingText("한글")
+            commitSession.simulateStaleImeEditable("한글")
+            commitSession.commitText(sym)
+            assertEquals("commitText failed for '$sym'", "한글$sym", commitSession.line)
+            assertEquals("commitText composingStart leak for '$sym'", -1, commitSession.composingStart)
+            assertEquals("commitText composingEnd leak for '$sym'", -1, commitSession.composingEnd)
+            assertEquals("commitText editable leak for '$sym'", "", commitSession.editable.toString())
+            assertEquals("commitText cursorCol wrong for '$sym'", 2 + sym.length, commitSession.cursorCol)
+            commitSession.setComposingText("가")
+            commitSession.commitText("가")
+            assertEquals("commitText follow-up Hangul wrong for '$sym'", "한글${sym}가", commitSession.line)
+
+            // Test setComposingText(sym) right after Hangul composing
+            val compSession = LargeTextEditorView.ImeSyncSession()
+            compSession.setComposingText("한글")
+            compSession.simulateStaleImeEditable("한글")
+            compSession.setComposingText(sym)
+            assertEquals("setComposingText failed for '$sym'", "한글$sym", compSession.line)
+            assertEquals("setComposingText composingStart leak for '$sym'", -1, compSession.composingStart)
+            assertEquals("setComposingText composingEnd leak for '$sym'", -1, compSession.composingEnd)
+            assertEquals("setComposingText editable leak for '$sym'", "", compSession.editable.toString())
+            assertEquals("setComposingText cursorCol wrong for '$sym'", 2 + sym.length, compSession.cursorCol)
+            compSession.setComposingText("가")
+            compSession.commitText("가")
+            assertEquals("setComposingText follow-up Hangul wrong for '$sym'", "한글${sym}가", compSession.line)
+        }
+
+        // Verify deleteBackward after special symbol clears editable buffer and does not resurrect
+        val delSession = LargeTextEditorView.ImeSyncSession()
+        delSession.setComposingText("한글")
+        delSession.commitText("/")
+        delSession.simulateStaleImeEditable("/")
+        delSession.deleteBackward()
+        assertEquals("한글", delSession.line)
+        assertEquals("", delSession.editable.toString())
+        assertEquals(-1, delSession.composingStart)
+    }
+
+    @Test
+    fun remoteRenameDeleteApisAndCrossStorageConfirmationWork() {
+        // Notion rename (PATCH title)
+        val notionRenameCalls = mutableListOf<Triple<String, String, String?>>()
+        val notionRenameRes = PublishManager.renameNotionPageWithExecutor(
+            pageId = "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90",
+            newTitle = "새 제목"
+        ) { method, url, payload ->
+            notionRenameCalls.add(Triple(method, url, payload))
+            200 to "{}"
+        }
+        assertTrue(notionRenameRes.success)
+        assertEquals("새 제목", notionRenameRes.data)
+        assertEquals("PATCH", notionRenameCalls[0].first)
+        assertEquals("https://api.notion.com/v1/pages/a1b2c3d4e5f60718293a4b5c6d7e8f90", notionRenameCalls[0].second)
+        assertTrue(notionRenameCalls[0].third!!.contains("새 제목"))
+
+        // Notion delete (PATCH archived: true)
+        val notionDeleteCalls = mutableListOf<Triple<String, String, String?>>()
+        val notionDeleteRes = PublishManager.deleteNotionPageWithExecutor(
+            pageId = "a1b2c3d4-e5f6-0718-293a-4b5c6d7e8f90"
+        ) { method, url, payload ->
+            notionDeleteCalls.add(Triple(method, url, payload))
+            200 to """{"archived":true}"""
+        }
+        assertTrue(notionDeleteRes.success)
+        assertEquals("PATCH", notionDeleteCalls[0].first)
+        assertEquals("https://api.notion.com/v1/pages/a1b2c3d4e5f60718293a4b5c6d7e8f90", notionDeleteCalls[0].second)
+        assertTrue(notionDeleteCalls[0].third!!.contains("\"archived\":true"))
+
+        // GitHub delete (DELETE with sha)
+        val ghItem = GitHubContentItem(name = "old.md", path = "notes/old.md", type = "file", sha = "abc123sha")
+        val ghDeleteCalls = mutableListOf<Triple<String, String, String?>>()
+        val ghDeleteRes = PublishManager.deleteGitHubFileWithExecutor(
+            repo = "user/repo",
+            branch = "main",
+            item = ghItem
+        ) { method, url, payload ->
+            ghDeleteCalls.add(Triple(method, url, payload))
+            200 to "{}"
+        }
+        assertTrue(ghDeleteRes.success)
+        assertEquals("DELETE", ghDeleteCalls[0].first)
+        assertTrue(ghDeleteCalls[0].second.contains("/repos/user/repo/contents/notes/old.md"))
+        assertTrue(ghDeleteCalls[0].third!!.contains("abc123sha"))
+
+        // GitHub rename (GET -> PUT new path -> DELETE old path)
+        val ghRenameCalls = mutableListOf<Triple<String, String, String?>>()
+        val contentB64 = java.util.Base64.getEncoder().encodeToString("hello".toByteArray(StandardCharsets.UTF_8))
+        val ghRenameRes = PublishManager.renameGitHubFileWithExecutor(
+            repo = "user/repo",
+            branch = "main",
+            item = ghItem,
+            newName = "new.md"
+        ) { method, url, payload ->
+            ghRenameCalls.add(Triple(method, url, payload))
+            when (method) {
+                "GET" -> 200 to """{"sha":"abc123sha","encoding":"base64","content":"$contentB64"}"""
+                "PUT" -> 201 to "{}"
+                "DELETE" -> 200 to "{}"
+                else -> 500 to "unexpected"
+            }
+        }
+        assertTrue(ghRenameRes.success)
+        assertEquals("notes/new.md", ghRenameRes.data)
+        assertEquals(listOf("GET", "PUT", "DELETE"), ghRenameCalls.map { it.first })
+        assertTrue(ghRenameCalls[1].second.contains("notes/new.md"))
+        assertTrue(ghRenameCalls[2].second.contains("notes/old.md"))
+        assertTrue(ghRenameCalls[2].third!!.contains("abc123sha"))
+
+        // Cross-storage confirmation helper & Ctrl+S source binding
+        val webDavTab = TabSession(title = "dav.md", webDavUrl = "https://nas/dav/dav.md")
+        assertEquals(MainActivity.Companion.TabSaveRoute.WEBDAV, MainActivity.resolveTabSaveRoute(webDavTab))
+        assertFalse(MainActivity.shouldConfirmCrossStorageSave(webDavTab, FileExplorerSidebar.Mode.WEBDAV))
+        assertTrue(MainActivity.shouldConfirmCrossStorageSave(webDavTab, FileExplorerSidebar.Mode.GITHUB))
+        assertTrue(MainActivity.shouldConfirmCrossStorageSave(webDavTab, FileExplorerSidebar.Mode.NOTION))
+        assertTrue(MainActivity.shouldConfirmCrossStorageSave(webDavTab, FileExplorerSidebar.Mode.SAF))
+
+        val ghTab = TabSession(title = "gh.md", remoteGitHubPath = "notes/gh.md")
+        assertEquals(MainActivity.Companion.TabSaveRoute.GITHUB, MainActivity.resolveTabSaveRoute(ghTab))
+        assertFalse(MainActivity.shouldConfirmCrossStorageSave(ghTab, FileExplorerSidebar.Mode.GITHUB))
+        assertTrue(MainActivity.shouldConfirmCrossStorageSave(ghTab, FileExplorerSidebar.Mode.WEBDAV))
+    }
+
+    @Test
+    fun shiftTabRestoresLineAndCursorColForSpacesAndHardTab() {
+        // 1. 4-space Tab indent at line start -> Shift+Tab restores both text and cursorCol
+        val base = "hello world"
+        val (indented, colAfterTab) = LargeTextEditorView.applyTabIndentOnSingleLine(base, 0, "    ")
+        assertEquals("    hello world", indented)
+        assertEquals(4, colAfterTab)
+        val (restored, colAfterShiftTab) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine(indented, colAfterTab, tabWidth = 4)
+        assertEquals(base, restored)
+        assertEquals(0, colAfterShiftTab)
+
+        // 2. Leading 4-space line with cursor at indent boundary, middle, and end shifts cursor left by removedCount (4)
+        for (startCol in listOf(4, 6, 9, indented.length)) {
+            val (outLine, outCol) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine(indented, startCol, tabWidth = 4)
+            assertEquals(base, outLine)
+            assertEquals(startCol - 4, outCol)
+        }
+
+        // 3. Hard Tab indent -> Shift+Tab restores both text and cursorCol
+        val (hardIndented, hardColAfterTab) = LargeTextEditorView.applyTabIndentOnSingleLine("code()", 0, "\t")
+        assertEquals("\tcode()", hardIndented)
+        assertEquals(1, hardColAfterTab)
+        val (hardRestored, hardColAfterShiftTab) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine(hardIndented, hardColAfterTab, tabWidth = 4)
+        assertEquals("code()", hardRestored)
+        assertEquals(0, hardColAfterShiftTab)
+
+        // 4. Cursor inside mid-line of hard-tabbed line shifts left by 1
+        val (hardMidOut, hardMidCol) = LargeTextEditorView.applyShiftTabOutdentOnSingleLine("\tcode()", 5, tabWidth = 4)
+        assertEquals("code()", hardMidOut)
+        assertEquals(4, hardMidCol)
+
+        // 5. Hardware Shift flag triggers OUTDENT even when metaState lacks META_SHIFT_MASK
+        assertEquals(
+            LargeTextEditorView.TabKeyAction.OUTDENT,
+            LargeTextEditorView.resolveTabKeyAction(isShiftPressed = true, metaState = 0)
+        )
+    }
+
+    @Test
+    fun shiftClickSelectsRangeFromPreviousCursorAndPreservesAnchor() {
+        assertFalse(LargeTextEditorView.resolveTouchShiftState(0, isHardwareShiftPressed = false))
+        assertTrue(LargeTextEditorView.resolveTouchShiftState(KeyEvent.META_SHIFT_MASK, isHardwareShiftPressed = false))
+        assertTrue(LargeTextEditorView.resolveTouchShiftState(0, isHardwareShiftPressed = true))
+
+        // First Shift+Click with no prior selection anchors at previous cursor
+        val initial = LargeTextEditorView.SelectionState(anchorLine = -1, anchorCol = -1, cursorLine = 1, cursorCol = 4)
+        val afterFirstShift = LargeTextEditorView.applyShiftClickSelection(initial, clickedLine = 3, clickedCol = 10, isShift = true)
+        assertTrue(afterFirstShift.hasSelection)
+        assertEquals(1, afterFirstShift.anchorLine)
+        assertEquals(4, afterFirstShift.anchorCol)
+        assertEquals(3, afterFirstShift.cursorLine)
+        assertEquals(10, afterFirstShift.cursorCol)
+
+        // Second Shift+Click preserves existing anchor and moves cursor (even backward)
+        val afterSecondShift = LargeTextEditorView.applyShiftClickSelection(afterFirstShift, clickedLine = 0, clickedCol = 2, isShift = true)
+        assertTrue(afterSecondShift.hasSelection)
+        assertEquals(1, afterSecondShift.anchorLine)
+        assertEquals(4, afterSecondShift.anchorCol)
+        assertEquals(0, afterSecondShift.cursorLine)
+        assertEquals(2, afterSecondShift.cursorCol)
+
+        // Plain click clears selection anchor
+        val afterPlainClick = LargeTextEditorView.applyShiftClickSelection(afterSecondShift, clickedLine = 2, clickedCol = 7, isShift = false)
+        assertFalse(afterPlainClick.hasSelection)
+        assertEquals(-1, afterPlainClick.anchorLine)
+        assertEquals(-1, afterPlainClick.anchorCol)
+        assertEquals(2, afterPlainClick.cursorLine)
+        assertEquals(7, afterPlainClick.cursorCol)
+    }
+
+    @Test
+    fun sidebarAllFourModesExposeManageableFilesAndWebDavRenameUrl() {
+        val safFile = ExplorerNode(name = "note.txt", isDirectory = false, safUri = null)
+        assertFalse(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.SAF, safFile))
+
+        val webDavFile = ExplorerNode(name = "memo.md", isDirectory = false, webDavUrl = "https://nas/dav/memo.md")
+        val webDavDir = ExplorerNode(name = "folder", isDirectory = true, webDavUrl = "https://nas/dav/folder/")
+        val parentNode = ExplorerNode(name = "..", isDirectory = true, isParentLink = true)
+        assertTrue(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.WEBDAV, webDavFile))
+        assertFalse(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.WEBDAV, webDavDir))
+        assertFalse(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.WEBDAV, parentNode))
+
+        val ghFile = ExplorerNode(
+            name = "post.md",
+            isDirectory = false,
+            githubItem = GitHubContentItem(name = "post.md", path = "notes/post.md", type = "file")
+        )
+        val ghDir = ExplorerNode(
+            name = "notes",
+            isDirectory = true,
+            githubItem = GitHubContentItem(name = "notes", path = "notes", type = "dir")
+        )
+        assertTrue(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.GITHUB, ghFile))
+        assertFalse(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.GITHUB, ghDir))
+
+        val notionPage = ExplorerNode(
+            name = "Wiki",
+            isDirectory = false,
+            notionPage = NotionPageSummary(id = "a1b2c3d4e5f60718293a4b5c6d7e8f90", title = "Wiki", lastEditedTime = "")
+        )
+        assertTrue(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.NOTION, notionPage))
+        assertFalse(FileExplorerSidebar.isNodeManageable(FileExplorerSidebar.Mode.NOTION, parentNode))
+
+        assertEquals(
+            "https://nas.local/dav/notes/renamed%20file.md",
+            WebDavClient.buildRenamedUrl("https://nas.local/dav/notes/old.md", "renamed file.md")
+        )
+        assertEquals(
+            "https://nas.local/dav/notes/%EB%A9%94%EB%AA%A8.md",
+            WebDavClient.buildRenamedUrl("https://nas.local/dav/notes/old.md", "메모.md")
+        )
+        var rejectedSlash = false
+        try {
+            WebDavClient.buildRenamedUrl("https://nas.local/dav/old.md", "sub/new.md")
+        } catch (_: IllegalArgumentException) {
+            rejectedSlash = true
+        }
+        assertTrue(rejectedSlash)
+    }
+
+    @Test
+    fun editorThemeSemanticTokensMaintainLightAndDarkReadability() {
+        assertTrue(EditorTheme.DARK.isDark)
+        assertFalse(EditorTheme.JOTA_LIGHT.isDark)
+        assertFalse(EditorTheme.MINT_PAPER.isDark)
+        assertFalse(EditorTheme.SEPIA.isDark)
+        assertFalse(EditorTheme.EINK.isDark)
+        assertFalse(EditorTheme.CONSOLE_CHROME.isDark)
+        assertEquals(EditorTheme.CONSOLE_CHROME.bg, EditorTheme.CONSOLE_CHROME.surfaceBg)
+
+        for (theme in EditorTheme.values()) {
+            val mutedAlpha = (theme.mutedText ushr 24) and 0xFF
+            assertTrue("mutedText alpha out of 70-80% range for $theme: $mutedAlpha", mutedAlpha in 178..204)
+            assertEquals(theme.text and 0x00FFFFFF, theme.mutedText and 0x00FFFFFF)
+
+            val accentContrast = kotlin.math.abs(
+                EditorTheme.computeLuminance255(theme.textOnAccent) -
+                    EditorTheme.computeLuminance255(theme.accent)
+            )
+            assertTrue("Low textOnAccent contrast for $theme: $accentContrast", accentContrast >= 80)
+
+            val topBarContrast = kotlin.math.abs(
+                EditorTheme.computeLuminance255(theme.topBarText) -
+                    EditorTheme.computeLuminance255(theme.topBarBg)
+            )
+            assertTrue("Low topBar contrast for $theme: $topBarContrast", topBarContrast >= 90)
+        }
+    }
+
+    @Test
+    fun notionCodeBlockPreservesLanguageOnUploadAndDownload() {
+        val sourceMd = listOf(
+            "```mermaid",
+            "flowchart LR",
+            "  A[Start] --> B[End]",
+            "```",
+            "```Mermaid",
+            "graph TD",
+            "  X --> Y",
+            "```",
+            "```kotlin",
+            "val x = 1",
+            "```",
+            "```python",
+            "print('hi')",
+            "```",
+            "```json",
+            "{\"ok\": true}",
+            "```",
+            "```",
+            "plain line",
+            "```"
+        ).joinToString("\n")
+
+        val blocks = MarkdownConverter.toNotionBlockList(sourceMd)
+        assertEquals(6, blocks.size)
+        val expectedLangs = listOf("mermaid", "mermaid", "kotlin", "python", "json", "plain text")
+        for (i in expectedLangs.indices) {
+            assertEquals("code", blocks[i].getString("type"))
+            assertEquals(expectedLangs[i], blocks[i].getJSONObject("code").getString("language"))
+        }
+
+        val downloadJson = """
+            {
+              "object": "list",
+              "results": [
+                {"type": "code", "code": {"language": "mermaid", "rich_text": [{"plain_text": "graph TD\n  A-->B"}]}},
+                {"type": "code", "code": {"language": "kotlin", "rich_text": [{"plain_text": "fun f() = \"*bold*\""}]}},
+                {"type": "code", "code": {"language": "python", "rich_text": [{"plain_text": "def f():\n    return 1"}]}},
+                {"type": "code", "code": {"language": "json", "rich_text": [{"plain_text": "{\"k\":1}"}]}},
+                {"type": "code", "code": {"language": "plain text", "rich_text": [{"plain_text": "plain"}]}},
+                {"type": "code", "code": {"language": "", "rich_text": [{"plain_text": "empty lang"}]}},
+                {"type": "code", "code": {"language": null, "rich_text": [{"plain_text": "null lang"}]}}
+              ]
+            }
+        """.trimIndent()
+
+        val restored = PublishManager.notionBlocksToMarkdown(downloadJson)
+        val expectedRestored = listOf(
+            "```mermaid\ngraph TD\n  A-->B\n```",
+            "```kotlin\nfun f() = \"*bold*\"\n```",
+            "```python\ndef f():\n    return 1\n```",
+            "```json\n{\"k\":1}\n```",
+            "```\nplain\n```",
+            "```\nempty lang\n```",
+            "```\nnull lang\n```"
+        ).joinToString("\n")
+        assertEquals(expectedRestored, restored)
+        assertFalse(restored.contains("```plain text"))
+        assertFalse(restored.contains("```null"))
+
+        val roundTripInput = "```mermaid\nflowchart TD\nA-->B\n```\n```kotlin\nval v = 42\n```"
+        val rtArray = org.json.JSONArray()
+        for (b in MarkdownConverter.toNotionBlockList(roundTripInput)) {
+            rtArray.put(b)
+        }
+        val rtWrapped = org.json.JSONObject().put("results", rtArray).toString()
+        assertEquals(roundTripInput, PublishManager.notionBlocksToMarkdown(rtWrapped))
+    }
+
+    @Test
+    fun notionHierarchyTreeNormalizesMixedIdsPaginatesAndRespectsPublishParent() {
+        val rootHex = "11111111222233334444555566667777"
+        val rootUuidUpper = "11111111-2222-3333-4444-555566667777".uppercase(java.util.Locale.US)
+        val childUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        val childHex = "aaaaaaaabbbbccccddddeeeeeeeeeeee"
+        val grandChildHex = "99999999888877776666555544443333"
+
+        val mixedSorted = PublishManager.sortNotionPagesAsTree(
+            listOf(
+                NotionPageSummary(id = grandChildHex, title = "Grandchild", lastEditedTime = "", parentPageId = childHex),
+                NotionPageSummary(id = childUuid, title = "Child", lastEditedTime = "", parentPageId = rootUuidUpper),
+                NotionPageSummary(id = rootHex, title = "Root", lastEditedTime = "", parentPageId = null)
+            )
+        )
+        assertEquals(listOf("Root", "Child", "Grandchild"), mixedSorted.map { it.title })
+        assertEquals(listOf(0, 1, 2), mixedSorted.map { it.depth })
+        assertEquals(listOf(rootHex, childHex, grandChildHex), mixedSorted.map { it.id })
+        assertEquals(listOf(null, rootHex, childHex), mixedSorted.map { it.parentPageId })
+        assertEquals("Root", PublishManager.formatNotionPageTreeLabel(mixedSorted[0]))
+        assertEquals("\u2514 Child", PublishManager.formatNotionPageTreeLabel(mixedSorted[1]))
+        assertEquals("    \u2514 Grandchild", PublishManager.formatNotionPageTreeLabel(mixedSorted[2]))
+
+        // Cycle protection (A <-> B) terminates and keeps every node once
+        val cycA = "00000000000000000000000000000001"
+        val cycB = "00000000000000000000000000000002"
+        val cycled = PublishManager.sortNotionPagesAsTree(
+            listOf(
+                NotionPageSummary(id = cycA, title = "A", lastEditedTime = "", parentPageId = cycB),
+                NotionPageSummary(id = cycB, title = "B", lastEditedTime = "", parentPageId = cycA)
+            )
+        )
+        assertEquals(2, cycled.size)
+        assertEquals(setOf(cycA, cycB), cycled.map { it.id }.toSet())
+
+        // Pagination across POST /v1/search with mixed UUID/Hex parent.page_id and archived skip
+        val searchPayloads = mutableListOf<org.json.JSONObject>()
+        val pagedRes = PublishManager.listNotionPagesWithExecutor { method, url, payload ->
+            assertEquals("POST", method)
+            assertEquals("https://api.notion.com/v1/search", url)
+            val reqObj = org.json.JSONObject(payload!!)
+            searchPayloads.add(reqObj)
+            if (searchPayloads.size == 1) {
+                assertFalse(reqObj.has("start_cursor"))
+                200 to """
+                    {
+                      "object": "list",
+                      "has_more": true,
+                      "next_cursor": "cursor-page-2",
+                      "results": [
+                        {
+                          "object": "page",
+                          "id": "$childUuid",
+                          "last_edited_time": "2026-12-20T09:00:00.000Z",
+                          "parent": {"type": "page_id", "page_id": "$rootHex"},
+                          "properties": {"title": {"type": "title", "title": [{"plain_text": "ChildFromPage1"}]}}
+                        },
+                        {
+                          "object": "page",
+                          "id": "abcdefabcdefabcdefabcdefabcdefab",
+                          "archived": true,
+                          "parent": {"type": "page_id", "page_id": "$rootHex"},
+                          "properties": {"title": {"type": "title", "title": [{"plain_text": "Archived"}]}}
+                        }
+                      ]
+                    }
+                """.trimIndent()
+            } else {
+                assertEquals("cursor-page-2", reqObj.getString("start_cursor"))
+                200 to """
+                    {
+                      "object": "list",
+                      "has_more": false,
+                      "next_cursor": null,
+                      "results": [
+                        {
+                          "object": "page",
+                          "id": "$rootUuidUpper",
+                          "last_edited_time": "2026-12-19T09:00:00.000Z",
+                          "parent": {"type": "workspace", "workspace": true},
+                          "properties": {"title": {"type": "title", "title": [{"plain_text": "RootFromPage2"}]}}
+                        }
+                      ]
+                    }
+                """.trimIndent()
+            }
+        }
+        assertTrue(pagedRes.success)
+        assertEquals(2, searchPayloads.size)
+        val pagedList = pagedRes.data!!
+        assertEquals(listOf("RootFromPage2", "ChildFromPage1"), pagedList.map { it.title })
+        assertEquals(listOf(0, 1), pagedList.map { it.depth })
+        assertEquals(listOf(rootHex, childHex), pagedList.map { it.id })
+
+        // Publish update keeps existing notionPageId; create new uses selected override parent.page_id
+        val updateCalls = mutableListOf<Triple<String, String, String?>>()
+        val updateOut = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "Updated",
+                rawMarkdown = "# Hi",
+                originalFileName = "note.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = childUuid,
+                overwriteExistingNotionPage = true,
+                notionParentPageIdOverride = rootUuidUpper
+            ),
+            token = "ntn_test",
+            parentId = grandChildHex,
+            onProgress = {}
+        ) { method, url, payload ->
+            updateCalls.add(Triple(method, url, payload))
+            when {
+                method == "PATCH" && url == "https://api.notion.com/v1/pages/$childHex" ->
+                    200 to """{"id":"$childUuid","url":"https://notion.so/updated"}"""
+                method == "GET" && url.startsWith("https://api.notion.com/v1/blocks/$childHex/children") ->
+                    200 to """{"results":[],"has_more":false,"next_cursor":null}"""
+                method == "PATCH" && url == "https://api.notion.com/v1/blocks/$childHex/children" ->
+                    200 to "{}"
+                else -> 500 to "unexpected $method $url"
+            }
+        }
+        assertTrue(updateOut.success)
+        assertEquals(childHex, updateOut.notionPageId)
+        assertEquals("PATCH", updateCalls.first().first)
+        assertEquals("https://api.notion.com/v1/pages/$childHex", updateCalls.first().second)
+
+        var createdParentId = ""
+        val createOut = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "Brand New",
+                rawMarkdown = "# New",
+                originalFileName = "new.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = null,
+                overwriteExistingNotionPage = false,
+                notionParentPageIdOverride = childUuid
+            ),
+            token = "ntn_test",
+            parentId = rootHex,
+            onProgress = {}
+        ) { method, url, payload ->
+            if (method == "POST" && url == "https://api.notion.com/v1/pages") {
+                val obj = org.json.JSONObject(payload!!)
+                createdParentId = obj.getJSONObject("parent").getString("page_id")
+                200 to """{"id":"$grandChildHex","url":"https://notion.so/new"}"""
+            } else {
+                500 to "unexpected $method $url"
+            }
+        }
+        assertTrue(createOut.success)
+        assertEquals(childHex, createdParentId)
+        assertEquals(grandChildHex, createOut.notionPageId)
+    }
+
+    @Test
+    fun tabSourceBadgePrefixAndDisplayTitleKeepOriginalTitleIntact() {
+        val davTab = TabSession(title = "dav.md", webDavUrl = "https://nas/dav/dav.md", isModified = false)
+        assertEquals("[W] ", MainActivity.resolveTabSourceBadgePrefix(davTab))
+        assertEquals("[W] dav.md", MainActivity.formatTabDisplayTitle(davTab))
+        davTab.isModified = true
+        assertEquals("\u25CF [W] dav.md", MainActivity.formatTabDisplayTitle(davTab))
+        assertEquals("dav.md", davTab.title)
+
+        val notionTab = TabSession(
+            title = "memo.md",
+            notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+            isModified = false
+        )
+        assertEquals("[N] ", MainActivity.resolveTabSourceBadgePrefix(notionTab))
+        assertEquals("[N] memo.md", MainActivity.formatTabDisplayTitle(notionTab))
+        notionTab.isModified = true
+        assertEquals("\u25CF [N] memo.md", MainActivity.formatTabDisplayTitle(notionTab))
+        assertEquals("memo.md", notionTab.title)
+
+        val ghTab = TabSession(title = "post.md", remoteGitHubPath = "notes/post.md", isModified = false)
+        assertEquals("[G] ", MainActivity.resolveTabSourceBadgePrefix(ghTab))
+        assertEquals("[G] post.md", MainActivity.formatTabDisplayTitle(ghTab))
+        ghTab.isModified = true
+        assertEquals("\u25CF [G] post.md", MainActivity.formatTabDisplayTitle(ghTab))
+        assertEquals("post.md", ghTab.title)
+
+        val localTab = TabSession(title = "local.txt", isModified = false)
+        assertEquals("", MainActivity.resolveTabSourceBadgePrefix(localTab))
+        assertEquals("local.txt", MainActivity.formatTabDisplayTitle(localTab))
+        localTab.isModified = true
+        assertEquals("\u25CF local.txt", MainActivity.formatTabDisplayTitle(localTab))
+        assertEquals("local.txt", localTab.title)
+    }
+
+    @Test
+    fun notionTreePrefixFormatsDepthLevelsWithCapAndPreservesOriginalTitle() {
+        assertEquals("", PublishManager.formatNotionTreePrefix(-1))
+        assertEquals("", PublishManager.formatNotionTreePrefix(0))
+        assertEquals("\u2514 ", PublishManager.formatNotionTreePrefix(1))
+        assertEquals("    \u2514 ", PublishManager.formatNotionTreePrefix(2))
+        assertEquals("        \u2514 ", PublishManager.formatNotionTreePrefix(3))
+        assertEquals("    ".repeat(5) + "\u2514 ", PublishManager.formatNotionTreePrefix(6))
+        assertEquals("    ".repeat(5) + "\u2514 ", PublishManager.formatNotionTreePrefix(9))
+
+        val deepPage = NotionPageSummary(
+            id = "11111111222233334444555566667777",
+            title = "Deep Note",
+            lastEditedTime = "2026-12-20T09:00:00.000Z",
+            depth = 3
+        )
+        assertEquals("        \u2514 Deep Note", PublishManager.formatNotionPageTreeLabel(deepPage, includeDate = false))
+        assertEquals("        \u2514 Deep Note (2026-12-20)", PublishManager.formatNotionPageTreeLabel(deepPage, includeDate = true))
+        assertEquals("Deep Note", deepPage.title)
+    }
+
+    @Test
+    fun notionSidebarOptimisticCacheAndReconciliationHandleSearchDelay() {
+        assertTrue(FileExplorerSidebar.NOTION_SEARCH_REFRESH_DELAY_MS in 600L..1000L)
+
+        val rootId = "11111111222233334444555566667777"
+        val rootUuid = "11111111-2222-3333-4444-555566667777"
+        val newChildUuid = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+        val newChildHex = "aaaaaaaabbbbccccddddeeeeeeeeeeee"
+        val existingChildHex = "99999999888877776666555544443333"
+
+        val basePages = listOf(
+            NotionPageSummary(id = rootId, title = "Root", lastEditedTime = "2026-12-20T09:00:00.000Z"),
+            NotionPageSummary(
+                id = existingChildHex,
+                title = "Old Child",
+                lastEditedTime = "2026-12-20T08:00:00.000Z",
+                parentPageId = rootId,
+                depth = 1
+            )
+        )
+
+        // 1. Upsert new child under root normalizes UUID and sorts at depth 1 immediately beneath root
+        val afterCreate = FileExplorerSidebar.applyOptimisticNotionUpsert(
+            currentPages = basePages,
+            pageId = newChildUuid,
+            title = "New Child",
+            parentPageId = rootUuid
+        )
+        assertEquals(listOf("Root", "New Child", "Old Child"), afterCreate.map { it.title })
+        assertEquals(listOf(0, 1, 1), afterCreate.map { it.depth })
+        assertEquals(newChildHex, afterCreate[1].id)
+        assertEquals(rootId, afterCreate[1].parentPageId)
+
+        // 2. Rename/update existing child with null parent preserves parent and depth
+        val afterRename = FileExplorerSidebar.applyOptimisticNotionUpsert(
+            currentPages = afterCreate,
+            pageId = existingChildHex,
+            title = "Renamed Child",
+            parentPageId = null
+        )
+        val renamedChild = afterRename.first { it.id == existingChildHex }
+        assertEquals("Renamed Child", renamedChild.title)
+        assertEquals(rootId, renamedChild.parentPageId)
+        assertEquals(1, renamedChild.depth)
+
+        // 3. Delete removes page cleanly
+        val afterDelete = FileExplorerSidebar.applyOptimisticNotionDelete(afterRename, existingChildHex)
+        assertFalse(afterDelete.any { it.id == existingChildHex })
+
+        // 4. Reconcile against stale /v1/search responses within TTL
+        val now = 100_000L
+        val pending = LinkedHashMap<String, FileExplorerSidebar.Companion.PendingNotionMutation>()
+        pending[newChildHex] = FileExplorerSidebar.Companion.PendingNotionMutation(
+            page = NotionPageSummary(id = newChildHex, title = "New Child", lastEditedTime = "", parentPageId = rootId),
+            timestampMs = now
+        )
+        pending[existingChildHex] = FileExplorerSidebar.Companion.PendingNotionMutation(
+            page = NotionPageSummary(id = existingChildHex, title = "Renamed Child", lastEditedTime = "", parentPageId = rootId),
+            timestampMs = now
+        )
+
+        // Server omits newChild and returns stale title for existingChild
+        val reconciledStale = FileExplorerSidebar.reconcileNotionPagesWithPending(
+            serverPages = basePages,
+            pendingMutations = pending,
+            nowMs = now + 800L
+        )
+        assertEquals(listOf("Root", "New Child", "Renamed Child"), reconciledStale.map { it.title })
+        assertEquals(listOf(0, 1, 1), reconciledStale.map { it.depth })
+        assertTrue(pending.containsKey(newChildHex))
+        assertTrue(pending.containsKey(existingChildHex))
+
+        // Server catches up with newChild and renamed title -> clears pending entries
+        val caughtUpServer = listOf(
+            NotionPageSummary(id = rootId, title = "Root", lastEditedTime = ""),
+            NotionPageSummary(id = newChildUuid, title = "New Child", lastEditedTime = "", parentPageId = rootUuid),
+            NotionPageSummary(id = existingChildHex, title = "Renamed Child", lastEditedTime = "", parentPageId = rootId)
+        )
+        val reconciledFresh = FileExplorerSidebar.reconcileNotionPagesWithPending(
+            serverPages = caughtUpServer,
+            pendingMutations = pending,
+            nowMs = now + 1600L
+        )
+        assertEquals(3, reconciledFresh.size)
+        assertTrue(pending.isEmpty())
+
+        // Pending delete hides page until server omits it
+        pending[existingChildHex] = FileExplorerSidebar.Companion.PendingNotionMutation(page = null, timestampMs = now)
+        val reconciledDeleted = FileExplorerSidebar.reconcileNotionPagesWithPending(
+            serverPages = caughtUpServer,
+            pendingMutations = pending,
+            nowMs = now + 800L
+        )
+        assertFalse(reconciledDeleted.any { it.id == existingChildHex })
+        assertTrue(pending.containsKey(existingChildHex))
+
+        // Once server omits deleted page, pending delete is cleared
+        val serverWithoutDeleted = caughtUpServer.filter { it.id != existingChildHex }
+        FileExplorerSidebar.reconcileNotionPagesWithPending(
+            serverPages = serverWithoutDeleted,
+            pendingMutations = pending,
+            nowMs = now + 1600L
+        )
+        assertFalse(pending.containsKey(existingChildHex))
+
+        // Expired pending mutation is dropped in favor of server data
+        pending[newChildHex] = FileExplorerSidebar.Companion.PendingNotionMutation(
+            page = NotionPageSummary(id = newChildHex, title = "Expired Ghost", lastEditedTime = ""),
+            timestampMs = now
+        )
+        val reconciledExpired = FileExplorerSidebar.reconcileNotionPagesWithPending(
+            serverPages = basePages,
+            pendingMutations = pending,
+            nowMs = now + FileExplorerSidebar.NOTION_PENDING_MUTATION_TTL_MS + 1L
+        )
+        assertFalse(reconciledExpired.any { it.id == newChildHex })
+        assertTrue(pending.isEmpty())
     }
 }

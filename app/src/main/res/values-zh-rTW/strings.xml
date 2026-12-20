@@ -142,7 +142,7 @@
     <string name="welcome_line_1">歡迎使用 TextEdit v%s！隨時可透過 [工具 &gt; HTML 使用手冊] 或按 F1 檢視完整指南。</string>
     <string name="welcome_line_2">1. DeX 與快捷鍵：F1（快捷鍵）、Ctrl+K（命令面板）、Ctrl+B（側邊欄）、Ctrl++/-/0（字體縮放）</string>
     <string name="welcome_line_3">2. SAF 雲端直連儲存：透過 SAF 開啟 Google Drive、OneDrive 或 NAS 檔案並用 Ctrl+S 直接覆蓋儲存</string>
-    <string name="welcome_line_4">3. NAS WebDAV 瀏覽器：開啟遠端檔案 (Ctrl+Shift+O) 並直接上傳 (Ctrl+Shift+U)</string>
+    <string name="welcome_line_4">3. 遠端儲存空間 (WebDAV / GitHub / Notion)：按 Ctrl+Shift+O 開啟，按 Ctrl+Shift+U 儲存至其他儲存空間</string>
     <string name="welcome_line_5">4. 正則取代與行過濾：正則尋找取代 (Ctrl+F/H) 及擷取符合行至新分頁 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較與編碼：並排比較合併 (Ctrl+D) 及切換 UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown、發佈與回饋：預覽 (Ctrl+Shift+P)、發佈至 WP/GitHub/Notion（Ctrl+P 發佈設定中輸入複製的整合權杖與 32 位 Page ID）、工具 &gt; 關於回饋</string>
@@ -182,9 +182,9 @@
 
 [檔案、分頁與雲端]
  Ctrl + N / O / R : 新增分頁 / 開啟檔案 / 最近檔案
- Ctrl + Shift + O : 從 WebDAV 開啟 / 瀏覽
+ Ctrl + Shift + O : 從遠端儲存空間開啟 (WebDAV / GitHub / Notion)
  Ctrl + S / Ctrl + Shift + S : 儲存 / 另存新檔
- Ctrl + Shift + U : 上傳至 WebDAV
+ Ctrl + Shift + U : 儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)
  Ctrl + P : 發佈 (WordPress / GitHub / Notion / HTML)
  Ctrl + W / Ctrl + Q : 關閉分頁 / 結束程式
  Ctrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁
@@ -673,4 +673,43 @@
     <string name="quick_slim_publish">發佈</string>
     <string name="quick_cd_page_actions">切換至操作工具列</string>
     <string name="quick_cd_page_cursor">切換至游標與符號鍵</string>
+
+    <!-- Smart Notification Dialog Titles -->
+    <string name="dialog_notice_title">提示</string>
+    <string name="dialog_error_title">錯誤</string>
+
+    <!-- Remote Item Management & Cross-Storage Save -->
+    <string name="explorer_item_more">更多選項</string>
+    <string name="explorer_action_rename">重新命名</string>
+    <string name="explorer_action_delete">刪除</string>
+    <string name="dialog_remote_rename_title">重新命名</string>
+    <string name="hint_remote_new_name">請輸入新名稱</string>
+    <string name="dialog_remote_delete_title">刪除</string>
+    <string name="dialog_remote_delete_msg">確定要刪除「%1$s」嗎？</string>
+    <string name="msg_remote_renaming">正在重新命名…</string>
+    <string name="msg_remote_deleting">正在刪除…</string>
+    <string name="toast_remote_rename_success">已重新命名為「%1$s」。</string>
+    <string name="toast_remote_rename_failed">重新命名失敗：%1$s</string>
+    <string name="toast_remote_delete_success">已刪除「%1$s」。</string>
+    <string name="toast_remote_delete_failed">刪除失敗：%1$s</string>
+    <string name="err_invalid_remote_name">請輸入不含 \'/\' 的有效名稱。</string>
+    <string name="explorer_btn_save_to_storage">儲存至目前選取的儲存空間</string>
+    <string name="dialog_cross_storage_save_title">儲存至其他儲存空間</string>
+    <string name="dialog_cross_storage_save_msg">「%1$s」的原始來源為 %2$s。\n是否儲存副本至 %3$s？</string>
+    <string name="storage_source_unsaved">本機（未儲存）</string>
+    <string name="dialog_github_save_path_title">GitHub 儲存路徑</string>
+    <string name="hint_github_save_path">儲存庫路徑（例如 notes/memo.md）</string>
+    <string name="dialog_notion_save_title">儲存至 Notion</string>
+    <string name="menu_file_remote_open">從遠端儲存空間開啟… (Ctrl+Shift+O)</string>
+    <string name="menu_file_remote_save">儲存至其他儲存空間… (Ctrl+Shift+U)</string>
+    <string name="dialog_remote_open_title">從遠端儲存空間開啟</string>
+    <string name="dialog_remote_save_title">儲存至其他儲存空間</string>
+    <string name="remote_source_local">本機儲存空間 (SAF)</string>
+    <string name="remote_source_webdav_open">WebDAV (Ctrl+Shift+O)</string>
+    <string name="remote_source_webdav_save">WebDAV (Ctrl+Shift+U)</string>
+    <string name="cmd_remote_open">從遠端儲存空間開啟 (WebDAV / GitHub / Notion)</string>
+    <string name="cmd_remote_save">儲存至其他儲存空間 (本機 / WebDAV / GitHub / Notion)</string>
+    <string name="publish_gh_delete_failed">刪除 GitHub 檔案失敗 (HTTP %1$d)：%2$s</string>
+    <string name="sc_desc_remote_open">從遠端儲存空間開啟 (WebDAV / GitHub / Notion)</string>
+    <string name="sc_desc_remote_save">儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)</string>
 </resources>

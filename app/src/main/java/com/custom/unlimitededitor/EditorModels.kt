@@ -1,6 +1,5 @@
 package com.custom.unlimitededitor
 
-import android.graphics.Color
 import android.net.Uri
 import java.nio.charset.Charset
 
@@ -19,82 +18,126 @@ enum class EditorTheme(
 ) {
     JOTA_LIGHT(
         R.string.theme_jota_light,
-        Color.parseColor("#FFFFFF"),
-        Color.parseColor("#1E293B"),
-        Color.parseColor("#F1F5F9"),
-        Color.parseColor("#CBD5E1"),
-        Color.parseColor("#E2E8F0"),
-        Color.parseColor("#334155"),
-        Color.parseColor("#F0F9FF"),
-        Color.parseColor("#BAE6FD"),
-        Color.parseColor("#0284C7"),
+        0xFFFFFFFF.toInt(),
+        0xFF1E293B.toInt(),
+        0xFFF1F5F9.toInt(),
+        0xFFCBD5E1.toInt(),
+        0xFFE2E8F0.toInt(),
+        0xFF334155.toInt(),
+        0xFFF0F9FF.toInt(),
+        0xFFBAE6FD.toInt(),
+        0xFF0284C7.toInt(),
         true
     ),
     MINT_PAPER(
         R.string.theme_mint_paper,
-        Color.parseColor("#F4FAF8"),
-        Color.parseColor("#1B3B36"),
-        Color.parseColor("#E3F2EE"),
-        Color.parseColor("#B8DCD2"),
-        Color.parseColor("#D5ECE6"),
-        Color.parseColor("#1F4E46"),
-        Color.parseColor("#E1F3EE"),
-        Color.parseColor("#B2E5D6"),
-        Color.parseColor("#0D9488"),
+        0xFFF4FAF8.toInt(),
+        0xFF1B3B36.toInt(),
+        0xFFE3F2EE.toInt(),
+        0xFFB8DCD2.toInt(),
+        0xFFD5ECE6.toInt(),
+        0xFF1F4E46.toInt(),
+        0xFFE1F3EE.toInt(),
+        0xFFB2E5D6.toInt(),
+        0xFF0D9488.toInt(),
         true
     ),
     SEPIA(
         R.string.theme_sepia,
-        Color.parseColor("#FBF7EE"),
-        Color.parseColor("#3D3122"),
-        Color.parseColor("#F2E9D8"),
-        Color.parseColor("#D8C9AE"),
-        Color.parseColor("#E8DEC8"),
-        Color.parseColor("#4A3B28"),
-        Color.parseColor("#F3EAD8"),
-        Color.parseColor("#E2CFAF"),
-        Color.parseColor("#B45309"),
+        0xFFFBF7EE.toInt(),
+        0xFF3D3122.toInt(),
+        0xFFF2E9D8.toInt(),
+        0xFFD8C9AE.toInt(),
+        0xFFE8DEC8.toInt(),
+        0xFF4A3B28.toInt(),
+        0xFFF3EAD8.toInt(),
+        0xFFE2CFAF.toInt(),
+        0xFFB45309.toInt(),
         true
     ),
     DARK(
         R.string.theme_dark,
-        Color.parseColor("#16181D"),
-        Color.parseColor("#E6EDF3"),
-        Color.parseColor("#1F242D"),
-        Color.parseColor("#30363D"),
-        Color.parseColor("#222733"),
-        Color.parseColor("#CBD5E1"),
-        Color.parseColor("#212631"),
-        Color.parseColor("#264F78"),
-        Color.parseColor("#58A6FF"),
+        0xFF16181D.toInt(),
+        0xFFE6EDF3.toInt(),
+        0xFF1F242D.toInt(),
+        0xFF30363D.toInt(),
+        0xFF222733.toInt(),
+        0xFFCBD5E1.toInt(),
+        0xFF212631.toInt(),
+        0xFF264F78.toInt(),
+        0xFF58A6FF.toInt(),
         false
     ),
     EINK(
         R.string.theme_eink,
-        Color.parseColor("#FFFFFF"),
-        Color.parseColor("#000000"),
-        Color.parseColor("#F2F2F2"),
-        Color.parseColor("#888888"),
-        Color.parseColor("#EAEAEA"),
-        Color.parseColor("#000000"),
-        Color.parseColor("#EAEAEA"),
-        Color.parseColor("#CCCCCC"),
-        Color.parseColor("#000000"),
+        0xFFFFFFFF.toInt(),
+        0xFF000000.toInt(),
+        0xFFF2F2F2.toInt(),
+        0xFF888888.toInt(),
+        0xFFEAEAEA.toInt(),
+        0xFF000000.toInt(),
+        0xFFEAEAEA.toInt(),
+        0xFFCCCCCC.toInt(),
+        0xFF000000.toInt(),
         true
     ),
     CONSOLE_CHROME(
         R.string.theme_console_chrome,
-        Color.parseColor("#DEDEDE"),
-        Color.parseColor("#21242E"),
-        Color.parseColor("#7A8ABA"),
-        Color.parseColor("#3D4F97"),
-        Color.parseColor("#9FBEE7"),
-        Color.parseColor("#21242E"),
-        Color.parseColor("#C0D5E6"),
-        Color.parseColor("#ACACE7"),
-        Color.parseColor("#F68D1F"),
+        0xFFDEDEDE.toInt(),
+        0xFF21242E.toInt(),
+        0xFF7A8ABA.toInt(),
+        0xFF3D4F97.toInt(),
+        0xFF9FBEE7.toInt(),
+        0xFF21242E.toInt(),
+        0xFFC0D5E6.toInt(),
+        0xFFACACE7.toInt(),
+        0xFFF68D1F.toInt(),
         false
-    )
+    );
+
+    val isDark: Boolean
+        get() = computeLuminance255(bg) < 128
+
+    val surfaceBg: Int
+        get() = if (this == CONSOLE_CHROME) bg else chromeBg
+
+    val mutedText: Int
+        get() = applyMutedAlpha(text)
+
+    val textOnAccent: Int
+        get() = resolveTextOnAccent(accent)
+
+    val infoText: Int
+        get() = if (this == CONSOLE_CHROME) chromeBorder else accent
+
+    val successText: Int
+        get() = if (isDark) 0xFF4ADE80.toInt() else 0xFF15803D.toInt()
+
+    val errorText: Int
+        get() = if (isDark) 0xFFF87171.toInt() else 0xFFB91C1C.toInt()
+
+    val topBarBg: Int
+        get() = if (this == CONSOLE_CHROME) 0xFF21242E.toInt() else chromeBg
+
+    val topBarText: Int
+        get() = if (this == CONSOLE_CHROME) 0xFFF8FAFC.toInt() else text
+
+    companion object {
+        const val MUTED_TEXT_ALPHA = 196 // ~77% opacity per DESIGN.md
+
+        fun computeLuminance255(color: Int): Int {
+            val r = (color shr 16) and 0xFF
+            val g = (color shr 8) and 0xFF
+            val b = color and 0xFF
+            return (r * 299 + g * 587 + b * 114) / 1000
+        }
+
+        fun applyMutedAlpha(color: Int, alpha: Int = MUTED_TEXT_ALPHA): Int =
+            ((alpha and 0xFF) shl 24) or (color and 0x00FFFFFF)
+
+        fun resolveTextOnAccent(accentColor: Int): Int =
+            if (computeLuminance255(accentColor) >= 150) 0xFF111827.toInt() else 0xFFFFFFFF.toInt()
+    }
 }
 
 data class EditRecord(

@@ -142,7 +142,7 @@
     <string name="welcome_line_1">TextEdit v%s へようこそ！[ツール &gt; HTML マニュアル] または F1 でいつでも詳細ガイドを開けます。</string>
     <string name="welcome_line_2">1. DeX＆ショートカット: F1（一覧）、Ctrl+K（コマンドパレット）、Ctrl+B（サイドバー）、Ctrl++/-/0（拡大縮小）</string>
     <string name="welcome_line_3">2. SAF クラウド直接保存: Google Drive・OneDrive・NAS のファイルを直接開き Ctrl+S で上書き保存</string>
-    <string name="welcome_line_4">3. NAS WebDAV エクスプローラー: リモートファイルを開く (Ctrl+Shift+O) ＆アップロード (Ctrl+Shift+U)</string>
+    <string name="welcome_line_4">3. リモート保存先 (WebDAV / GitHub / Notion): Ctrl+Shift+O で開き、Ctrl+Shift+U で別の保存先に保存</string>
     <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較＆文字コード: 差分比較・マージ (Ctrl+D) ＆ UTF-8/EUC-KR 切替 (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、WP/GitHub/Notion 公開（Ctrl+P の公開設定でコピーしたインテグレーショントークンと 32 桁 Page ID を入力）、ツール &gt; アプリ情報から報告</string>
@@ -182,9 +182,9 @@
 
 [ファイル、タブとクラウド]
  Ctrl + N / O / R : 新規タブ / ファイルを開く / 最近のファイル
- Ctrl + Shift + O : WebDAV から開く / 参照
+ Ctrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)
  Ctrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存
- Ctrl + Shift + U : WebDAV へアップロード
+ Ctrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)
  Ctrl + P : 公開 (WordPress / GitHub / Notion / HTML)
  Ctrl + W / Ctrl + Q : タブを閉じる / アプリ終了
  Ctrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ
@@ -673,4 +673,43 @@
     <string name="quick_slim_publish">公開</string>
     <string name="quick_cd_page_actions">操作ツールバーへ切り替え</string>
     <string name="quick_cd_page_cursor">カーソル・記号キーへ切り替え</string>
+
+    <!-- Smart Notification Dialog Titles -->
+    <string name="dialog_notice_title">お知らせ</string>
+    <string name="dialog_error_title">エラー</string>
+
+    <!-- Remote Item Management & Cross-Storage Save -->
+    <string name="explorer_item_more">その他の操作</string>
+    <string name="explorer_action_rename">名前を変更</string>
+    <string name="explorer_action_delete">削除</string>
+    <string name="dialog_remote_rename_title">名前を変更</string>
+    <string name="hint_remote_new_name">新しい名前を入力</string>
+    <string name="dialog_remote_delete_title">削除</string>
+    <string name="dialog_remote_delete_msg">「%1$s」を削除しますか？</string>
+    <string name="msg_remote_renaming">名前を変更中…</string>
+    <string name="msg_remote_deleting">削除中…</string>
+    <string name="toast_remote_rename_success">「%1$s」に名前を変更しました。</string>
+    <string name="toast_remote_rename_failed">名前変更に失敗しました: %1$s</string>
+    <string name="toast_remote_delete_success">「%1$s」を削除しました。</string>
+    <string name="toast_remote_delete_failed">削除に失敗しました: %1$s</string>
+    <string name="err_invalid_remote_name">\'/\' を含まない有効な名前を入力してください。</string>
+    <string name="explorer_btn_save_to_storage">選択中の保存先に保存</string>
+    <string name="dialog_cross_storage_save_title">別の保存先に保存</string>
+    <string name="dialog_cross_storage_save_msg">「%1$s」の元の保存先は %2$s です。\n%3$s にコピーを保存しますか？</string>
+    <string name="storage_source_unsaved">ローカル（未保存）</string>
+    <string name="dialog_github_save_path_title">GitHub 保存先パス</string>
+    <string name="hint_github_save_path">リポジトリパス（例: notes/memo.md）</string>
+    <string name="dialog_notion_save_title">Notion に保存</string>
+    <string name="menu_file_remote_open">リモート保存先から開く… (Ctrl+Shift+O)</string>
+    <string name="menu_file_remote_save">別の保存先に保存… (Ctrl+Shift+U)</string>
+    <string name="dialog_remote_open_title">リモート保存先から開く</string>
+    <string name="dialog_remote_save_title">別の保存先に保存</string>
+    <string name="remote_source_local">ローカル保存先 (SAF)</string>
+    <string name="remote_source_webdav_open">WebDAV (Ctrl+Shift+O)</string>
+    <string name="remote_source_webdav_save">WebDAV (Ctrl+Shift+U)</string>
+    <string name="cmd_remote_open">リモート保存先から開く (WebDAV / GitHub / Notion)</string>
+    <string name="cmd_remote_save">別の保存先に保存 (ローカル / WebDAV / GitHub / Notion)</string>
+    <string name="publish_gh_delete_failed">GitHub ファイルの削除に失敗しました (HTTP %1$d): %2$s</string>
+    <string name="sc_desc_remote_open">リモート保存先から開く (WebDAV / GitHub / Notion)</string>
+    <string name="sc_desc_remote_save">別の保存先に保存 (WebDAV / GitHub / Notion / SAF)</string>
 </resources>

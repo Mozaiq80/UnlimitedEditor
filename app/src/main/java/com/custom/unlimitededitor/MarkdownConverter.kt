@@ -2,6 +2,7 @@ package com.custom.unlimitededitor
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 object MarkdownConverter {
 
@@ -16,17 +17,28 @@ object MarkdownConverter {
     private val INLINE_MATH_REGEX = Regex("""(?<!\$)\$(?!\$)(?!\s)([^$\n]+?)(?<!\s)\$(?!\$)""")
     private val INLINE_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(([^)]+)\)""")
     private val INLINE_LINK_REGEX = Regex("""\[([^\]]+)\]\(([^)]+)\)""")
+    private val AUTOLINK_ANGLE_REGEX = Regex("""&lt;(https?://[^\s<>"]+)&gt;""")
     private val AUTO_URL_REGEX = Regex("""https?://[^\s<>"')]+""")
     private val STRIKETHROUGH_REGEX = Regex("""~~(.+?)~~""")
-    private val BOLD_ITALIC_REGEX = Regex("""\*\*\*([^*]+)\*\*\*""")
-    private val BOLD_REGEX = Regex("""\*\*([^*]+)\*\*""")
-    private val ITALIC_REGEX = Regex("""\*([^*]+)\*""")
+    private val BOLD_ITALIC_REGEX = Regex("""\*\*\*(.+?)\*\*\*""")
+    private val BOLD_REGEX = Regex("""\*\*(.+?)\*\*""")
+    private val BOLD_UNDERSCORE_REGEX = Regex("""(?<!\w)__(.+?)__(?!\w)""")
+    private val ITALIC_REGEX = Regex("""(?<!\*)\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)""")
+    private val ITALIC_UNDERSCORE_REGEX = Regex("""(?<!\w)_(?!\s)([^_\n]+?)(?<!\s)_(?!\w)""")
+    private val HEADING_REGEX = Regex("""^(#{1,6})[ \t]+(.+?)(?:\s+#+\s*)?$""")
+    private val HR_REGEX = Regex("""^([-*_])(?:[ \t]*\1){2,}[ \t]*$""")
+    private val FENCE_START_REGEX = Regex("""^(`{3,}|~{3,})(.*)$""")
     private val ORDERED_LIST_REGEX = Regex("""^\d+\.\s+.*""")
     private val ORDERED_PREFIX_REGEX = Regex("""^\d+\.\s+""")
     private val CALLOUT_HEADER_REGEX = Regex("""^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s+(.*))?$""", RegexOption.IGNORE_CASE)
     private val FRONTMATTER_KV_REGEX = Regex("""^([A-Za-z0-9_.\-]+)\s*:\s*(.*)$""")
-    private val TABLE_SEP_CELL_REGEX = Regex("""^:?-{3,}:?$""")
+    private val TABLE_SEP_CELL_REGEX = Regex("""^:?-{1,}:?$""")
     private val STRIP_CODE_BLOCKS_REGEX = Regex("""<pre\b[^>]*>[\s\S]*?</pre>|<code\b[^>]*>[\s\S]*?</code>""")
+    private val LINK_TARGET_TITLE_REGEX = Regex("""^([^\s]+)\s+&quot;(.*)&quot;$""")
+    private val MD_DETECT_HEADING_REGEX = Regex("""^#{1,6}\s+\S""")
+    private val MD_DETECT_UNORDERED_REGEX = Regex("""^[-*+]\s+\S""")
+    private val MD_DETECT_ORDERED_REGEX = Regex("""^\d+\.\s+\S""")
+    private val MD_DETECT_QUOTE_REGEX = Regex("""^>\s+\S""")
     private val PREVIEW_JS_MARKER = """data-preview-js="true""""
 
     fun extractImages(markdown: String): List<ImageRef> {
@@ -65,8 +77,20 @@ object MarkdownConverter {
         var s = STRIKETHROUGH_REGEX.replace(escaped) { "<del>${it.groupValues[1]}</del>" }
         s = BOLD_ITALIC_REGEX.replace(s) { "<strong><em>${it.groupValues[1]}</em></strong>" }
         s = BOLD_REGEX.replace(s) { "<strong>${it.groupValues[1]}</strong>" }
+        s = BOLD_UNDERSCORE_REGEX.replace(s) { "<strong>${it.groupValues[1]}</strong>" }
         s = ITALIC_REGEX.replace(s) { "<em>${it.groupValues[1]}</em>" }
+        s = ITALIC_UNDERSCORE_REGEX.replace(s) { "<em>${it.groupValues[1]}</em>" }
         return s
+    }
+
+    private fun parseLinkTarget(escapedTarget: String): Pair<String, String?> {
+        val trimmed = escapedTarget.trim()
+        val match = LINK_TARGET_TITLE_REGEX.matchEntire(trimmed)
+        return if (match != null) {
+            match.groupValues[1] to match.groupValues[2]
+        } else {
+            trimmed to null
+        }
     }
 
     private fun formatInline(raw: String): String {
@@ -92,26 +116,42 @@ object MarkdownConverter {
         // 3. 이미지 ![alt](url) 보호
         s = INLINE_IMAGE_REGEX.replace(s) { m ->
             val alt = m.groupValues[1]
-            val url = m.groupValues[2].trim()
-            stash("""<img src="$url" alt="$alt" style="max-width:100%;height:auto;" />""")
+            val (url, title) = parseLinkTarget(m.groupValues[2])
+            val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
+            stash("""<img src="$url" alt="$alt"$titleAttr style="max-width:100%;height:auto;" />""")
         }
 
         // 4. 마크다운 링크 [label](url) 보호 (라벨 내부 굵게/기울임/취소선 허용)
         s = INLINE_LINK_REGEX.replace(s) { m ->
             val label = applyTextEmphasis(m.groupValues[1])
-            val url = m.groupValues[2].trim()
-            stash("""<a href="$url" target="_blank" rel="noopener">$label</a>""")
+            val (url, title) = parseLinkTarget(m.groupValues[2])
+            val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
+            stash("""<a href="$url"$titleAttr target="_blank" rel="noopener">$label</a>""")
         }
 
-        // 5. 일반 URL 자동 링크 (끝 구두점 제외)
+        // 5. 꺾쇠 자동 링크 <https://...> 보호
+        s = AUTOLINK_ANGLE_REGEX.replace(s) { m ->
+            val url = m.groupValues[1].trim()
+            stash("""<a href="$url" target="_blank" rel="noopener">$url</a>""")
+        }
+
+        // 6. 일반 URL 자동 링크 (끝 구두점 및 이스케이프된 HTML 엔티티 제외)
         s = AUTO_URL_REGEX.replace(s) { m ->
             val rawUrl = m.value
-            val trimmedUrl = rawUrl.trimEnd('.', ',', ';', ':')
+            var trimmedUrl = rawUrl
+            while (trimmedUrl.endsWith("&gt;") || trimmedUrl.endsWith("&lt;") || trimmedUrl.endsWith("&quot;")) {
+                trimmedUrl = when {
+                    trimmedUrl.endsWith("&gt;") -> trimmedUrl.dropLast(4)
+                    trimmedUrl.endsWith("&lt;") -> trimmedUrl.dropLast(4)
+                    else -> trimmedUrl.dropLast(6)
+                }
+            }
+            trimmedUrl = trimmedUrl.trimEnd('.', ',', ';', ':')
             val trailing = rawUrl.substring(trimmedUrl.length)
             stash("""<a href="$trimmedUrl" target="_blank" rel="noopener">$trimmedUrl</a>""") + trailing
         }
 
-        // 6. 취소선 / 굵게 / 기울임
+        // 7. 취소선 / 굵게 / 기울임
         s = applyTextEmphasis(s)
 
         // 역순 복원 (링크 라벨 등 내부 토큰 포함 대응)
@@ -252,6 +292,8 @@ object MarkdownConverter {
     private fun toHtmlFragment(lines: List<String>): String {
         val sb = StringBuilder()
         var inCodeBlock = false
+        var fenceChar = '`'
+        var fenceLength = 3
         var isMermaidBlock = false
         var inMathBlock = false
         var inUl = false
@@ -278,19 +320,8 @@ object MarkdownConverter {
                 continue
             }
 
-            if (trimmed.startsWith("```")) {
-                closeLists()
-                if (!inCodeBlock) {
-                    inCodeBlock = true
-                    val codeLang = trimmed.removePrefix("```").trim()
-                    isMermaidBlock = codeLang.equals("mermaid", ignoreCase = true)
-                    if (isMermaidBlock) {
-                        sb.append("<div class=\"mermaid\">")
-                    } else {
-                        val langAttr = if (codeLang.isNotEmpty()) """ class="language-${escapeHtml(codeLang)}"""" else ""
-                        sb.append("<pre><code$langAttr>")
-                    }
-                } else {
+            if (inCodeBlock) {
+                if (trimmed.length >= fenceLength && trimmed.all { it == fenceChar }) {
                     inCodeBlock = false
                     if (isMermaidBlock) {
                         sb.append("</div>\n")
@@ -298,15 +329,32 @@ object MarkdownConverter {
                     } else {
                         sb.append("</code></pre>\n")
                     }
+                } else {
+                    sb.append(escapeHtml(line)).append("\n")
                 }
                 idx++
                 continue
             }
 
-            if (inCodeBlock) {
-                sb.append(escapeHtml(line)).append("\n")
-                idx++
-                continue
+            val fenceMatch = FENCE_START_REGEX.matchEntire(trimmed)
+            if (fenceMatch != null) {
+                val marker = fenceMatch.groupValues[1]
+                val info = fenceMatch.groupValues[2].trim()
+                if (marker[0] == '~' || !info.contains('`')) {
+                    closeLists()
+                    inCodeBlock = true
+                    fenceChar = marker[0]
+                    fenceLength = marker.length
+                    isMermaidBlock = info.equals("mermaid", ignoreCase = true)
+                    if (isMermaidBlock) {
+                        sb.append("<div class=\"mermaid\">")
+                    } else {
+                        val langAttr = if (info.isNotEmpty()) """ class="language-${escapeHtml(info)}"""" else ""
+                        sb.append("<pre><code$langAttr>")
+                    }
+                    idx++
+                    continue
+                }
             }
 
             if (trimmed == "$$") {
@@ -331,7 +379,7 @@ object MarkdownConverter {
                 continue
             }
 
-            if (trimmed == "---" || trimmed == "***") {
+            if (HR_REGEX.matches(trimmed)) {
                 closeLists()
                 sb.append("<hr />\n")
                 idx++
@@ -386,48 +434,41 @@ object MarkdownConverter {
                 continue
             }
 
+            val headingMatch = HEADING_REGEX.matchEntire(trimmed)
+            var indentSpaces = 0
+            for (c in line) {
+                when (c) {
+                    ' ' -> indentSpaces++
+                    '\t' -> indentSpaces += 4
+                    else -> break
+                }
+            }
+            val indentAttr = if (indentSpaces >= 2) "margin-left:${(indentSpaces / 2) * 18}px;" else ""
             when {
-                trimmed.startsWith("###### ") -> {
+                headingMatch != null -> {
                     closeLists()
-                    sb.append("<h6>").append(formatInline(trimmed.removePrefix("###### "))).append("</h6>\n")
+                    val level = headingMatch.groupValues[1].length
+                    sb.append("<h$level>").append(formatInline(headingMatch.groupValues[2])).append("</h$level>\n")
                 }
-                trimmed.startsWith("##### ") -> {
-                    closeLists()
-                    sb.append("<h5>").append(formatInline(trimmed.removePrefix("##### "))).append("</h5>\n")
-                }
-                trimmed.startsWith("#### ") -> {
-                    closeLists()
-                    sb.append("<h4>").append(formatInline(trimmed.removePrefix("#### "))).append("</h4>\n")
-                }
-                trimmed.startsWith("### ") -> {
-                    closeLists()
-                    sb.append("<h3>").append(formatInline(trimmed.removePrefix("### "))).append("</h3>\n")
-                }
-                trimmed.startsWith("## ") -> {
-                    closeLists()
-                    sb.append("<h2>").append(formatInline(trimmed.removePrefix("## "))).append("</h2>\n")
-                }
-                trimmed.startsWith("# ") -> {
-                    closeLists()
-                    sb.append("<h1>").append(formatInline(trimmed.removePrefix("# "))).append("</h1>\n")
-                }
-                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ") -> {
                     if (inOl) { sb.append("</ol>\n"); inOl = false }
                     if (!inUl) { sb.append("<ul>\n"); inUl = true }
                     val content = trimmed.substring(2)
+                    val checkboxStyle = if (indentAttr.isNotEmpty()) "list-style:none;$indentAttr" else "list-style:none;"
                     when {
                         content.startsWith("[ ] ") -> {
-                            sb.append("<li style=\"list-style:none;\"><input type=\"checkbox\" disabled /> ")
+                            sb.append("<li style=\"$checkboxStyle\"><input type=\"checkbox\" disabled /> ")
                                 .append(formatInline(content.substring(4)))
                                 .append("</li>\n")
                         }
                         content.startsWith("[x] ") || content.startsWith("[X] ") -> {
-                            sb.append("<li style=\"list-style:none;\"><input type=\"checkbox\" disabled checked /> ")
+                            sb.append("<li style=\"$checkboxStyle\"><input type=\"checkbox\" disabled checked /> ")
                                 .append(formatInline(content.substring(4)))
                                 .append("</li>\n")
                         }
                         else -> {
-                            sb.append("<li>").append(formatInline(content)).append("</li>\n")
+                            val liTag = if (indentAttr.isNotEmpty()) "<li style=\"$indentAttr\">" else "<li>"
+                            sb.append(liTag).append(formatInline(content)).append("</li>\n")
                         }
                     }
                 }
@@ -435,7 +476,8 @@ object MarkdownConverter {
                     if (inUl) { sb.append("</ul>\n"); inUl = false }
                     if (!inOl) { sb.append("<ol>\n"); inOl = true }
                     val itemText = trimmed.replaceFirst(ORDERED_PREFIX_REGEX, "")
-                    sb.append("<li>").append(formatInline(itemText)).append("</li>\n")
+                    val liTag = if (indentAttr.isNotEmpty()) "<li style=\"$indentAttr\">" else "<li>"
+                    sb.append(liTag).append(formatInline(itemText)).append("</li>\n")
                 }
                 else -> {
                     closeLists()
@@ -452,6 +494,35 @@ object MarkdownConverter {
             sb.append("$$</div>\n")
         }
         return sb.toString()
+    }
+
+    fun containsMarkdownSyntax(text: String): Boolean {
+        if (text.isBlank()) return false
+        val lines = text.lines()
+        for (i in lines.indices) {
+            val trimmed = lines[i].trim()
+            if (trimmed.isEmpty()) continue
+            if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) return true
+            if (MD_DETECT_HEADING_REGEX.containsMatchIn(trimmed)) return true
+            if (MD_DETECT_UNORDERED_REGEX.containsMatchIn(trimmed)) return true
+            if (MD_DETECT_ORDERED_REGEX.containsMatchIn(trimmed)) return true
+            if (MD_DETECT_QUOTE_REGEX.containsMatchIn(trimmed)) return true
+            if (HR_REGEX.matches(trimmed)) return true
+            if (trimmed.contains('|') && i + 1 < lines.size && parseTableAlignments(lines[i + 1].trim()) != null) {
+                return true
+            }
+            if (INLINE_CODE_REGEX.containsMatchIn(trimmed) ||
+                BOLD_REGEX.containsMatchIn(trimmed) ||
+                BOLD_UNDERSCORE_REGEX.containsMatchIn(trimmed) ||
+                STRIKETHROUGH_REGEX.containsMatchIn(trimmed) ||
+                INLINE_IMAGE_REGEX.containsMatchIn(trimmed) ||
+                INLINE_LINK_REGEX.containsMatchIn(trimmed) ||
+                trimmed.contains("$$")
+            ) {
+                return true
+            }
+        }
+        return false
     }
 
     fun containsMermaidBlock(htmlBody: String): Boolean =
@@ -495,6 +566,13 @@ object MarkdownConverter {
         return wrapPreviewHtml("<pre><code>$escaped</code></pre>", isDarkTheme)
     }
 
+    fun buildPreviewHtmlForLanguage(text: String, lang: SyntaxHighlighter.Lang, isDarkTheme: Boolean): String =
+        when (lang) {
+            SyntaxHighlighter.Lang.MARKDOWN -> toPreviewHtml(text, isDarkTheme)
+            SyntaxHighlighter.Lang.PLAIN -> toPlainPreviewHtml(text, isDarkTheme)
+            else -> toCodePreviewHtml(text, isDarkTheme)
+        }
+
     private fun wrapPreviewHtml(
         body: String,
         isDarkTheme: Boolean,
@@ -537,17 +615,24 @@ object MarkdownConverter {
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
             $katexHead
             <style>
-            body { background: $bg; color: $fg; font-family: -apple-system, sans-serif; line-height: 1.6; padding: 16px; margin: 0; word-wrap: break-word; }
-            h1, h2, h3, h4, h5, h6 { margin-top: 1.2em; margin-bottom: 0.4em; line-height: 1.3; }
+            body { background: $bg; color: $fg; font-family: -apple-system, sans-serif; line-height: 1.65; padding: 16px; margin: 0; word-wrap: break-word; }
+            h1, h2, h3, h4, h5, h6 { margin-top: 1.2em; margin-bottom: 0.45em; line-height: 1.3; font-weight: 700; }
+            h1 { font-size: 1.65em; }
+            h2 { font-size: 1.38em; }
+            h3 { font-size: 1.18em; }
+            h4 { font-size: 1.05em; }
+            h5 { font-size: 0.95em; }
+            h6 { font-size: 0.88em; color: $muted; }
             h1, h2 { border-bottom: 1px solid $border; padding-bottom: 0.25em; }
             a { color: $link; }
             del { color: $muted; }
             code { background: $codeBg; padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 0.92em; }
             pre { background: $codeBg; padding: 12px; border-radius: 6px; overflow-x: auto; border: 1px solid $border; }
             pre code { background: transparent; padding: 0; }
-            blockquote { border-left: 3px solid $border; margin: 0.8em 0; padding: 0.2em 12px; color: $muted; }
-            hr { border: none; border-top: 1px solid $border; margin: 1.2em 0; }
+            blockquote { border-left: 4px solid $link; background: $calloutBg; margin: 0.9em 0; padding: 8px 14px; border-radius: 0 6px 6px 0; color: $fg; }
+            hr { border: none; border-top: 2px solid $border; margin: 1.4em 0; }
             ul, ol { padding-left: 22px; }
+            img { max-width: 100%; height: auto; border-radius: 4px; }
             input[type="checkbox"] { margin-right: 6px; transform: scale(1.1); vertical-align: middle; }
             table { border-collapse: collapse; width: 100%; margin: 1em 0; overflow-x: auto; display: block; }
             th, td { border: 1px solid $border; padding: 6px 10px; }
@@ -616,7 +701,7 @@ object MarkdownConverter {
             if (trimmed.startsWith("```")) {
                 if (!inCode) {
                     inCode = true
-                    codeLang = trimmed.removePrefix("```").trim().lowercase().ifEmpty { "plain text" }
+                    codeLang = trimmed.removePrefix("```").trim().lowercase(Locale.US).ifEmpty { "plain text" }
                     codeBuf.clear()
                 } else {
                     inCode = false
@@ -705,8 +790,12 @@ object MarkdownConverter {
         return arr
     }
 
-    private fun mapNotionCodeLang(lang: String): String {
-        return when (lang) {
+    internal fun mapNotionCodeLang(lang: String): String {
+        val raw = lang.trim().lowercase(Locale.US)
+        if (raw.isEmpty() || raw == "plain text") return "plain text"
+        val token = raw.substringBefore(' ').trim()
+        return when (token) {
+            "mermaid" -> "mermaid"
             "kt", "kotlin" -> "kotlin"
             "java" -> "java"
             "py", "python" -> "python"
@@ -714,13 +803,45 @@ object MarkdownConverter {
             "ts", "typescript" -> "typescript"
             "json" -> "json"
             "sql" -> "sql"
-            "html", "xml" -> "html"
+            "html" -> "html"
+            "xml" -> "xml"
+            "css" -> "css"
+            "scss" -> "scss"
+            "less" -> "less"
+            "md", "markdown" -> "markdown"
+            "yml", "yaml" -> "yaml"
+            "toml" -> "toml"
             "sh", "bash" -> "bash"
+            "shell", "zsh" -> "shell"
             "ps1", "powershell" -> "powershell"
             "lua" -> "lua"
             "c" -> "c"
             "cpp", "c++" -> "c++"
+            "cs", "csharp", "c#" -> "c#"
+            "go", "golang" -> "go"
+            "rs", "rust" -> "rust"
+            "rb", "ruby" -> "ruby"
+            "php" -> "php"
+            "swift" -> "swift"
+            "dart" -> "dart"
+            "r" -> "r"
+            "scala" -> "scala"
+            "groovy" -> "groovy"
+            "latex", "tex" -> "latex"
+            "diff" -> "diff"
+            "docker", "dockerfile" -> "docker"
+            "graphql" -> "graphql"
+            "makefile" -> "makefile"
+            "proto", "protobuf" -> "protobuf"
+            "plaintext", "text", "txt" -> "plain text"
+            in NOTION_EXTRA_CODE_LANGS -> token
             else -> "plain text"
         }
     }
+
+    private val NOTION_EXTRA_CODE_LANGS = setOf(
+        "abap", "assembly", "clojure", "elixir", "elm", "erlang", "fortran",
+        "haskell", "julia", "lisp", "matlab", "nix", "objective-c", "ocaml",
+        "pascal", "perl", "prolog", "solidity", "verilog", "vhdl", "webassembly"
+    )
 }

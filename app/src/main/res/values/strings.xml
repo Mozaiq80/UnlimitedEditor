@@ -142,7 +142,7 @@
     <string name="welcome_line_1">Welcome to TextEdit v%s! Open [Tools &gt; HTML User Guide] or press F1 anytime for the full manual.</string>
     <string name="welcome_line_2">1. DeX &amp; Shortcuts: F1 (Shortcuts), Ctrl+K (Command Palette), Ctrl+B (Sidebar), Ctrl++/-/0 (Zoom)</string>
     <string name="welcome_line_3">2. SAF Cloud Direct Save: Open files from Google Drive, OneDrive, or NAS via SAF and overwrite with Ctrl+S</string>
-    <string name="welcome_line_4">3. NAS WebDAV Explorer: Browse remote WebDAV files (Ctrl+Shift+O) and upload directly (Ctrl+Shift+U)</string>
+    <string name="welcome_line_4">3. Remote Storage (WebDAV / GitHub / Notion): Open with Ctrl+Shift+O and save to another storage with Ctrl+Shift+U</string>
     <string name="welcome_line_5">4. Regex Replace &amp; Line Filter: Regex find/replace (Ctrl+F/H) and extract matching lines (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Side-by-Side Diff &amp; Encoding: Compare/merge two tabs (Ctrl+D) and switch UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown, Publish &amp; Feedback: Preview (Ctrl+Shift+P), Publish to WP/GitHub/Notion (Ctrl+P; enter copied Integration Token &amp; 32-char Page ID for Notion), Feedback in Tools &gt; About</string>
@@ -182,9 +182,9 @@
 
 [File, Tabs &amp; Cloud]
  Ctrl + N / O / R : New Tab / Open File / Recent Files
- Ctrl + Shift + O : Open / Browse WebDAV
+ Ctrl + Shift + O : Open from Remote Storage (WebDAV / GitHub / Notion)
  Ctrl + S / Ctrl + Shift + S : Save / Save As
- Ctrl + Shift + U : Upload to WebDAV
+ Ctrl + Shift + U : Save to Another Storage (WebDAV / GitHub / Notion / SAF)
  Ctrl + P : Publish (WordPress / GitHub / Notion / HTML)
  Ctrl + W / Ctrl + Q : Close Tab / Exit App
  Ctrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab
@@ -673,4 +673,43 @@
     <string name="quick_slim_publish">Pub</string>
     <string name="quick_cd_page_actions">Switch to action toolbar</string>
     <string name="quick_cd_page_cursor">Switch to cursor and symbol keys</string>
+
+    <!-- Smart Notification Dialog Titles -->
+    <string name="dialog_notice_title">Notice</string>
+    <string name="dialog_error_title">Error</string>
+
+    <!-- Remote Item Management & Cross-Storage Save -->
+    <string name="explorer_item_more">More options</string>
+    <string name="explorer_action_rename">Rename</string>
+    <string name="explorer_action_delete">Delete</string>
+    <string name="dialog_remote_rename_title">Rename</string>
+    <string name="hint_remote_new_name">Enter new name</string>
+    <string name="dialog_remote_delete_title">Delete</string>
+    <string name="dialog_remote_delete_msg">Delete \"%1$s\"?</string>
+    <string name="msg_remote_renaming">Renaming…</string>
+    <string name="msg_remote_deleting">Deleting…</string>
+    <string name="toast_remote_rename_success">Renamed to \"%1$s\".</string>
+    <string name="toast_remote_rename_failed">Rename failed: %1$s</string>
+    <string name="toast_remote_delete_success">Deleted \"%1$s\".</string>
+    <string name="toast_remote_delete_failed">Delete failed: %1$s</string>
+    <string name="err_invalid_remote_name">Please enter a valid name without \'/\'.</string>
+    <string name="explorer_btn_save_to_storage">Save to Selected Storage</string>
+    <string name="dialog_cross_storage_save_title">Save to Another Storage</string>
+    <string name="dialog_cross_storage_save_msg">\"%1$s\" belongs to %2$s.\nSave a copy to %3$s?</string>
+    <string name="storage_source_unsaved">Unsaved Local</string>
+    <string name="dialog_github_save_path_title">Save to GitHub Path</string>
+    <string name="hint_github_save_path">Repository path (e.g. notes/memo.md)</string>
+    <string name="dialog_notion_save_title">Save to Notion</string>
+    <string name="menu_file_remote_open">Open from Remote Storage… (Ctrl+Shift+O)</string>
+    <string name="menu_file_remote_save">Save to Another Storage… (Ctrl+Shift+U)</string>
+    <string name="dialog_remote_open_title">Open from Remote Storage</string>
+    <string name="dialog_remote_save_title">Save to Another Storage</string>
+    <string name="remote_source_local">Local Storage (SAF)</string>
+    <string name="remote_source_webdav_open">WebDAV (Ctrl+Shift+O)</string>
+    <string name="remote_source_webdav_save">WebDAV (Ctrl+Shift+U)</string>
+    <string name="cmd_remote_open">Open from Remote Storage (WebDAV / GitHub / Notion)</string>
+    <string name="cmd_remote_save">Save to Another Storage (Local / WebDAV / GitHub / Notion)</string>
+    <string name="publish_gh_delete_failed">Failed to delete GitHub file (HTTP %1$d): %2$s</string>
+    <string name="sc_desc_remote_open">Open from remote storage (WebDAV / GitHub / Notion)</string>
+    <string name="sc_desc_remote_save">Save to another storage (WebDAV / GitHub / Notion / SAF)</string>
 </resources>

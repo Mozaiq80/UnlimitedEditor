@@ -142,7 +142,7 @@
     <string name="welcome_line_1">¡Bienvenido a TextEdit v%s! Abre [Herramientas &gt; Manual HTML] o pulsa F1 en cualquier momento.</string>
     <string name="welcome_line_2">1. Atajos y DeX: F1 (Atajos), Ctrl+K (Paleta), Ctrl+B (Barra lateral), Ctrl++/-/0 (Zoom)</string>
     <string name="welcome_line_3">2. Guardado directo SAF: Abre archivos de Google Drive, OneDrive o NAS y sobrescribe con Ctrl+S</string>
-    <string name="welcome_line_4">3. Explorador WebDAV NAS: Abre archivos remotos (Ctrl+Shift+O) y sube cambios (Ctrl+Shift+U)</string>
+    <string name="welcome_line_4">3. Almacenamiento remoto (WebDAV / GitHub / Notion): Abre con Ctrl+Shift+O y guarda en otro almacenamiento con Ctrl+Shift+U</string>
     <string name="welcome_line_5">4. Regex y filtro de líneas: Buscar/reemplazar Regex (Ctrl+F/H) y extraer líneas (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Diff y codificación: Comparar/fusionar pestañas (Ctrl+D) y cambiar UTF-8/EUC-KR (Ctrl+E)</string>
     <string name="welcome_line_7">6. Markdown, publicación y errores: Vista previa (Ctrl+Shift+P), publicar en WP/GitHub/Notion (Ctrl+P; ingresa el Integration Token copiado y el Page ID de 32 caracteres para Notion), reportar en Acerca de</string>
@@ -182,9 +182,9 @@
 
 [Archivo, pestañas y nube]
  Ctrl + N / O / R : Nueva pestaña / Abrir archivo / Recientes
- Ctrl + Shift + O : Abrir / Explorar WebDAV
+ Ctrl + Shift + O : Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)
  Ctrl + S / Ctrl + Shift + S : Guardar / Guardar como
- Ctrl + Shift + U : Subir a WebDAV
+ Ctrl + Shift + U : Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)
  Ctrl + P : Publicar (WordPress / GitHub / Notion / HTML)
  Ctrl + W / Ctrl + Q : Cerrar pestaña / Salir
  Ctrl + Tab / Ctrl + Shift + Tab : Pestaña siguiente / anterior
@@ -673,4 +673,43 @@
     <string name="quick_slim_publish">Pub</string>
     <string name="quick_cd_page_actions">Cambiar a barra de acciones</string>
     <string name="quick_cd_page_cursor">Cambiar a teclas de cursor y símbolos</string>
+
+    <!-- Smart Notification Dialog Titles -->
+    <string name="dialog_notice_title">Aviso</string>
+    <string name="dialog_error_title">Error</string>
+
+    <!-- Remote Item Management & Cross-Storage Save -->
+    <string name="explorer_item_more">Más opciones</string>
+    <string name="explorer_action_rename">Renombrar</string>
+    <string name="explorer_action_delete">Eliminar</string>
+    <string name="dialog_remote_rename_title">Renombrar</string>
+    <string name="hint_remote_new_name">Introduce un nuevo nombre</string>
+    <string name="dialog_remote_delete_title">Eliminar</string>
+    <string name="dialog_remote_delete_msg">¿Eliminar \"%1$s\"?</string>
+    <string name="msg_remote_renaming">Renombrando…</string>
+    <string name="msg_remote_deleting">Eliminando…</string>
+    <string name="toast_remote_rename_success">Renombrado a \"%1$s\".</string>
+    <string name="toast_remote_rename_failed">Error al renombrar: %1$s</string>
+    <string name="toast_remote_delete_success">\"%1$s\" eliminado.</string>
+    <string name="toast_remote_delete_failed">Error al eliminar: %1$s</string>
+    <string name="err_invalid_remote_name">Introduce un nombre válido sin \'/\'.</string>
+    <string name="explorer_btn_save_to_storage">Guardar en almacenamiento seleccionado</string>
+    <string name="dialog_cross_storage_save_title">Guardar en otro almacenamiento</string>
+    <string name="dialog_cross_storage_save_msg">\"%1$s\" pertenece a %2$s.\n¿Guardar una copia en %3$s?</string>
+    <string name="storage_source_unsaved">Local (sin guardar)</string>
+    <string name="dialog_github_save_path_title">Ruta de guardado en GitHub</string>
+    <string name="hint_github_save_path">Ruta del repositorio (ej. notes/memo.md)</string>
+    <string name="dialog_notion_save_title">Guardar en Notion</string>
+    <string name="menu_file_remote_open">Abrir desde almacenamiento remoto… (Ctrl+Shift+O)</string>
+    <string name="menu_file_remote_save">Guardar en otro almacenamiento… (Ctrl+Shift+U)</string>
+    <string name="dialog_remote_open_title">Abrir desde almacenamiento remoto</string>
+    <string name="dialog_remote_save_title">Guardar en otro almacenamiento</string>
+    <string name="remote_source_local">Almacenamiento local (SAF)</string>
+    <string name="remote_source_webdav_open">WebDAV (Ctrl+Shift+O)</string>
+    <string name="remote_source_webdav_save">WebDAV (Ctrl+Shift+U)</string>
+    <string name="cmd_remote_open">Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)</string>
+    <string name="cmd_remote_save">Guardar en otro almacenamiento (Local / WebDAV / GitHub / Notion)</string>
+    <string name="publish_gh_delete_failed">Error al eliminar archivo de GitHub (HTTP %1$d): %2$s</string>
+    <string name="sc_desc_remote_open">Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)</string>
+    <string name="sc_desc_remote_save">Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)</string>
 </resources>

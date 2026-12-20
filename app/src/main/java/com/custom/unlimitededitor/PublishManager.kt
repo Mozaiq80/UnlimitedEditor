@@ -724,7 +724,9 @@ object PublishManager {
         executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
     ): PublishOutcome {
         val cleanToken = token.trim()
-        val cleanParentId = normalizeNotionPageId(parentId)
+        val cleanParentId = normalizeNotionPageId(
+            req.notionParentPageIdOverride?.takeIf { it.isNotBlank() } ?: parentId
+        )
         if (cleanToken.isEmpty()) {
             return PublishOutcome(
                 false,
@@ -1151,6 +1153,19 @@ object PublishManager {
         }
     }
 
+    private fun extractNotionPlainText(arr: JSONArray?): String {
+        if (arr == null) return ""
+        val sb = StringBuilder()
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            val raw = item.optString("plain_text", "").ifEmpty {
+                item.optJSONObject("text")?.optString("content", "") ?: ""
+            }
+            if (raw.isNotEmpty()) sb.append(raw)
+        }
+        return sb.toString()
+    }
+
     private fun extractNotionRichText(arr: JSONArray?): String {
         if (arr == null) return ""
         val sb = StringBuilder()
@@ -1181,14 +1196,12 @@ object PublishManager {
         return sb.toString()
     }
 
-    fun parseNotionSearchPagesJson(rawJson: String): List<NotionPageSummary> {
-        val trimmed = rawJson.trim()
-        if (trimmed.isEmpty()) return emptyList()
-        val results = JSONObject(trimmed).optJSONArray("results") ?: return emptyList()
-        val pages = ArrayList<NotionPageSummary>(results.length())
+    private fun parseNotionSearchResultsArray(results: JSONArray, out: MutableList<NotionPageSummary>) {
         for (i in 0 until results.length()) {
             val pageObj = results.optJSONObject(i) ?: continue
-            val id = pageObj.optString("id", "")
+            if (pageObj.optBoolean("archived", false) || pageObj.optBoolean("in_trash", false)) continue
+            val rawId = if (pageObj.isNull("id")) "" else pageObj.optString("id", "")
+            val id = normalizeNotionPageId(rawId)
             if (id.isEmpty()) continue
             val lastEdited = pageObj.optString("last_edited_time", "")
             val parentObj = pageObj.optJSONObject("parent")
@@ -1207,18 +1220,7 @@ object PublishManager {
                     val propObj = props.optJSONObject(key) ?: continue
                     if (propObj.optString("type", "") == "title") {
                         val titleArr = propObj.optJSONArray("title")
-                        val extracted = buildString {
-                            if (titleArr != null) {
-                                for (j in 0 until titleArr.length()) {
-                                    val tItem = titleArr.optJSONObject(j) ?: continue
-                                    append(
-                                        tItem.optString("plain_text", "").ifEmpty {
-                                            tItem.optJSONObject("text")?.optString("content", "") ?: ""
-                                        }
-                                    )
-                                }
-                            }
-                        }.trim()
+                        val extracted = extractNotionPlainText(titleArr).trim()
                         if (extracted.isNotEmpty()) {
                             title = extracted
                             break
@@ -1226,7 +1228,7 @@ object PublishManager {
                     }
                 }
             }
-            pages.add(
+            out.add(
                 NotionPageSummary(
                     id = id,
                     title = title.ifEmpty { "Untitled" },
@@ -1235,6 +1237,14 @@ object PublishManager {
                 )
             )
         }
+    }
+
+    fun parseNotionSearchPagesJson(rawJson: String): List<NotionPageSummary> {
+        val trimmed = rawJson.trim()
+        if (trimmed.isEmpty()) return emptyList()
+        val results = JSONObject(trimmed).optJSONArray("results") ?: return emptyList()
+        val pages = ArrayList<NotionPageSummary>(results.length())
+        parseNotionSearchResultsArray(results, pages)
         return sortNotionPagesAsTree(pages)
     }
 
@@ -1243,14 +1253,16 @@ object PublishManager {
         val byNormalizedId = LinkedHashMap<String, NotionPageSummary>(pages.size)
         for (page in pages) {
             val key = normalizeNotionPageId(page.id)
+            if (key.isEmpty()) continue
+            val normParent = page.parentPageId?.let { normalizeNotionPageId(it) }?.ifEmpty { null }
             if (!byNormalizedId.containsKey(key)) {
-                byNormalizedId[key] = page
+                byNormalizedId[key] = page.copy(id = key, parentPageId = normParent)
             }
         }
         val roots = ArrayList<NotionPageSummary>()
         val childrenByParent = HashMap<String, ArrayList<NotionPageSummary>>()
         for ((normId, page) in byNormalizedId) {
-            val normParent = page.parentPageId?.let { normalizeNotionPageId(it) }?.ifEmpty { null }
+            val normParent = page.parentPageId
             if (normParent != null && normParent != normId && byNormalizedId.containsKey(normParent)) {
                 childrenByParent.getOrPut(normParent) { ArrayList() }.add(page)
             } else {
@@ -1261,7 +1273,7 @@ object PublishManager {
         val ordered = ArrayList<NotionPageSummary>(byNormalizedId.size)
         val visited = HashSet<String>(byNormalizedId.size)
         fun visit(page: NotionPageSummary, depth: Int) {
-            val normId = normalizeNotionPageId(page.id)
+            val normId = page.id
             if (!visited.add(normId)) return
             ordered.add(page.copy(depth = depth))
             val children = childrenByParent[normId] ?: return
@@ -1280,8 +1292,14 @@ object PublishManager {
         return ordered
     }
 
+    fun formatNotionTreePrefix(depth: Int): String = when {
+        depth <= 0 -> ""
+        depth == 1 -> "\u2514 "
+        else -> "    ".repeat(minOf(depth - 1, 5)) + "\u2514 "
+    }
+
     fun formatNotionPageTreeLabel(page: NotionPageSummary, includeDate: Boolean = false): String {
-        val prefix = if (page.depth > 0) "  ".repeat(page.depth - 1) + "\u2514 " else ""
+        val prefix = formatNotionTreePrefix(page.depth)
         val datePart = if (includeDate) page.lastEditedTime.take(10) else ""
         return if (datePart.isNotEmpty()) {
             "$prefix${page.title} ($datePart)"
@@ -1323,10 +1341,15 @@ object PublishManager {
                     lines.add(prefix + extractNotionRichText(data?.optJSONArray("rich_text")))
                 }
                 "code" -> {
-                    val lang = data?.optString("language", "").orEmpty().let {
-                        if (it == "plain text") "" else it
+                    val rawLang = if (data == null || data.isNull("language")) {
+                        ""
+                    } else {
+                        data.optString("language", "")
                     }
-                    val codeText = extractNotionRichText(data?.optJSONArray("rich_text"))
+                    val lang = rawLang.trim().lowercase(Locale.US).let {
+                        if (it.isEmpty() || it == "plain text") "" else it
+                    }
+                    val codeText = extractNotionPlainText(data?.optJSONArray("rich_text"))
                     lines.add("```$lang\n$codeText\n```")
                 }
                 "quote" -> {
@@ -1339,6 +1362,45 @@ object PublishManager {
         return lines.joinToString("\n")
     }
 
+    internal fun listNotionPagesWithExecutor(
+        context: Context? = null,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<List<NotionPageSummary>> {
+        val allPages = ArrayList<NotionPageSummary>()
+        var cursor: String? = null
+        var pageCount = 0
+        while (pageCount < 20) {
+            val payloadObj = JSONObject().apply {
+                put("filter", JSONObject().put("value", "page").put("property", "object"))
+                put("sort", JSONObject().put("direction", "descending").put("timestamp", "last_edited_time"))
+                put("page_size", 100)
+                val currentCursor = cursor
+                if (!currentCursor.isNullOrEmpty()) {
+                    put("start_cursor", currentCursor)
+                }
+            }
+            val (code, body) = executor("POST", "https://api.notion.com/v1/search", payloadObj.toString())
+            if (code !in 200..299) {
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(180)),
+                    httpStatusCode = code
+                )
+            }
+            val obj = JSONObject(body)
+            val results = obj.optJSONArray("results")
+            if (results != null) {
+                parseNotionSearchResultsArray(results, allPages)
+            }
+            val hasMore = obj.optBoolean("has_more", false)
+            val nextCursor = if (obj.isNull("next_cursor")) "" else obj.optString("next_cursor", "")
+            if (!hasMore || nextCursor.isEmpty() || nextCursor == cursor) break
+            cursor = nextCursor
+            pageCount++
+        }
+        return RemoteFetchResult(true, sortNotionPagesAsTree(allPages))
+    }
+
     fun listNotionPages(overrideToken: String? = null, context: Context? = null): RemoteFetchResult<List<NotionPageSummary>> {
         val token = (overrideToken ?: EditorSettings.notionToken).trim()
         if (token.isEmpty()) {
@@ -1347,30 +1409,21 @@ object PublishManager {
                 errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
             )
         }
+        val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
         return try {
-            val payload = JSONObject().apply {
-                put("filter", JSONObject().put("value", "page").put("property", "object"))
-                put("sort", JSONObject().put("direction", "descending").put("timestamp", "last_edited_time"))
-                put("page_size", 100)
-            }.toString().toByteArray(Charsets.UTF_8)
-            val (code, body, _) = executeRequest(
-                "POST",
-                "https://api.notion.com/v1/search",
-                "Bearer $token",
-                payload,
-                "application/json; charset=utf-8",
-                null,
-                mapOf("Notion-Version" to "2022-06-28"),
-                context = context
-            )
-            if (code in 200..299) {
-                RemoteFetchResult(true, parseNotionSearchPagesJson(body))
-            } else {
-                RemoteFetchResult(
-                    false,
-                    errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(180)),
-                    httpStatusCode = code
+            listNotionPagesWithExecutor(context = context) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $token",
+                    bodyBytes,
+                    "application/json; charset=utf-8",
+                    null,
+                    headers,
+                    context = context
                 )
+                code to body
             }
         } catch (e: Exception) {
             RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
@@ -1385,6 +1438,7 @@ object PublishManager {
                 errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
             )
         }
+        val cleanPageId = normalizeNotionPageId(pageId).ifEmpty { pageId.trim() }
         return try {
             val combined = JSONArray()
             var cursor: String? = null
@@ -1392,7 +1446,7 @@ object PublishManager {
             val headers = mapOf("Notion-Version" to "2022-06-28")
             while (pages < 20) {
                 val url = buildString {
-                    append("https://api.notion.com/v1/blocks/$pageId/children?page_size=100")
+                    append("https://api.notion.com/v1/blocks/$cleanPageId/children?page_size=100")
                     val currentCursor = cursor
                     if (!currentCursor.isNullOrEmpty()) {
                         append("&start_cursor=").append(WebDavClient.encodeSegment(currentCursor))
@@ -1542,6 +1596,338 @@ object PublishManager {
                     method,
                     url,
                     "Bearer $cleanToken",
+                    bodyBytes,
+                    contentType,
+                    null,
+                    headers,
+                    context = context
+                )
+                code to body
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
+        }
+    }
+
+    internal fun renameNotionPageWithExecutor(
+        pageId: String,
+        newTitle: String,
+        context: Context? = null,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<String> {
+        val cleanId = normalizeNotionPageId(pageId)
+        val cleanTitle = newTitle.trim()
+        if (cleanId.isEmpty() || cleanTitle.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_invalid_remote_name, "Please enter a valid name without '/'.")
+            )
+        }
+        val payload = JSONObject().put(
+            "properties",
+            JSONObject().put(
+                "title",
+                JSONObject().put(
+                    "title",
+                    JSONArray().put(
+                        JSONObject().put("text", JSONObject().put("content", cleanTitle))
+                    )
+                )
+            )
+        ).toString()
+        val (code, body) = executor("PATCH", "https://api.notion.com/v1/pages/$cleanId", payload)
+        return if (code in 200..299) {
+            RemoteFetchResult(true, cleanTitle)
+        } else {
+            RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(160)),
+                httpStatusCode = code
+            )
+        }
+    }
+
+    fun renameNotionPage(pageId: String, newTitle: String, context: Context? = null): RemoteFetchResult<String> {
+        val token = EditorSettings.notionToken.trim()
+        if (token.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
+            )
+        }
+        val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
+        return try {
+            renameNotionPageWithExecutor(pageId, newTitle, context) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $token",
+                    bodyBytes,
+                    "application/json; charset=utf-8",
+                    null,
+                    headers,
+                    context = context
+                )
+                code to body
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
+        }
+    }
+
+    internal fun deleteNotionPageWithExecutor(
+        pageId: String,
+        context: Context? = null,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<Unit> {
+        val cleanId = normalizeNotionPageId(pageId)
+        if (cleanId.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_unknown, "Unknown error")
+            )
+        }
+        val payload = JSONObject().put("archived", true).toString()
+        val (code, body) = executor("PATCH", "https://api.notion.com/v1/pages/$cleanId", payload)
+        return if (code in 200..299) {
+            RemoteFetchResult(true, Unit)
+        } else {
+            RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_notion_api_error, "Notion API error (HTTP %1\$d): %2\$s", code, body.take(160)),
+                httpStatusCode = code
+            )
+        }
+    }
+
+    fun deleteNotionPage(pageId: String, context: Context? = null): RemoteFetchResult<Unit> {
+        val token = EditorSettings.notionToken.trim()
+        if (token.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_notion_not_configured, "Please configure Notion integration token first.")
+            )
+        }
+        val headers = mapOf("Notion-Version" to NOTION_API_VERSION)
+        return try {
+            deleteNotionPageWithExecutor(pageId, context) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $token",
+                    bodyBytes,
+                    "application/json; charset=utf-8",
+                    null,
+                    headers,
+                    context = context
+                )
+                code to body
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
+        }
+    }
+
+    private fun encodeGitHubPath(repoPath: String): String =
+        repoPath.trim('/').split('/').filter { it.isNotEmpty() }.joinToString("/") { WebDavClient.encodeSegment(it) }
+
+    internal fun deleteGitHubFileWithExecutor(
+        repo: String,
+        branch: String,
+        item: GitHubContentItem,
+        context: Context? = null,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<Unit> {
+        val cleanRepo = repo.trim().removePrefix("https://github.com/").trim('/')
+        val cleanBranch = branch.trim().ifEmpty { "main" }
+        val cleanPath = item.path.trim('/')
+        if (cleanRepo.isEmpty() || cleanPath.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_github_not_configured, "Please configure GitHub repository and token first.")
+            )
+        }
+        val encodedPath = encodeGitHubPath(cleanPath)
+        val encodedBranch = WebDavClient.encodeSegment(cleanBranch)
+        var resolvedSha = item.sha.trim()
+        if (resolvedSha.isEmpty()) {
+            val (getCode, getBody) = executor("GET", "https://api.github.com/repos/$cleanRepo/contents/$encodedPath?ref=$encodedBranch", null)
+            if (getCode !in 200..299) {
+                return RemoteFetchResult(
+                    false,
+                    errorMessage = tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", getCode, getBody.take(180)),
+                    httpStatusCode = getCode
+                )
+            }
+            resolvedSha = JSONObject(getBody).optString("sha", "").trim()
+        }
+        if (resolvedSha.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_remote_file_unavailable, "File content is unavailable.")
+            )
+        }
+        val deletePayload = JSONObject().apply {
+            put("message", "Delete $cleanPath")
+            put("sha", resolvedSha)
+            put("branch", cleanBranch)
+        }.toString()
+        val (delCode, delBody) = executor("DELETE", "https://api.github.com/repos/$cleanRepo/contents/$encodedPath", deletePayload)
+        return if (delCode in 200..299) {
+            RemoteFetchResult(true, Unit)
+        } else {
+            RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_gh_delete_failed, "Failed to delete GitHub file (HTTP %1\$d): %2\$s", delCode, delBody.take(180)),
+                httpStatusCode = delCode
+            )
+        }
+    }
+
+    fun deleteGitHubFile(item: GitHubContentItem, context: Context? = null): RemoteFetchResult<Unit> {
+        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
+        val token = EditorSettings.ghToken.trim()
+        val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
+        if (repo.isEmpty() || token.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_github_not_configured, "Please configure GitHub repository and token first.")
+            )
+        }
+        val headers = mapOf("Accept" to "application/vnd.github+json")
+        return try {
+            deleteGitHubFileWithExecutor(repo, branch, item, context) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else null
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $token",
+                    bodyBytes,
+                    contentType,
+                    null,
+                    headers,
+                    context = context
+                )
+                code to body
+            }
+        } catch (e: Exception) {
+            RemoteFetchResult(false, errorMessage = formatExceptionDetail(e, context))
+        }
+    }
+
+    internal fun renameGitHubFileWithExecutor(
+        repo: String,
+        branch: String,
+        item: GitHubContentItem,
+        newName: String,
+        context: Context? = null,
+        executor: (method: String, url: String, payloadJson: String?) -> Pair<Int, String>
+    ): RemoteFetchResult<String> {
+        val cleanRepo = repo.trim().removePrefix("https://github.com/").trim('/')
+        val cleanBranch = branch.trim().ifEmpty { "main" }
+        val cleanOldPath = item.path.trim('/')
+        val cleanNewName = newName.trim()
+        if (cleanNewName.isEmpty() || cleanNewName.contains('/') || cleanNewName.contains('\\')) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_invalid_remote_name, "Please enter a valid name without '/'.")
+            )
+        }
+        val parentDir = cleanOldPath.substringBeforeLast('/', "")
+        val newPath = if (parentDir.isEmpty()) cleanNewName else "$parentDir/$cleanNewName"
+        if (newPath == cleanOldPath) {
+            return RemoteFetchResult(true, newPath)
+        }
+        val encodedOldPath = encodeGitHubPath(cleanOldPath)
+        val encodedNewPath = encodeGitHubPath(newPath)
+        val encodedBranch = WebDavClient.encodeSegment(cleanBranch)
+
+        val (getCode, getBody) = executor("GET", "https://api.github.com/repos/$cleanRepo/contents/$encodedOldPath?ref=$encodedBranch", null)
+        if (getCode !in 200..299) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", getCode, getBody.take(180)),
+                httpStatusCode = getCode
+            )
+        }
+        val getObj = JSONObject(getBody)
+        val resolvedSha = getObj.optString("sha", item.sha).trim()
+        var cleanBase64 = ""
+        if (getObj.optString("encoding", "") == "base64") {
+            cleanBase64 = getObj.optString("content", "").filterNot { it.isWhitespace() }
+        }
+        if (cleanBase64.isEmpty()) {
+            val dlUrl = if (getObj.isNull("download_url")) {
+                item.downloadUrl
+            } else {
+                getObj.optString("download_url", "").ifEmpty { item.downloadUrl }
+            }
+            if (!dlUrl.isNullOrBlank()) {
+                val (rawCode, rawBody) = executor("GET", dlUrl, null)
+                if (rawCode in 200..299) {
+                    cleanBase64 = Base64.encodeToString(rawBody.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                }
+            }
+        }
+        if (resolvedSha.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.err_remote_file_unavailable, "File content is unavailable.")
+            )
+        }
+
+        val putPayload = JSONObject().apply {
+            put("message", "Rename $cleanOldPath to $newPath")
+            put("content", cleanBase64)
+            put("branch", cleanBranch)
+        }.toString()
+        val (putCode, putBody) = executor("PUT", "https://api.github.com/repos/$cleanRepo/contents/$encodedNewPath", putPayload)
+        if (putCode !in 200..299) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", putCode, putBody.take(180)),
+                httpStatusCode = putCode
+            )
+        }
+
+        val deletePayload = JSONObject().apply {
+            put("message", "Rename $cleanOldPath to $newPath (remove old)")
+            put("sha", resolvedSha)
+            put("branch", cleanBranch)
+        }.toString()
+        val (delCode, delBody) = executor("DELETE", "https://api.github.com/repos/$cleanRepo/contents/$encodedOldPath", deletePayload)
+        if (delCode !in 200..299) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.publish_gh_delete_failed, "Failed to delete GitHub file (HTTP %1\$d): %2\$s", delCode, delBody.take(180)),
+                httpStatusCode = delCode
+            )
+        }
+        return RemoteFetchResult(true, newPath)
+    }
+
+    fun renameGitHubFile(item: GitHubContentItem, newName: String, context: Context? = null): RemoteFetchResult<String> {
+        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
+        val token = EditorSettings.ghToken.trim()
+        val branch = EditorSettings.ghBranch.trim().ifEmpty { "main" }
+        if (repo.isEmpty() || token.isEmpty()) {
+            return RemoteFetchResult(
+                false,
+                errorMessage = tr(context, R.string.toast_github_not_configured, "Please configure GitHub repository and token first.")
+            )
+        }
+        val headers = mapOf("Accept" to "application/vnd.github+json")
+        return try {
+            renameGitHubFileWithExecutor(repo, branch, item, newName, context) { method, url, payloadJson ->
+                val bodyBytes = payloadJson?.toByteArray(Charsets.UTF_8)
+                val contentType = if (bodyBytes != null) "application/json; charset=utf-8" else null
+                val (code, body, _) = executeRequest(
+                    method,
+                    url,
+                    "Bearer $token",
                     bodyBytes,
                     contentType,
                     null,

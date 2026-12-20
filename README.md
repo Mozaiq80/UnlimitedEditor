@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.3
+# TextEdit (T.E. / UnlimitedEditor) v1.8.4
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.3)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.4)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.8.4** | • **Notion 코드 블록 언어 보존 & 계층 트리·실시간 동기화:** 업로드(`mapNotionCodeLang`)·다운로드 양방향 `mermaid`/주요 언어 태그 보존, `POST /v1/search` 전체 페이지네이션 및 32자리 Hex ID 정규화, 4칸 공백+`└ ` 계층 트리(`formatNotionTreePrefix`, 최대 5단계) 통일, 저장·발행·이름 변경·삭제 직후 사이드바 낙관적 캐시 즉시 반영 및 `800ms` 지연 재조회<br>• **상단 탭 바 저장소 출처 배지:** WebDAV(`[W]`), Notion(`[N]`), GitHub(`[G]`) 배지를 `tab.title` 원본 변경 없이 표시 전용 접두어로 렌더링(`TruncateAt.MIDDLE`에서도 배지·수정 표시 `●` 유지)<br>• **4모드 사이드바 원격 파일 관리 & 교차 저장소 저장:** `SAF`·`WebDAV`·`GitHub`·`Notion` 파일 이름 변경·삭제(`⋮`/롱클릭) 및 하단 `[현재 선택 저장소에 저장]`(교차 저장소 확인 다이얼로그) 지원<br>• **IME·편집·UI 완성도 개선:** 한글/영문 조합 삭제 후 재입력 부활 방지 및 특수기호 입력 보호, `Shift+Tab` 내어쓰기·`Shift+클릭` 범위 선택·마크다운 인용문(`>`) 자동 이어쓰기, `.txt`/무확장자 `PLAIN` 고정, `DESIGN.md` 기반 `EditorTheme` 시맨틱 컬러 토큰·DeX/폰 반응형 보정 및 7개 언어 리소스/가이드 동기화 |
 | **v1.8.3** | • **4모드 사이드바 탐색기 (`Ctrl+B`):** 기존 `SAF(로컬)` · `WebDAV`에 `GitHub` · `Notion` 원격 탐색 탭을 추가하고 새로고침(`↻`), 미설정 시 `[계정 설정 열기]` 안내 버튼, GitHub/Notion 중복 탭 열기 방지 및 `Ctrl+S` 출처 바인딩 연결<br>• **에디터 본문 두 손가락 핀치 줌 (`LargeTextEditorView`):** `ScaleGestureDetector` 기반 부드러운 글꼴 확대/축소(`1px` 미만 미세 떨림 무시, 최소/최대 크기 제한 및 `EditorSettings` 저장, 단일 손가락 터치·스크롤·선택 보존)<br>• **폰 터치 모드 하단 `quickBar` 슬림 배치:** 한 화면 폭에 맞추어 슬림 패딩/마진(`12sp`) 및 전체 명칭 `contentDescription` 적용 (1페이지 `[⌨]` 11개 액션 약어 버튼, 2페이지 `[⚡]` `Home`/`End`·`←→↑↓` 우선 배치)<br>• **전역 다국어(i18n) 리소스 전수 추출 및 7개 언어 동기화:** 8개 핵심 Kotlin 파일의 하드코딩 UI 문자열을 `strings.xml`로 일괄 치환(하드코딩 UI 한글 **0건**), 7개 언어 `strings.xml` **591개 키** 및 HTML 가이드 동기화, `switchToTab()` 정리 및 회귀 단위 테스트 추가 |
 | **v1.8.2** | • **Diff 줄 내부 인라인 차이 하이라이트:** 수정(`CHANGED`) 행에서 공통 접두사·공통 접미사 사이의 실제 변경 구간만 더 진한 배경색(`BackgroundColorSpan`)으로 추가 강조<br>• **Diff 공백 무시 & 빈 줄 무시 토글:** 상단 툴바에 `[공백 무시]` / `[빈 줄 무시]` 토글을 추가하고, 활성화 시 해당 차이를 흐린 회색(`IGNORED`)으로 표시하며 차이 블록 카운트·`↑/↓` 이동·병합 대상에서 제외<br>• **차이 블록 내 유사 줄 자동 정렬 (`Align Similar Lines`):** 다중 줄 변경 블록 내부에서 문자 유사도(공통 접두/접미 + LCS 비율)가 높은 좌·우 줄끼리 같은 수평 행에 맞물리도록 빈 패딩 줄 배치<br>• **세로 차이 위치 미니맵 바 (`DiffLocationMinimapView`) 및 위치 전환:** 전체 정렬 행 대비 수정(노랑)·추가(초록)·삭제(빨강)·선택 블록(파랑 테두리)과 실시간 스크롤 뷰포트를 `16dp` 세로 막대로 렌더링하고 터치/드래그로 즉시 이동, 상단 버튼으로 위치(`가운데` → `좌측` → `숨김`) 전환 및 `EditorSettings` 저장<br>• **7개 언어 리소스·가이드 동기화 및 회귀 테스트 추가:** 7개 언어 `strings.xml` / HTML 사용 설명서 동기화 및 인라인 구간·공백/빈 줄 무시·유사 줄 정렬·미니맵 Y좌표 매핑 단위 테스트 추가 |
 | **v1.8.1** | • **폰 터치 모드 하단 빠른 실행 바(`quickBar`) 1줄 2페이지 토글:** 1줄 높이를 유지한 채 맨 왼쪽 `[⌨]`(기본 액션 세트) ↔ `[⚡]`(방향키·`Tab`/`Esc`/`Home`/`End`·`` ` ``/`#`/`-`) 2페이지 즉시 전환 및 폰 화면 오판별 방지(`smallestScreenWidthDp < 600` 보정)<br>• **Notion 상하위 계층 트리 & 발행 상위 페이지 선택:** `parent.page_id` 매핑을 통한 루트·자식(`└ `) 트리 계층 정렬(불러오기/페이지 선택/발행 드롭다운 일괄 적용) 및 발행(`Ctrl+P`) 직전 대상 상위 폴더 선택 스피너 추가<br>• **Notion 기본 카테고리 폴더 자동 생성:** 계정 설정에 `[기본 폴더 생성 (단순 메모 / 할 일 / 쇼핑 리스트 / 위시리스트)]` 버튼 추가(기존 동일 제목 폴더 중복 생성 방지)<br>• **외부 발행 토큰·비밀번호 보안 강화 및 표준 TLS 전환:** GitHub/Notion 토큰 및 WordPress 비밀번호 UI 마스킹·저장 후 평문 비표시(`•••••••• (저장됨)` 힌트)·빈 칸 저장 시 기존 값 유지·미저장 시에만 Notion 클립보드 자동 입력 제한, Android `KeyStore`(`AES/GCM/NoPadding`) 암호화 저장 및 기존 평문 자동 마이그레이션 적용, `PublishManager` SSL 우회 제거 및 Android 표준 TLS 검증 적용<br>• **7개 언어 사용 설명서 및 리소스 동기화:** 7개 언어 HTML 가이드의 Notion 연동 절차 최신화 및 다중 기기 계정 공유·Play Protect 직접 설치 Q&A 추가, 7개 언어 `strings.xml` 동기화 |
@@ -98,8 +99,8 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.3-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.3-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.4-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.4-release.apk`
 
 ---
 

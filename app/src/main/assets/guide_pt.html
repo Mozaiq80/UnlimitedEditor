@@ -11,12 +11,12 @@
 
 <h2>1. Guia prático (6 recursos principais)</h2>
 <ol>
-  <li><strong>Atalhos e DeX:</strong> Use <kbd>F1</kbd> (Atalhos), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Paleta), <kbd>Ctrl</kbd>+<kbd>B</kbd> (Barra lateral SAF/WebDAV/GitHub/Notion) e <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> ou gesto de pinça (Zoom).</li>
+  <li><strong>Atalhos e DeX:</strong> Use <kbd>F1</kbd> (Atalhos), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Paleta), <kbd>Ctrl</kbd>+<kbd>\</kbd> (Barra lateral explorador SAF/WebDAV/GitHub/Notion), <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd> (Marcadores) e <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> ou gesto de pinça (Zoom).</li>
   <li><strong>Salvamento direto SAF:</strong> Abra arquivos do Google Drive, OneDrive ou NAS e sobrescreva com <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
   <li><strong>Armazenamento remoto unificado (WebDAV · GitHub · Notion):</strong> Abra do armazenamento remoto com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> e salve em outro armazenamento com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex e filtro de linhas:</strong> Localize/substitua com <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> e extraia linhas com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.</li>
   <li><strong>Diff e codificação:</strong> Compare e mescle abas com <kbd>Ctrl</kbd>+<kbd>D</kbd> (realce em linha, alinhamento de linhas semelhantes, ignorar espaços/linhas vazias e minimapa vertical <code>Centro/Esquerda/Ocultar</code>), e altere a codificação com <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
-  <li><strong>Markdown, publicação e feedback:</strong> Pré-visualize com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publique com <kbd>Ctrl</kbd>+<kbd>P</kbd> e envie feedback em <strong>Ferramentas &gt; Sobre</strong>.</li>
+  <li><strong>Markdown, publicação, feedback e atualizações:</strong> Pré-visualize com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publique com <kbd>Ctrl</kbd>+<kbd>P</kbd>, envie feedback ou verifique atualizações manualmente em <strong>≡ &gt; Ferramentas &gt; Sobre e suporte</strong>, e ative/desative a verificação automática diária em Configurações (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
 <hr>
@@ -26,20 +26,30 @@
   <thead><tr><th>Atalho</th><th>Ação</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Abrir paleta de comandos</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>Nova aba / Abrir / Salvar</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>Alternar barra lateral do explorador (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Alternar marcador / Lista de marcadores</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>Próximo marcador / Marcador anterior</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>Nova aba / Abrir / Salvar / Salvar como</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Abrir do armazenamento remoto (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>Salvar em outro armazenamento (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recarregar do disco</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Arquivos recentes</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Localizar / Substituir</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Filtro de linhas</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff e mesclar</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>Alternar barra lateral</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Pré-visualização Markdown/Código</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>Fechar aba / Sair / Próxima aba (<code>Shift</code>: Anterior)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>Desfazer / Refazer (também <code>Ctrl+Shift+Z</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Localizar / Substituir (suporta Regex)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Filtro de linhas (extrair para nova aba)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>Ir para linha / coluna</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff e mesclar (no Diff: <code>↑/↓</code>, <code>Alt+←/→</code> ou <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Estatísticas do documento</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Alterar codificação de caracteres</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Alternar números de linha</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Caixa Markdown / Título (<code>#</code>/<code>##</code>/<code>###</code>) / Bloco de código</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Pré-visualização Markdown / Código / Texto</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Aumentar / Diminuir / Redefinir tamanho da fonte</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Alternar tema: Claro suave · Papel menta · Sépia · Escuro · E-Ink · Cromo Console (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>Alternar foco entre editor e barra de menu</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>Ajuda de atalhos</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Abrir Configurações</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Alternar foco da UI / Abrir ou fechar menu unificado (<code>≡</code>) / Ajuda de atalhos</td></tr>
   </tbody>
 </table>
 
@@ -80,7 +90,7 @@
   <li><strong>P. Por que a pré-visualização <code>Ctrl+Shift+P</code> muda entre <code>.txt</code>, <code>.md</code> e <code>.json</code>?</strong><br>
   R. A renderização segue a extensão: <code>.md</code> exibe Markdown completo, enquanto <code>.json</code> e <code>.txt</code> exibem visualização limpa de código/texto.</li>
   <li><strong>P. Meus textos são enviados para servidores externos?</strong><br>
-  R. Não. O TextEdit é 100% local-first, sem coleta nem servidores próprios; só há rede quando você usa WebDAV ou Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  R. Não. O TextEdit é 100% local-first, sem coleta nem servidores próprios; só há rede quando você usa WebDAV, GitHub, Notion, WordPress ou Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), e na verificação opcional diária do GitHub Releases (lê apenas a versão pública e pode ser desativada em Configurações <kbd>Ctrl</kbd>+<kbd>,</kbd>; verificação manual em <strong>≡ &gt; Ferramentas &gt; Sobre e suporte</strong>).</li>
   <li><strong>P. Como usar a mesma conta GitHub / Notion / WordPress em vários dispositivos (celular, tablet)?</strong><br>
   R. Por segurança, tokens e senhas salvos são criptografados com Android KeyStore e não podem ser visualizados ou copiados novamente pelo app. Ao adicionar um novo dispositivo, gere um novo token/senha específico em cada serviço (GitHub Tokens, Notion Connections ou Senhas de aplicativo no perfil do WordPress) e insira-o nesse aparelho. A publicação externa funciona com importação e publicação manuais.</li>
   <li><strong>P. Por que o Google Play Protect exibe um aviso ao instalar o APK pelo GitHub?</strong><br>

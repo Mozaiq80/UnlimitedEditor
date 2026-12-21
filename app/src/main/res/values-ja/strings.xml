@@ -126,7 +126,7 @@
 
     <!-- Tools Menu Items -->
     <string name="menu_tools_compare">比較 / マージ Diff (Ctrl+D)</string>
-    <string name="menu_tools_stats">文書統計 (Ctrl+I)</string>
+    <string name="menu_tools_stats">文書統計 (Ctrl+I / Ctrl+Shift+G)</string>
     <string name="menu_tools_encoding">文字コード切替 (Ctrl+E)</string>
     <string name="menu_tools_theme">テーマ切替 (Ctrl+T)</string>
     <string name="menu_tools_line_numbers">行番号表示切替 (Ctrl+L)</string>
@@ -140,7 +140,7 @@
     <string name="tab_welcome_title">ようこそ.txt</string>
     <string name="tab_shared_title">共有.txt</string>
     <string name="welcome_line_1">TextEdit v%s へようこそ！[ツール &gt; HTML マニュアル] または F1 でいつでも詳細ガイドを開けます。</string>
-    <string name="welcome_line_2">1. DeX＆ショートカット: F1（一覧）、Ctrl+K（コマンドパレット）、Ctrl+B（サイドバー）、Ctrl++/-/0（拡大縮小）</string>
+    <string name="welcome_line_2">1. DeX＆ショートカット: F1（一覧）、Ctrl+K（コマンドパレット）、Ctrl+\\（サイドバー）、Ctrl++/-/0（拡大縮小）</string>
     <string name="welcome_line_3">2. SAF クラウド直接保存: Google Drive・OneDrive・NAS のファイルを直接開き Ctrl+S で上書き保存</string>
     <string name="welcome_line_4">3. リモート保存先 (WebDAV / GitHub / Notion): Ctrl+Shift+O で開き、Ctrl+Shift+U で別の保存先に保存</string>
     <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
@@ -175,38 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit キーボードショートカット</string>
-    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]
- F1 : キーボードショートカットを表示
- F10 : エディター &lt;-&gt; メニューバーのフォーカス切替
- Ctrl + , : 設定を開く
-
-[ファイル、タブとクラウド]
- Ctrl + N / O / R : 新規タブ / ファイルを開く / 最近のファイル
- Ctrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)
- Ctrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存
- Ctrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)
- Ctrl + P : 公開 (WordPress / GitHub / Notion / HTML)
- Ctrl + W / Ctrl + Q : タブを閉じる / アプリ終了
- Ctrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ
-
-[編集、検索とフィルター]
- Ctrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す
- Ctrl + M : 選択モード切替
- Ctrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け
- Ctrl + Shift + I : 画像を挿入 (フォトピッカー)
- Ctrl + F / Ctrl + H : 検索と置換 (正規表現対応)
- Ctrl + Shift + F : 行フィルター (一致する行を抽出)
- Ctrl + G : 行 / 列へ移動
-
-[ブックマーク、Diff とツール]
- Ctrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧
- F2 / Shift + F2 : 次 / 前のブックマーク
- Ctrl + D : 左右 Diff 比較とマージ (WinMerge)
- Ctrl + I : 文書統計
- Ctrl + E : 文字コード切替
- Ctrl + T : テーマ切替
- Ctrl + L : 行番号表示切替
- Ctrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
+    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]\nF1 : キーボードショートカットを表示\nF6 / Shift + F6 : UI 領域間でフォーカス切替\nF10 : 統合メニュー (≡) を開く / 閉じる\nCtrl + K : コマンドパレットを開く\nCtrl + \\ : ファイルエクスプローラーサイドバー切替\nCtrl + , : 設定を開く\n\n[ファイル、タブとクラウド]\nCtrl + N / O : 新規タブ / ファイルを開く\nCtrl + R / F5 : ディスクから再読み込み\nCtrl + Shift + R : 最近のファイル\nCtrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存\nCtrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 公開 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / コード / テキストプレビュー\nCtrl + W / Ctrl + Q : タブを閉じる / アプリ終了\nCtrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ\n\n[編集、検索とフィルター]\nCtrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す\nCtrl + M : 選択モード切替\nCtrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け\nCtrl + Shift + I : 画像を挿入 (フォトピッカー)\nCtrl + F / Ctrl + H : 検索と置換 (正規表現対応)\nCtrl + Shift + F : 行フィルター (一致する行を抽出)\nCtrl + G : 行 / 列へ移動\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : チェックボックス / 見出し / コードブロック\n\n[ブックマーク、Diff とツール]\nCtrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧\nF2 / Shift + F2 : 次 / 前のブックマーク\nCtrl + D : 左右 Diff 比較とマージ (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文書統計\nCtrl + E : 文字コード切替\nCtrl + T : テーマ切替\nCtrl + L : 行番号表示切替\nCtrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">アプリ情報とサポート</string>
@@ -243,7 +212,8 @@
     <string name="sc_desc_publish">公開（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">現在行のブックマーク切替</string>
     <string name="sc_desc_bookmark">次 / 前のブックマーク</string>
-    <string name="sc_desc_focus_menu">エディター ↔ メニューバーのフォーカス切替</string>
+    <string name="sc_desc_focus_menu">統合メニュー (≡) を開く / 閉じる</string>
+    <string name="sc_desc_focus_cycle">UI 領域間でフォーカス切替</string>
     <string name="sc_desc_help">ショートカット一覧を表示</string>
     <string name="app_lock_title">アプリはロックされています</string>
     <string name="app_lock_subtitle">開いているタブとメモにアクセスするには認証が必要です。</string>
@@ -295,13 +265,19 @@
     <string name="cmd_close_tab">タブを閉じる</string>
     <string name="cmd_zoom_in">文字を拡大</string>
     <string name="cmd_zoom_out">文字を縮小</string>
+    <string name="cmd_line_filter">行フィルター</string>
+    <string name="cmd_prev_bookmark">前のブックマーク</string>
+    <string name="cmd_toggle_checkbox">チェックボックス切替</string>
+    <string name="cmd_toggle_line_numbers">行番号表示切替</string>
+    <string name="cmd_insert_image">画像を挿入</string>
+    <string name="cmd_zoom_reset">文字サイズをリセット</string>
+    <string name="cmd_wrap_code_block">コードブロックで囲む</string>
     <string name="status_line_ending_title">改行コード</string>
     <string name="status_syntax_title">構文言語</string>
     <string name="status_theme_title">テーマ選択</string>
     <string name="empty_state_subtitle">軽量で高速なテキスト・コードエディタ</string>
     <string name="empty_btn_new_file">新規ファイル (Ctrl+N)</string>
-    <string name="empty_btn_open_saf">SAF ファイルを開く</string>
-    <string name="empty_btn_open_webdav">WebDAV サーバーを開く</string>
+    <string name="empty_btn_open_external">外部ストレージを開く</string>
     <string name="empty_btn_recent">最近開いたファイル</string>
     <string name="explorer_tab_local">ローカル</string>
     <string name="explorer_tab_webdav">WebDAV</string>
@@ -712,4 +688,33 @@
     <string name="publish_gh_delete_failed">GitHub ファイルの削除に失敗しました (HTTP %1$d): %2$s</string>
     <string name="sc_desc_remote_open">リモート保存先から開く (WebDAV / GitHub / Notion)</string>
     <string name="sc_desc_remote_save">別の保存先に保存 (WebDAV / GitHub / Notion / SAF)</string>
+    <!-- Hover Tooltips -->
+    <string name="tooltip_menu">メニュー (F10)</string>
+    <string name="tooltip_sidebar">ファイルエクスプローラー (Ctrl+\\)</string>
+    <string name="tooltip_find">検索 (Ctrl+F)</string>
+    <string name="tooltip_publish">公開 (Ctrl+P)</string>
+    <string name="tooltip_scrap">クリップボード収集モード</string>
+    <string name="tooltip_key_tab">インデント (Tab)</string>
+    <string name="tooltip_key_esc">キャンセル / 選択解除 (Esc)</string>
+    <string name="tooltip_key_home">行頭へ移動 (Home)</string>
+    <string name="tooltip_key_end">行末へ移動 (End)</string>
+    <string name="tooltip_arrow_up">上へ移動 (↑)</string>
+    <string name="tooltip_arrow_down">下へ移動 (↓)</string>
+    <string name="tooltip_arrow_left">左へ移動 (←)</string>
+    <string name="tooltip_arrow_right">右へ移動 (→)</string>
+    <string name="tooltip_insert_symbol">%1$s を挿入</string>
+    <!-- Update Checker -->
+    <string name="settings_auto_check_updates">アップデートを自動確認</string>
+    <string name="settings_auto_check_updates_desc">起動時に1日1回 GitHub Releases の新バージョンを確認します</string>
+    <string name="about_btn_check_update">アップデートを確認</string>
+    <string name="toast_checking_updates">アップデートを確認中...</string>
+    <string name="toast_update_latest">最新バージョンです (v%1$s)。</string>
+    <string name="toast_update_check_failed">アップデートを確認できませんでした。後でもう一度お試しください。</string>
+    <string name="update_dialog_title">新しいバージョンがあります</string>
+    <string name="update_dialog_version">最新: %1$s（現在: v%2$s）</string>
+    <string name="update_dialog_notes_header">更新内容</string>
+    <string name="update_dialog_no_notes">リリースノートはありません。</string>
+    <string name="update_btn_download">ダウンロードページを開く</string>
+    <string name="update_btn_skip">このバージョンをスキップ</string>
+    <string name="update_btn_later">後で</string>
 </resources>

@@ -11,12 +11,12 @@
 
 <h2>1. 实用功能指南 (6 大核心)</h2>
 <ol>
-  <li><strong>DeX 与快捷键：</strong>使用 <kbd>F1</kbd>（快捷键）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（SAF/WebDAV/GitHub/Notion 四模式侧边栏）以及 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 或双指捏合缩放。</li>
+  <li><strong>DeX 与快捷键：</strong>使用 <kbd>F1</kbd>（快捷键）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>\</kbd>（SAF/WebDAV/GitHub/Notion 四模式文件资源管理器侧边栏）、<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd>（书签）以及 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 或双指捏合缩放。</li>
   <li><strong>SAF 云端直连保存：</strong>直接打开 Google Drive、OneDrive 或 NAS 文件，并用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 覆盖保存原文件。</li>
   <li><strong>统一远程存储 (WebDAV · GitHub · Notion)：</strong>通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 从远程存储打开，通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 保存到其他存储。</li>
   <li><strong>正则替换与行过滤：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正则查找替换，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 提取匹配行到新标签页。</li>
   <li><strong>左右 Diff 对比与编码切换：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 并排对比合并（支持行内差异高亮、相似行自动对齐、忽略空格/空行切换及纵向差异缩略图 <code>居中/左侧/隐藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切换 UTF-8/EUC-KR 等编码。</li>
-  <li><strong>Markdown、发布与反馈：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 发布，可在<strong>工具 &gt; 关于</strong>提交错误报告。</li>
+  <li><strong>Markdown、发布、反馈与更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 发布，可在<strong>≡ &gt; 工具 &gt; 关于与支持</strong>提交错误报告或手动检查更新，在设置（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中开关每日自动检查更新。</li>
 </ol>
 
 <hr>
@@ -26,20 +26,30 @@
   <thead><tr><th>快捷键</th><th>功能</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>打开命令面板</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新建 / 打开 / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>切换文件资源管理器侧边栏 (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>切换书签 / 书签列表</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>下一个 / 上一个书签</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新建 / 打开 / 保存 / 另存为</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>从远程存储打开 (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>保存到其他存储 (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>从磁盘重新加载</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近文件</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>查找 / 替换</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行过滤</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 对比与合并</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>切换侧边栏</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 代码预览</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部发布 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>关闭标签页 / 退出 / 下一标签页（<code>Shift</code>：上一个）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>撤销 / 重做（支持 <code>Ctrl+Shift+Z</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>查找 / 替换（支持正则）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行过滤（提取到新标签页）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>转到行 / 列</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 对比与合并（Diff 内：<code>↑/↓</code>, <code>Alt+←/→</code> 或 <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文档统计</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>切换字符编码</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>切换行号显示</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown 复选框 / 标题 (<code>#</code>/<code>##</code>/<code>###</code>) / 代码块</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 代码 / 原文预览</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部发布 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>增大 / 减小 / 重置字号</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>切换主题：清新浅色 · 薄荷纸 · 护眼棕 · 深色 · 电子墨水 · 主机镀铬 (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>切换编辑器与顶部菜单栏焦点</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>快捷键帮助</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>打开设置</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>循环切换 UI 焦点 / 打开或关闭统一菜单 (<code>≡</code>) / 快捷键帮助</td></tr>
   </tbody>
 </table>
 
@@ -80,7 +90,7 @@
   <li><strong>Q. 为什么 <code>.txt</code> / <code>.md</code> / <code>.json</code> 的 <code>Ctrl+Shift+P</code> 预览效果不同？</strong><br>
   A. 预览会根据扩展名适配：<code>.md</code> 渲染完整的 Markdown 排版，<code>.json</code> 和 <code>.txt</code> 则以清晰的代码/纯文本格式展示。</li>
   <li><strong>Q. 我的文本内容会上传到外部服务器吗？</strong><br>
-  A. 不会。TextEdit 是无自建服务器、无统计 SDK 的 100% 本地优先应用，仅在您主动使用 WebDAV 或发布（<kbd>Ctrl</kbd>+<kbd>P</kbd>）时联网。</li>
+  A. 不会。TextEdit 是无自建服务器、无统计 SDK 的 100% 本地优先应用，仅在您主动使用 WebDAV、GitHub、Notion、WordPress 或发布（<kbd>Ctrl</kbd>+<kbd>P</kbd>）时联网，可选的每日 GitHub Releases 版本检查仅读取公开发布信息，可在设置（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中关闭（手动检查：<strong>≡ &gt; 工具 &gt; 关于与支持</strong>）。</li>
   <li><strong>Q. 如何在手机、平板等多台设备上共用 GitHub / Notion / WordPress 账户？</strong><br>
   A. 出于安全考虑，已保存的令牌和密码均通过 Android KeyStore 加密存储，无法在应用内再次查看或复制。添加新设备时，请在各服务（GitHub Tokens / Notion Connections / WordPress 个人资料应用程序密码）中为该设备单独签发新的令牌或密码并输入。外部发布采用手动导入/发布机制，而非后台自动同步。</li>
   <li><strong>Q. 直接安装 GitHub APK 时为什么会提示 Google Play Protect“不安全应用”？</strong><br>

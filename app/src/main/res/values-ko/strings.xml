@@ -126,7 +126,7 @@
 
     <!-- Tools Menu Items -->
     <string name="menu_tools_compare">좌우 비교 / 병합 (Ctrl+D)</string>
-    <string name="menu_tools_stats">문서 통계 (Ctrl+I)</string>
+    <string name="menu_tools_stats">문서 통계 (Ctrl+I / Ctrl+Shift+G)</string>
     <string name="menu_tools_encoding">인코딩 전환 (Ctrl+E)</string>
     <string name="menu_tools_theme">테마 순환 변경 (Ctrl+T)</string>
     <string name="menu_tools_line_numbers">줄번호 표시 전환 (Ctrl+L)</string>
@@ -140,7 +140,7 @@
     <string name="tab_welcome_title">시작하기.txt</string>
     <string name="tab_shared_title">공유됨.txt</string>
     <string name="welcome_line_1">TextEdit v%s에 오신 것을 환영합니다! 상단 [도구 &gt; HTML 사용 설명서] 또는 F1에서 전체 가이드를 볼 수 있습니다.</string>
-    <string name="welcome_line_2">1. DeX 한/영 전환 및 단축키: F1(단축키), Ctrl+K(명령 팔레트), Ctrl+B(탐색기), Ctrl++/-/0(글자 크기)</string>
+    <string name="welcome_line_2">1. DeX 한/영 전환 및 단축키: F1(단축키), Ctrl+K(명령 팔레트), Ctrl+\\(파일 탐색기), Ctrl++/-/0(글자 크기)</string>
     <string name="welcome_line_3">2. SAF 클라우드 원본 직접 저장: Google Drive·OneDrive·NAS 파일을 SAF로 열어 Ctrl+S로 원본에 바로 덮어쓰기</string>
     <string name="welcome_line_4">3. 원격 저장소 통합 (WebDAV · GitHub · Notion): Ctrl+Shift+O로 불러오고, Ctrl+Shift+U로 다른 저장소에 저장</string>
     <string name="welcome_line_5">4. 정규식 치환·줄 필터링: 정규식 찾기/바꾸기(Ctrl+F/H) 및 일치하는 줄 새 탭 추출(Ctrl+Shift+F)</string>
@@ -175,38 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit 전체 단축키 안내</string>
-    <string name="shortcut_help_body">[탐색 및 DeX 포커스]
- F1 : 단축키 일람 보기
- F10 : 본문 &lt;-&gt; 상단 메뉴 바 전환
- Ctrl + , : 환경설정 열기
-
-[파일, 탭 및 클라우드]
- Ctrl + N / O / R : 새 탭 / 기기 열기 / 최근 파일
- Ctrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)
- Ctrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장
- Ctrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)
- Ctrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)
- Ctrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료
- Ctrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환
-
-[편집, 검색 및 필터링]
- Ctrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행
- Ctrl + M : 범위 선택 모드 토글
- Ctrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기
- Ctrl + Shift + I : 이미지 삽입 (사진 선택기)
- Ctrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)
- Ctrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)
- Ctrl + G : 줄 / 칸 번호 이동
-
-[북마크, 비교 및 도구]
- Ctrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록
- F2 / Shift + F2 : 다음 / 이전 북마크 이동
- Ctrl + D : 두 파일 비교 / 병합 (WinMerge)
- Ctrl + I : 문서 통계
- Ctrl + E : 인코딩 전환
- Ctrl + T : 테마 순환 변경
- Ctrl + L : 줄번호 표시 전환
- Ctrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
+    <string name="shortcut_help_body">[탐색 및 DeX 포커스]\nF1 : 단축키 일람 보기\nF6 / Shift + F6 : UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)\nF10 : 상단 통합 메뉴(≡) 열기 / 닫기\nCtrl + K : 커맨드 팔레트 열기\nCtrl + \\ : 파일 탐색기 사이드바 토글\nCtrl + , : 환경설정 열기\n\n[파일, 탭 및 클라우드]\nCtrl + N / O : 새 탭 / 파일 열기\nCtrl + R / F5 : 디스크에서 다시 불러오기\nCtrl + Shift + R : 최근 파일 목록\nCtrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장\nCtrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)\nCtrl + Shift + P : 마크다운 / 코드 / 원문 미리보기\nCtrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료\nCtrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환\n\n[편집, 검색 및 필터링]\nCtrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행\nCtrl + M : 범위 선택 모드 토글\nCtrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기\nCtrl + Shift + I : 이미지 삽입 (사진 선택기)\nCtrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)\nCtrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)\nCtrl + G : 줄 / 칸 번호 이동\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 체크박스 / 제목 / 코드 블록\n\n[북마크, 비교 및 도구]\nCtrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록\nF2 / Shift + F2 : 다음 / 이전 북마크 이동\nCtrl + D : 두 파일 비교 / 병합 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 문서 통계\nCtrl + E : 인코딩 전환\nCtrl + T : 테마 순환 변경\nCtrl + L : 줄번호 표시 전환\nCtrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">앱 정보 및 후원</string>
@@ -243,7 +212,8 @@
     <string name="sc_desc_publish">외부 발행 (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">현재 줄 북마크 토글</string>
     <string name="sc_desc_bookmark">다음 / 이전 책갈피 이동</string>
-    <string name="sc_desc_focus_menu">에디터 ↔ 메뉴바 포커스 전환</string>
+    <string name="sc_desc_focus_menu">상단 통합 메뉴(≡) 열기 / 닫기</string>
+    <string name="sc_desc_focus_cycle">UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)</string>
     <string name="sc_desc_help">단축키 일람 보기</string>
     <string name="app_lock_title">앱 잠금</string>
     <string name="app_lock_subtitle">열려 있는 탭과 메모를 보려면 인증이 필요합니다.</string>
@@ -295,13 +265,19 @@
     <string name="cmd_close_tab">탭 닫기</string>
     <string name="cmd_zoom_in">글자 크게</string>
     <string name="cmd_zoom_out">글자 작게</string>
+    <string name="cmd_line_filter">줄 필터링</string>
+    <string name="cmd_prev_bookmark">이전 북마크</string>
+    <string name="cmd_toggle_checkbox">체크박스 토글</string>
+    <string name="cmd_toggle_line_numbers">줄번호 표시 전환</string>
+    <string name="cmd_insert_image">이미지 삽입</string>
+    <string name="cmd_zoom_reset">글자 크기 초기화</string>
+    <string name="cmd_wrap_code_block">코드 블록 감싸기</string>
     <string name="status_line_ending_title">줄바꿈 방식</string>
     <string name="status_syntax_title">구문 강조 언어</string>
     <string name="status_theme_title">테마 선택</string>
     <string name="empty_state_subtitle">가볍고 빠른 대용량 텍스트/코드 에디터</string>
     <string name="empty_btn_new_file">새 파일 (Ctrl+N)</string>
-    <string name="empty_btn_open_saf">SAF 파일 열기</string>
-    <string name="empty_btn_open_webdav">WebDAV 서버 열기</string>
+    <string name="empty_btn_open_external">외부 열기</string>
     <string name="empty_btn_recent">최근 열린 파일 목록</string>
     <string name="explorer_tab_local">로컬 폴더</string>
     <string name="explorer_tab_webdav">WebDAV</string>
@@ -712,4 +688,33 @@
     <string name="publish_gh_delete_failed">GitHub 파일 삭제 실패 (HTTP %1$d): %2$s</string>
     <string name="sc_desc_remote_open">원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)</string>
     <string name="sc_desc_remote_save">다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)</string>
+    <!-- Hover Tooltips -->
+    <string name="tooltip_menu">메뉴 (F10)</string>
+    <string name="tooltip_sidebar">파일 탐색기 (Ctrl+\\)</string>
+    <string name="tooltip_find">찾기 (Ctrl+F)</string>
+    <string name="tooltip_publish">발행 (Ctrl+P)</string>
+    <string name="tooltip_scrap">클립보드 스크랩 모드</string>
+    <string name="tooltip_key_tab">들여쓰기 (Tab)</string>
+    <string name="tooltip_key_esc">취소 / 선택 해제 (Esc)</string>
+    <string name="tooltip_key_home">줄 처음으로 (Home)</string>
+    <string name="tooltip_key_end">줄 끝으로 (End)</string>
+    <string name="tooltip_arrow_up">위로 이동 (↑)</string>
+    <string name="tooltip_arrow_down">아래로 이동 (↓)</string>
+    <string name="tooltip_arrow_left">왼쪽으로 이동 (←)</string>
+    <string name="tooltip_arrow_right">오른쪽으로 이동 (→)</string>
+    <string name="tooltip_insert_symbol">%1$s 삽입</string>
+    <!-- Update Checker -->
+    <string name="settings_auto_check_updates">자동 업데이트 확인</string>
+    <string name="settings_auto_check_updates_desc">앱 시작 시 하루에 한 번 GitHub Releases에서 새 버전을 확인합니다</string>
+    <string name="about_btn_check_update">업데이트 확인</string>
+    <string name="toast_checking_updates">업데이트를 확인하는 중...</string>
+    <string name="toast_update_latest">현재 최신 버전입니다 (v%1$s).</string>
+    <string name="toast_update_check_failed">업데이트를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="update_dialog_title">새 버전 알림</string>
+    <string name="update_dialog_version">최신 버전: %1$s (현재 버전: v%2$s)</string>
+    <string name="update_dialog_notes_header">변경 내역</string>
+    <string name="update_dialog_no_notes">제공된 변경 내역이 없습니다.</string>
+    <string name="update_btn_download">다운로드 페이지 열기</string>
+    <string name="update_btn_skip">이 버전 건너뛰기</string>
+    <string name="update_btn_later">나중에</string>
 </resources>

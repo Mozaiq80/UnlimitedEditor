@@ -126,7 +126,7 @@
 
     <!-- Tools Menu Items -->
     <string name="menu_tools_compare">对比 / 合并 Diff (Ctrl+D)</string>
-    <string name="menu_tools_stats">文档统计 (Ctrl+I)</string>
+    <string name="menu_tools_stats">文档统计 (Ctrl+I / Ctrl+Shift+G)</string>
     <string name="menu_tools_encoding">切换编码 (Ctrl+E)</string>
     <string name="menu_tools_theme">切换主题 (Ctrl+T)</string>
     <string name="menu_tools_line_numbers">切换行号显示 (Ctrl+L)</string>
@@ -140,7 +140,7 @@
     <string name="tab_welcome_title">欢迎.txt</string>
     <string name="tab_shared_title">已分享.txt</string>
     <string name="welcome_line_1">欢迎使用 TextEdit v%s！随时可通过 [工具 &gt; HTML 使用手册] 或按 F1 查看完整指南。</string>
-    <string name="welcome_line_2">1. DeX 与快捷键：F1（快捷键）、Ctrl+K（命令面板）、Ctrl+B（侧边栏）、Ctrl++/-/0（字体缩放）</string>
+    <string name="welcome_line_2">1. DeX 与快捷键：F1（快捷键）、Ctrl+K（命令面板）、Ctrl+\\（侧边栏）、Ctrl++/-/0（字体缩放）</string>
     <string name="welcome_line_3">2. SAF 云端直连保存：通过 SAF 打开 Google Drive、OneDrive 或 NAS 文件并用 Ctrl+S 直接覆盖保存</string>
     <string name="welcome_line_4">3. 远程存储 (WebDAV / GitHub / Notion)：按 Ctrl+Shift+O 打开，按 Ctrl+Shift+U 保存到其他存储</string>
     <string name="welcome_line_5">4. 正则替换与行过滤：正则查找替换 (Ctrl+F/H) 及提取匹配行到新标签页 (Ctrl+Shift+F)</string>
@@ -175,38 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit 键盘快捷键</string>
-    <string name="shortcut_help_body">[导航与 DeX 焦点]
- F1 : 显示键盘快捷键
- F10 : 在编辑器 &lt;-&gt; 菜单栏之间切换焦点
- Ctrl + , : 打开设置
-
-[文件、标签页与云端]
- Ctrl + N / O / R : 新建标签页 / 打开文件 / 最近文件
- Ctrl + Shift + O : 从远程存储打开 (WebDAV / GitHub / Notion)
- Ctrl + S / Ctrl + Shift + S : 保存 / 另存为
- Ctrl + Shift + U : 保存到其他存储 (WebDAV / GitHub / Notion / SAF)
- Ctrl + P : 发布 (WordPress / GitHub / Notion / HTML)
- Ctrl + W / Ctrl + Q : 关闭标签页 / 退出应用
- Ctrl + Tab / Ctrl + Shift + Tab : 下一个 / 上一个标签页
-
-[编辑、搜索与过滤]
- Ctrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 撤销 / 重做
- Ctrl + M : 切换选择模式
- Ctrl + A / C / X / V : 全选 / 复制 / 剪切 / 粘贴
- Ctrl + Shift + I : 插入图片 (照片选择器)
- Ctrl + F / Ctrl + H : 查找和替换 (支持正则表达式)
- Ctrl + Shift + F : 行过滤 (提取匹配行)
- Ctrl + G : 转到行 / 列
-
-[书签、Diff 与工具]
- Ctrl + B / Ctrl + Shift + B : 切换书签 / 书签列表
- F2 / Shift + F2 : 下一个 / 上一个书签
- Ctrl + D : 并排 Diff 对比与合并 (WinMerge)
- Ctrl + I : 文档统计
- Ctrl + E : 切换字符编码
- Ctrl + T : 切换主题
- Ctrl + L : 切换行号显示
- Ctrl + + / Ctrl + - / Ctrl + 0 : 增大 / 减小 / 重置字号</string>
+    <string name="shortcut_help_body">[导航与 DeX 焦点]\nF1 : 显示键盘快捷键\nF6 / Shift + F6 : 在 UI 区域间循环切换焦点\nF10 : 打开 / 关闭统一菜单 (≡)\nCtrl + K : 打开命令面板\nCtrl + \\ : 切换文件资源管理器侧边栏\nCtrl + , : 打开设置\n\n[文件、标签页与云端]\nCtrl + N / O : 新建标签页 / 打开文件\nCtrl + R / F5 : 从磁盘重新加载\nCtrl + Shift + R : 最近文件\nCtrl + Shift + O : 从远程存储打开 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 另存为\nCtrl + Shift + U : 保存到其他存储 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 发布 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / 代码 / 原文预览\nCtrl + W / Ctrl + Q : 关闭标签页 / 退出应用\nCtrl + Tab / Ctrl + Shift + Tab : 下一个 / 上一个标签页\n\n[编辑、搜索与过滤]\nCtrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 撤销 / 重做\nCtrl + M : 切换选择模式\nCtrl + A / C / X / V : 全选 / 复制 / 剪切 / 粘贴\nCtrl + Shift + I : 插入图片 (照片选择器)\nCtrl + F / Ctrl + H : 查找和替换 (支持正则表达式)\nCtrl + Shift + F : 行过滤 (提取匹配行)\nCtrl + G : 转到行 / 列\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 复选框 / 标题 / 代码块\n\n[书签、Diff 与工具]\nCtrl + B / Ctrl + Shift + B : 切换书签 / 书签列表\nF2 / Shift + F2 : 下一个 / 上一个书签\nCtrl + D : 并排 Diff 对比与合并 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文档统计\nCtrl + E : 切换字符编码\nCtrl + T : 切换主题\nCtrl + L : 切换行号显示\nCtrl + + / Ctrl + - / Ctrl + 0 : 增大 / 减小 / 重置字号</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">关于与支持</string>
@@ -243,7 +212,8 @@
     <string name="sc_desc_publish">发布（WP / GitHub / Notion）</string>
     <string name="sc_desc_bookmark_toggle">切换当前行书签</string>
     <string name="sc_desc_bookmark">下一个 / 上一个书签</string>
-    <string name="sc_desc_focus_menu">在编辑器 ↔ 菜单栏之间切换焦点</string>
+    <string name="sc_desc_focus_menu">打开 / 关闭统一菜单 (≡)</string>
+    <string name="sc_desc_focus_cycle">在 UI 区域间循环切换焦点</string>
     <string name="sc_desc_help">显示快捷键帮助</string>
     <string name="app_lock_title">应用已锁定</string>
     <string name="app_lock_subtitle">请验证身份以访问您的标签页和笔记。</string>
@@ -295,13 +265,19 @@
     <string name="cmd_close_tab">关闭标签页</string>
     <string name="cmd_zoom_in">放大字体</string>
     <string name="cmd_zoom_out">缩小字体</string>
+    <string name="cmd_line_filter">行过滤</string>
+    <string name="cmd_prev_bookmark">上一个书签</string>
+    <string name="cmd_toggle_checkbox">切换复选框</string>
+    <string name="cmd_toggle_line_numbers">切换行号显示</string>
+    <string name="cmd_insert_image">插入图片</string>
+    <string name="cmd_zoom_reset">重置字号</string>
+    <string name="cmd_wrap_code_block">包裹代码块</string>
     <string name="status_line_ending_title">换行符</string>
     <string name="status_syntax_title">语法语言</string>
     <string name="status_theme_title">选择主题</string>
     <string name="empty_state_subtitle">轻量快速的代码与文本编辑器</string>
     <string name="empty_btn_new_file">新建文件 (Ctrl+N)</string>
-    <string name="empty_btn_open_saf">打开 SAF 文件</string>
-    <string name="empty_btn_open_webdav">打开 WebDAV 服务器</string>
+    <string name="empty_btn_open_external">打开外部存储</string>
     <string name="empty_btn_recent">最近打开的文件</string>
     <string name="explorer_tab_local">本地文件夹</string>
     <string name="explorer_tab_webdav">WebDAV</string>
@@ -712,4 +688,33 @@
     <string name="publish_gh_delete_failed">删除 GitHub 文件失败 (HTTP %1$d)：%2$s</string>
     <string name="sc_desc_remote_open">从远程存储打开 (WebDAV / GitHub / Notion)</string>
     <string name="sc_desc_remote_save">保存到其他存储 (WebDAV / GitHub / Notion / SAF)</string>
+    <!-- Hover Tooltips -->
+    <string name="tooltip_menu">菜单 (F10)</string>
+    <string name="tooltip_sidebar">文件资源管理器 (Ctrl+\\)</string>
+    <string name="tooltip_find">查找 (Ctrl+F)</string>
+    <string name="tooltip_publish">发布 (Ctrl+P)</string>
+    <string name="tooltip_scrap">剪贴板摘录模式</string>
+    <string name="tooltip_key_tab">缩进 (Tab)</string>
+    <string name="tooltip_key_esc">取消 / 清除选择 (Esc)</string>
+    <string name="tooltip_key_home">行首 (Home)</string>
+    <string name="tooltip_key_end">行尾 (End)</string>
+    <string name="tooltip_arrow_up">上移 (↑)</string>
+    <string name="tooltip_arrow_down">下移 (↓)</string>
+    <string name="tooltip_arrow_left">左移 (←)</string>
+    <string name="tooltip_arrow_right">右移 (→)</string>
+    <string name="tooltip_insert_symbol">插入 %1$s</string>
+    <!-- Update Checker -->
+    <string name="settings_auto_check_updates">自动检查更新</string>
+    <string name="settings_auto_check_updates_desc">启动时每天检查一次 GitHub Releases 新版本</string>
+    <string name="about_btn_check_update">检查更新</string>
+    <string name="toast_checking_updates">正在检查更新...</string>
+    <string name="toast_update_latest">当前已是最新版本 (v%1$s)。</string>
+    <string name="toast_update_check_failed">无法检查更新，请稍后重试。</string>
+    <string name="update_dialog_title">发现新版本</string>
+    <string name="update_dialog_version">最新版本：%1$s（当前版本：v%2$s）</string>
+    <string name="update_dialog_notes_header">更新内容</string>
+    <string name="update_dialog_no_notes">暂无更新说明。</string>
+    <string name="update_btn_download">打开下载页面</string>
+    <string name="update_btn_skip">跳过此版本</string>
+    <string name="update_btn_later">稍后</string>
 </resources>

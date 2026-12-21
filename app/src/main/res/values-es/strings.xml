@@ -126,7 +126,7 @@
 
     <!-- Tools Menu Items -->
     <string name="menu_tools_compare">Comparar / Combinar Diff (Ctrl+D)</string>
-    <string name="menu_tools_stats">Estadísticas del documento (Ctrl+I)</string>
+    <string name="menu_tools_stats">Estadísticas del documento (Ctrl+I / Ctrl+Shift+G)</string>
     <string name="menu_tools_encoding">Cambiar codificación (Ctrl+E)</string>
     <string name="menu_tools_theme">Cambiar tema (Ctrl+T)</string>
     <string name="menu_tools_line_numbers">Alternar números de línea (Ctrl+L)</string>
@@ -140,7 +140,7 @@
     <string name="tab_welcome_title">Bienvenida.txt</string>
     <string name="tab_shared_title">Compartido.txt</string>
     <string name="welcome_line_1">¡Bienvenido a TextEdit v%s! Abre [Herramientas &gt; Manual HTML] o pulsa F1 en cualquier momento.</string>
-    <string name="welcome_line_2">1. Atajos y DeX: F1 (Atajos), Ctrl+K (Paleta), Ctrl+B (Barra lateral), Ctrl++/-/0 (Zoom)</string>
+    <string name="welcome_line_2">1. Atajos y DeX: F1 (Atajos), Ctrl+K (Paleta), Ctrl+\\ (Barra lateral), Ctrl++/-/0 (Zoom)</string>
     <string name="welcome_line_3">2. Guardado directo SAF: Abre archivos de Google Drive, OneDrive o NAS y sobrescribe con Ctrl+S</string>
     <string name="welcome_line_4">3. Almacenamiento remoto (WebDAV / GitHub / Notion): Abre con Ctrl+Shift+O y guarda en otro almacenamiento con Ctrl+Shift+U</string>
     <string name="welcome_line_5">4. Regex y filtro de líneas: Buscar/reemplazar Regex (Ctrl+F/H) y extraer líneas (Ctrl+Shift+F)</string>
@@ -175,38 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">Atajos de teclado de TextEdit</string>
-    <string name="shortcut_help_body">[Navegación y foco DeX]
- F1 : Mostrar atajos de teclado
- F10 : Cambiar foco entre Editor &lt;-&gt; Barra de menú
- Ctrl + , : Abrir Ajustes
-
-[Archivo, pestañas y nube]
- Ctrl + N / O / R : Nueva pestaña / Abrir archivo / Recientes
- Ctrl + Shift + O : Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)
- Ctrl + S / Ctrl + Shift + S : Guardar / Guardar como
- Ctrl + Shift + U : Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)
- Ctrl + P : Publicar (WordPress / GitHub / Notion / HTML)
- Ctrl + W / Ctrl + Q : Cerrar pestaña / Salir
- Ctrl + Tab / Ctrl + Shift + Tab : Pestaña siguiente / anterior
-
-[Edición, búsqueda y filtro]
- Ctrl + Z / Ctrl + Y (o Ctrl+Shift+Z) : Deshacer / Rehacer
- Ctrl + M : Alternar modo de selección
- Ctrl + A / C / X / V : Seleccionar todo / Copiar / Cortar / Pegar
- Ctrl + Shift + I : Insertar imagen (Selector de fotos)
- Ctrl + F / Ctrl + H : Buscar y reemplazar (soporta Regex)
- Ctrl + Shift + F : Filtro de líneas (extraer líneas coincidentes)
- Ctrl + G : Ir a línea / columna
-
-[Marcadores, Diff y herramientas]
- Ctrl + B / Ctrl + Shift + B : Alternar marcador / Lista de marcadores
- F2 / Shift + F2 : Marcador siguiente / anterior
- Ctrl + D : Comparación y combinación Diff (WinMerge)
- Ctrl + I : Estadísticas del documento
- Ctrl + E : Cambiar codificación (Charset)
- Ctrl + T : Cambiar tema
- Ctrl + L : Alternar números de línea
- Ctrl + + / Ctrl + - / Ctrl + 0 : Aumentar / Reducir / Restablecer tamaño de fuente</string>
+    <string name="shortcut_help_body">[Navegación y foco DeX]\nF1 : Mostrar atajos de teclado\nF6 / Shift + F6 : Ciclar foco entre regiones de UI\nF10 : Abrir / Cerrar menú unificado (≡)\nCtrl + K : Abrir paleta de comandos\nCtrl + \\ : Alternar barra lateral del explorador\nCtrl + , : Abrir Ajustes\n\n[Archivo, pestañas y nube]\nCtrl + N / O : Nueva pestaña / Abrir archivo\nCtrl + R / F5 : Recargar desde el disco\nCtrl + Shift + R : Archivos recientes\nCtrl + Shift + O : Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Guardar / Guardar como\nCtrl + Shift + U : Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publicar (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Vista previa Markdown / Código / Texto\nCtrl + W / Ctrl + Q : Cerrar pestaña / Salir\nCtrl + Tab / Ctrl + Shift + Tab : Pestaña siguiente / anterior\n\n[Edición, búsqueda y filtro]\nCtrl + Z / Ctrl + Y (o Ctrl+Shift+Z) : Deshacer / Rehacer\nCtrl + M : Alternar modo de selección\nCtrl + A / C / X / V : Seleccionar todo / Copiar / Cortar / Pegar\nCtrl + Shift + I : Insertar imagen (Selector de fotos)\nCtrl + F / Ctrl + H : Buscar y reemplazar (soporta Regex)\nCtrl + Shift + F : Filtro de líneas (extraer líneas coincidentes)\nCtrl + G : Ir a línea / columna\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Casilla / Encabezado / Bloque de código\n\n[Marcadores, Diff y herramientas]\nCtrl + B / Ctrl + Shift + B : Alternar marcador / Lista de marcadores\nF2 / Shift + F2 : Marcador siguiente / anterior\nCtrl + D : Comparación y combinación Diff (WinMerge)\nCtrl + I / Ctrl + Shift + G : Estadísticas del documento\nCtrl + E : Cambiar codificación (Charset)\nCtrl + T : Cambiar tema\nCtrl + L : Alternar números de línea\nCtrl + + / Ctrl + - / Ctrl + 0 : Aumentar / Reducir / Restablecer tamaño de fuente</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">Acerca de y soporte</string>
@@ -243,7 +212,8 @@
     <string name="sc_desc_publish">Publicar (WP / GitHub / Notion)</string>
     <string name="sc_desc_bookmark_toggle">Alternar marcador en la línea actual</string>
     <string name="sc_desc_bookmark">Marcador siguiente / anterior</string>
-    <string name="sc_desc_focus_menu">Alternar foco entre Editor ↔ Barra de menú</string>
+    <string name="sc_desc_focus_menu">Abrir / Cerrar menú unificado (≡)</string>
+    <string name="sc_desc_focus_cycle">Ciclar foco entre regiones de UI</string>
     <string name="sc_desc_help">Mostrar ayuda de atajos</string>
     <string name="app_lock_title">Aplicación bloqueada</string>
     <string name="app_lock_subtitle">Autentíquese para acceder a sus pestañas y notas.</string>
@@ -295,13 +265,19 @@
     <string name="cmd_close_tab">Cerrar pestaña</string>
     <string name="cmd_zoom_in">Acercar</string>
     <string name="cmd_zoom_out">Alejar</string>
+    <string name="cmd_line_filter">Filtro de líneas</string>
+    <string name="cmd_prev_bookmark">Marcador anterior</string>
+    <string name="cmd_toggle_checkbox">Alternar casilla</string>
+    <string name="cmd_toggle_line_numbers">Alternar números de línea</string>
+    <string name="cmd_insert_image">Insertar imagen</string>
+    <string name="cmd_zoom_reset">Restablecer tamaño de fuente</string>
+    <string name="cmd_wrap_code_block">Envolver bloque de código</string>
     <string name="status_line_ending_title">Salto de línea</string>
     <string name="status_syntax_title">Lenguaje de sintaxis</string>
     <string name="status_theme_title">Seleccionar tema</string>
     <string name="empty_state_subtitle">Editor de texto y código rápido y ligero</string>
     <string name="empty_btn_new_file">Nuevo archivo (Ctrl+N)</string>
-    <string name="empty_btn_open_saf">Abrir archivo SAF</string>
-    <string name="empty_btn_open_webdav">Abrir servidor WebDAV</string>
+    <string name="empty_btn_open_external">Abrir almacenamiento externo</string>
     <string name="empty_btn_recent">Archivos recientes</string>
     <string name="explorer_tab_local">Local</string>
     <string name="explorer_tab_webdav">WebDAV</string>
@@ -712,4 +688,33 @@
     <string name="publish_gh_delete_failed">Error al eliminar archivo de GitHub (HTTP %1$d): %2$s</string>
     <string name="sc_desc_remote_open">Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)</string>
     <string name="sc_desc_remote_save">Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)</string>
+    <!-- Hover Tooltips -->
+    <string name="tooltip_menu">Menú (F10)</string>
+    <string name="tooltip_sidebar">Explorador de archivos (Ctrl+\\)</string>
+    <string name="tooltip_find">Buscar (Ctrl+F)</string>
+    <string name="tooltip_publish">Publicar (Ctrl+P)</string>
+    <string name="tooltip_scrap">Modo de recorte del portapapeles</string>
+    <string name="tooltip_key_tab">Sangría (Tab)</string>
+    <string name="tooltip_key_esc">Cancelar / Quitar selección (Esc)</string>
+    <string name="tooltip_key_home">Inicio de línea (Home)</string>
+    <string name="tooltip_key_end">Fin de línea (End)</string>
+    <string name="tooltip_arrow_up">Subir (↑)</string>
+    <string name="tooltip_arrow_down">Bajar (↓)</string>
+    <string name="tooltip_arrow_left">Izquierda (←)</string>
+    <string name="tooltip_arrow_right">Derecha (→)</string>
+    <string name="tooltip_insert_symbol">Insertar %1$s</string>
+    <!-- Update Checker -->
+    <string name="settings_auto_check_updates">Buscar actualizaciones automáticamente</string>
+    <string name="settings_auto_check_updates_desc">Comprobar GitHub Releases una vez al día al iniciar</string>
+    <string name="about_btn_check_update">Buscar actualizaciones</string>
+    <string name="toast_checking_updates">Buscando actualizaciones...</string>
+    <string name="toast_update_latest">Ya tienes la última versión (v%1$s).</string>
+    <string name="toast_update_check_failed">No se pudieron comprobar las actualizaciones. Inténtalo más tarde.</string>
+    <string name="update_dialog_title">Nueva versión disponible</string>
+    <string name="update_dialog_version">Última: %1$s (Actual: v%2$s)</string>
+    <string name="update_dialog_notes_header">Notas de la versión</string>
+    <string name="update_dialog_no_notes">No hay notas de la versión.</string>
+    <string name="update_btn_download">Abrir página de descarga</string>
+    <string name="update_btn_skip">Omitir esta versión</string>
+    <string name="update_btn_later">Más tarde</string>
 </resources>

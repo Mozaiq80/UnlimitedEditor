@@ -53,6 +53,9 @@ object EditorSettings {
     var appLockEnabled: Boolean = false
     var dexImeTipShown: Boolean = false
     var diffMinimapPosition: Int = DIFF_MINIMAP_CENTER
+    var autoCheckUpdates: Boolean = true
+    var lastUpdateCheckTimeMs: Long = 0L
+    var skippedUpdateVersion: String = ""
 
     var webDavBaseUrl: String = ""
     var webDavUsername: String = ""
@@ -109,6 +112,9 @@ object EditorSettings {
         dexImeTipShown = p.getBoolean("dexImeTipShown", false)
         diffMinimapPosition = p.getInt("diffMinimapPosition", DIFF_MINIMAP_CENTER)
             .coerceIn(DIFF_MINIMAP_CENTER, DIFF_MINIMAP_HIDDEN)
+        autoCheckUpdates = p.getBoolean("autoCheckUpdates", true)
+        lastUpdateCheckTimeMs = p.getLong("lastUpdateCheckTimeMs", 0L)
+        skippedUpdateVersion = p.getString("skippedUpdateVersion", "") ?: ""
 
         webDavBaseUrl = p.getString("webDavBaseUrl", "") ?: ""
         webDavUsername = p.getString("webDavUsername", "") ?: ""
@@ -168,6 +174,9 @@ object EditorSettings {
             .putBoolean("appLockEnabled", appLockEnabled)
             .putBoolean("dexImeTipShown", dexImeTipShown)
             .putInt("diffMinimapPosition", diffMinimapPosition.coerceIn(DIFF_MINIMAP_CENTER, DIFF_MINIMAP_HIDDEN))
+            .putBoolean("autoCheckUpdates", autoCheckUpdates)
+            .putLong("lastUpdateCheckTimeMs", lastUpdateCheckTimeMs)
+            .putString("skippedUpdateVersion", skippedUpdateVersion)
             .putString("webDavBaseUrl", webDavBaseUrl)
             .putString("webDavUsername", webDavUsername)
             .putString("webDavPassword", encryptSecret(webDavPassword))
@@ -182,6 +191,14 @@ object EditorSettings {
             .putString("notionToken", encryptSecret(notionToken))
             .putString("notionParentPageId", notionParentPageId)
             .commit()
+    }
+
+    fun saveUpdateCheckState(context: Context) {
+        context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).edit()
+            .putBoolean("autoCheckUpdates", autoCheckUpdates)
+            .putLong("lastUpdateCheckTimeMs", lastUpdateCheckTimeMs)
+            .putString("skippedUpdateVersion", skippedUpdateVersion)
+            .apply()
     }
 
     private fun getOrCreateSecretKey(): SecretKey? {

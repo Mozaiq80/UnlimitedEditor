@@ -81,8 +81,6 @@ class LargeTextEditorView @JvmOverloads constructor(
     private var fontSizeSp = EditorSettings.DEFAULT_FONT_SIZE_SP
     private var textSizePx = fontSizeSp * resources.displayMetrics.scaledDensity
     private var lineSpacingMultiplier = 1.48f
-    private val leftPadding = 24f
-    private val rightPadding = 28f
     var showLineNumbers = true
         private set
     var wordWrap = true
@@ -99,10 +97,9 @@ class LargeTextEditorView @JvmOverloads constructor(
     private val gutterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         typeface = Typeface.MONOSPACE
         textAlign = Paint.Align.RIGHT
-        isFakeBoldText = true
     }
     private val bookmarkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dividerPaint = Paint().apply { strokeWidth = 2f }
+    private val dividerPaint = Paint().apply { strokeWidth = 1f }
     private val bgPaint = Paint()
     private val cursorPaint = Paint().apply { strokeWidth = 4.5f }
 
@@ -312,11 +309,23 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     private fun getLineHeight(): Float = textSizePx * lineSpacingMultiplier
 
-    private fun getGutterWidth(): Float {
-        if (!showLineNumbers) return leftPadding
-        val digits = max(3, lines.size.toString().length)
-        return gutterPaint.measureText("0".repeat(digits)) + 56f
+    private fun dpToPxF(dp: Float): Float = dp * resources.displayMetrics.density
+
+    private fun getRightPaddingPx(): Float = dpToPxF(CONTENT_HORIZONTAL_PADDING_DP.toFloat())
+
+    private fun getGutterMetrics(): GutterMetrics {
+        val digitsWidth = if (showLineNumbers) {
+            val digits = max(3, lines.size.toString().length)
+            gutterPaint.measureText("0".repeat(digits))
+        } else 0f
+        return computeGutterMetricsPx(
+            density = resources.displayMetrics.density,
+            showLineNumbers = showLineNumbers,
+            digitsWidthPx = digitsWidth
+        )
     }
+
+    private fun getGutterWidth(): Float = getGutterMetrics().gutterWidthPx
 
     private fun spToPx(sp: Float): Float = sp * resources.displayMetrics.scaledDensity
 
@@ -337,9 +346,10 @@ class LargeTextEditorView @JvmOverloads constructor(
         textPaint.color = theme.text
         whitespacePaint.color = theme.gutterText
         whitespacePaint.alpha = 130
-        gutterPaint.color = theme.gutterText
+        gutterPaint.color = if (theme == EditorTheme.EINK) theme.gutterText else EditorTheme.applyMutedAlpha(theme.gutterText, 196)
         bookmarkPaint.color = theme.accent
-        dividerPaint.color = theme.chromeBorder
+        dividerPaint.strokeWidth = dpToPxF(GUTTER_DIVIDER_WIDTH_DP.toFloat()).coerceAtLeast(1f)
+        dividerPaint.color = resolveMinimalGutterDividerColor(theme)
         cursorPaint.color = theme.accent
         invalidate()
     }
@@ -472,7 +482,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     private fun rebuildAllWraps() {
-        val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+        val availWidth = max(120f, width - getGutterWidth() - getRightPaddingPx())
         cachedAvailWidth = availWidth
         lineWrapCache.clear()
         maxLinePixelWidth = 600f
@@ -558,7 +568,7 @@ class LargeTextEditorView @JvmOverloads constructor(
     }
 
     private fun updateSingleLineWrap(lineIdx: Int) {
-        val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+        val availWidth = max(120f, width - getGutterWidth() - getRightPaddingPx())
         cachedAvailWidth = availWidth
         val l = lines[lineIdx]
         lineWrapCache[lineIdx] = computeWrapForLine(l, availWidth)
@@ -1063,7 +1073,7 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     private fun applyEditRecord(startLine: Int, removeCount: Int, insertLines: List<String>, targetLine: Int, targetCol: Int) {
         val hadComposing = composingStart >= 0
-        val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+        val availWidth = max(120f, width - getGutterWidth() - getRightPaddingPx())
         for (i in 0 until removeCount) {
             if (startLine < lines.size) {
                 lines.removeAt(startLine)
@@ -1294,7 +1304,7 @@ class LargeTextEditorView @JvmOverloads constructor(
             if (listMatch != null && cursorCol >= indentLen + listMatch.prefix.length) {
                 if (listMatch.isEmptyItem && cursorCol == current.length) {
                     lines[cursorLine] = ""
-                    lineWrapCache[cursorLine] = computeWrapForLine("", max(120f, width - getGutterWidth() - rightPadding))
+                    lineWrapCache[cursorLine] = computeWrapForLine("", max(120f, width - getGutterWidth() - getRightPaddingPx()))
                     invalidateWrapsFrom(cursorLine)
                     cursorCol = 0
                     clearComposing()
@@ -1368,7 +1378,7 @@ class LargeTextEditorView @JvmOverloads constructor(
             val lastPart = parts.last()
             newLines.add(lastPart + after)
 
-            val availWidth = max(120f, width - getGutterWidth() - rightPadding)
+            val availWidth = max(120f, width - getGutterWidth() - getRightPaddingPx())
             lines[cursorLine] = newLines[0]
             lineWrapCache[cursorLine] = computeWrapForLine(newLines[0], availWidth)
             for (i in 1 until newLines.size) {
@@ -2054,7 +2064,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                 pointerMoved = false
                 pointerButtonState = event.buttonState
                 val isLeftClick = (pointerButtonState and MotionEvent.BUTTON_PRIMARY) != 0 || pointerButtonState == 0
-                val inGutter = showLineNumbers && event.x < getGutterWidth() - 10f
+                val inGutter = showLineNumbers && event.x < getGutterMetrics().dividerXPx
                 val isShift = resolveTouchShiftState(event.metaState, isHardwareShiftPressed)
                 isShiftClickSelecting = isShift && isLeftClick && !inGutter
                 isMouseDragSelecting = isMouse && isLeftClick && !inGutter
@@ -2094,7 +2104,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                     performClick()
                 } else if (!pointerMoved && !isRightClick) {
                     requestFocus()
-                    if (showLineNumbers && event.x < getGutterWidth() - 10f) {
+                    if (showLineNumbers && event.x < getGutterMetrics().dividerXPx) {
                         val lh = getLineHeight()
                         val vIdx = min(max(0, totalVisualLines - 1), max(0, ((event.y + scrollYOffset) / lh).toInt()))
                         if (totalVisualLines > 0) {
@@ -2256,7 +2266,9 @@ class LargeTextEditorView @JvmOverloads constructor(
         if (totalVisualLines == 0 || lines.isEmpty()) return
 
         val lh = getLineHeight()
-        val gutterW = getGutterWidth()
+        val gutterMetrics = getGutterMetrics()
+        val gutterW = gutterMetrics.gutterWidthPx
+        val dividerX = gutterMetrics.dividerXPx
 
         val firstVisible = max(0, (scrollYOffset / lh).toInt())
         val visibleCount = (height / lh).toInt() + 2
@@ -2268,7 +2280,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         var (lIdx, subIdx) = visualToLogical(firstVisible)
 
         canvas.save()
-        canvas.clipRect(if (showLineNumbers) gutterW - 14f else 0f, 0f, width.toFloat(), height.toFloat())
+        canvas.clipRect(if (showLineNumbers) dividerX else 0f, 0f, width.toFloat(), height.toFloat())
 
         val drawRows = ArrayList<Triple<Int, Int, Float>>(visibleCount + 2)
 
@@ -2286,7 +2298,7 @@ class LargeTextEditorView @JvmOverloads constructor(
 
             if (lIdx == cursorLine) {
                 bgPaint.color = currentTheme.cursorLineBg
-                canvas.drawRect(if (showLineNumbers) gutterW - 12f else 0f, topY, width.toFloat(), topY + lh, bgPaint)
+                canvas.drawRect(if (showLineNumbers) dividerX else 0f, topY, width.toFloat(), topY + lh, bgPaint)
             }
 
             if (normSel != null) {
@@ -2355,20 +2367,27 @@ class LargeTextEditorView @JvmOverloads constructor(
         canvas.restore()
 
         if (showLineNumbers) {
-            bgPaint.color = currentTheme.gutterBg
-            canvas.drawRect(0f, 0f, gutterW - 14f, height.toFloat(), bgPaint)
-            canvas.drawLine(gutterW - 14f, 0f, gutterW - 14f, height.toFloat(), dividerPaint)
+            bgPaint.color = resolveMinimalGutterBgColor(currentTheme)
+            canvas.drawRect(0f, 0f, dividerX, height.toFloat(), bgPaint)
+            canvas.drawLine(dividerX, 0f, dividerX, height.toFloat(), dividerPaint)
 
+            val normalGutterTextColor = if (currentTheme == EditorTheme.EINK) {
+                currentTheme.gutterText
+            } else {
+                EditorTheme.applyMutedAlpha(currentTheme.gutterText, 196)
+            }
+            val bookmarkCx = dpToPxF(4f)
+            val bookmarkRadius = dpToPxF(2.5f)
             for ((rowLine, rowSub, topY) in drawRows) {
                 if (rowSub == 0) {
                     val baselineY = topY + textSizePx
                     if (bookmarks.contains(rowLine)) {
-                        canvas.drawCircle(14f, topY + lh * 0.5f, 8f, bookmarkPaint)
+                        canvas.drawCircle(bookmarkCx, topY + lh * 0.5f, bookmarkRadius, bookmarkPaint)
                         gutterPaint.color = currentTheme.accent
                     } else {
-                        gutterPaint.color = currentTheme.gutterText
+                        gutterPaint.color = normalGutterTextColor
                     }
-                    canvas.drawText("${rowLine + 1}", gutterW - 22f, baselineY, gutterPaint)
+                    canvas.drawText("${rowLine + 1}", gutterMetrics.lineNumberRightXPx, baselineY, gutterPaint)
                 }
             }
         }
@@ -2754,6 +2773,62 @@ class LargeTextEditorView @JvmOverloads constructor(
 
     companion object {
         const val LAZY_WRAP_THRESHOLD = 10_000
+        const val CONTENT_HORIZONTAL_PADDING_DP = 16
+        const val GUTTER_INNER_PADDING_DP = 8
+        const val GUTTER_TEXT_GAP_DP = 12
+        const val GUTTER_DIVIDER_WIDTH_DP = 1
+
+        data class GutterMetrics(
+            val gutterWidthPx: Float,
+            val dividerXPx: Float,
+            val lineNumberRightXPx: Float,
+            val rightPaddingPx: Float
+        )
+
+        fun computeGutterMetricsPx(
+            density: Float,
+            showLineNumbers: Boolean,
+            digitsWidthPx: Float
+        ): GutterMetrics {
+            val d = if (density.isFinite() && density > 0f) density else 1f
+            val hPad = CONTENT_HORIZONTAL_PADDING_DP * d
+            if (!showLineNumbers) {
+                return GutterMetrics(
+                    gutterWidthPx = hPad,
+                    dividerXPx = 0f,
+                    lineNumberRightXPx = 0f,
+                    rightPaddingPx = hPad
+                )
+            }
+            val innerPad = GUTTER_INNER_PADDING_DP * d
+            val textGap = GUTTER_TEXT_GAP_DP * d
+            val dividerX = innerPad + digitsWidthPx + innerPad
+            val lineNumRightX = dividerX - innerPad
+            val gutterW = dividerX + textGap
+            return GutterMetrics(
+                gutterWidthPx = gutterW,
+                dividerXPx = dividerX,
+                lineNumberRightXPx = lineNumRightX,
+                rightPaddingPx = hPad
+            )
+        }
+
+        fun resolveMinimalGutterDividerColor(theme: EditorTheme): Int =
+            if (theme == EditorTheme.EINK) theme.chromeBorder
+            else EditorTheme.applyMutedAlpha(theme.chromeBorder, 128)
+
+        fun resolveMinimalGutterBgColor(theme: EditorTheme): Int {
+            val gR = (theme.gutterBg shr 16) and 0xFF
+            val gG = (theme.gutterBg shr 8) and 0xFF
+            val gB = theme.gutterBg and 0xFF
+            val bR = (theme.bg shr 16) and 0xFF
+            val bG = (theme.bg shr 8) and 0xFF
+            val bB = theme.bg and 0xFF
+            val r = (gR + bR) / 2
+            val g = (gG + bG) / 2
+            val b = (gB + bB) / 2
+            return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+        }
         val MARKDOWN_AUTO_PAIR_MAP: Map<Char, Char> = mapOf(
             '[' to ']',
             '(' to ')',

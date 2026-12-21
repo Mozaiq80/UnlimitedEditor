@@ -11,12 +11,12 @@
 
 <h2>1. 실전 사용 가이드 (6가지 핵심)</h2>
 <ol>
-  <li><strong>DeX 한/영 전환 및 단축키:</strong> <kbd>F1</kbd>(단축키 목록), <kbd>Ctrl</kbd>+<kbd>K</kbd>(명령 팔레트), <kbd>Ctrl</kbd>+<kbd>B</kbd>(SAF·WebDAV·GitHub·Notion 4모드 탐색기 사이드바), <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 또는 두 손가락 핀치 줌(글자 크기 조절)으로 데스크톱처럼 작업하세요.</li>
+  <li><strong>DeX 한/영 전환 및 단축키:</strong> <kbd>F1</kbd>(단축키 목록), <kbd>Ctrl</kbd>+<kbd>K</kbd>(명령 팔레트), <kbd>Ctrl</kbd>+<kbd>\</kbd>(SAF·WebDAV·GitHub·Notion 4모드 파일 탐색기 사이드바), <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd>(북마크), <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 또는 두 손가락 핀치 줌(글자 크기 조절)으로 데스크톱처럼 작업하세요.</li>
   <li><strong>SAF 클라우드 원본 직접 저장:</strong> Google Drive, OneDrive, NAS 앱의 파일을 SAF로 열어 편집하고 <kbd>Ctrl</kbd>+<kbd>S</kbd>로 원본에 바로 덮어쓸 수 있습니다.</li>
   <li><strong>원격 저장소 통합 (WebDAV · GitHub · Notion):</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>로 원격 저장소에서 불러오고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>로 다른 저장소에 저장할 수 있습니다.</li>
   <li><strong>정규식 치환 · 줄 필터링:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>로 정규식 검색/치환을 수행하고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>로 일치하는 줄만 새 탭으로 추출합니다.</li>
   <li><strong>WinMerge 좌우 Diff/병합 · 인코딩 전환:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd>로 두 탭을 나란히 비교·병합하며(줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵 <code>가운데/좌측/숨김</code> 전환 지원), <kbd>Ctrl</kbd>+<kbd>E</kbd>로 UTF-8/EUC-KR 등 인코딩을 전환합니다.</li>
-  <li><strong>마크다운 · 외부 발행 · 버그 제보:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 미리보기, <kbd>Ctrl</kbd>+<kbd>P</kbd>로 WordPress·GitHub·Notion에 발행하며, 버그 제보/기능 제안은 <strong>도구 &gt; 앱 정보</strong>에서 이용할 수 있습니다.</li>
+  <li><strong>마크다운 · 외부 발행 · 버그 제보 · 업데이트:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 미리보기, <kbd>Ctrl</kbd>+<kbd>P</kbd>로 WordPress·GitHub·Notion에 발행하며, 버그 제보 및 수동 업데이트 확인은 <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>에서, 자동 업데이트 확인 토글은 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 이용할 수 있습니다.</li>
 </ol>
 
 <hr>
@@ -26,22 +26,30 @@
   <thead><tr><th>단축키</th><th>동작</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>명령 팔레트 열기</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>새 탭 / 파일 열기 / 저장</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>파일 탐색기 사이드바 토글 (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>북마크 토글 / 북마크 목록</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>다음 / 이전 북마크 이동</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>새 탭 / 파일 열기 / 저장 / 다른 이름으로 저장</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>원격 저장소에서 불러오기 (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>다른 저장소에 저장 (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>디스크에서 다시 불러오기</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>최근 파일 목록</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>탭 닫기 / 앱 종료 / 다음 탭 (<code>Shift</code>: 이전 탭)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>실행 취소 / 다시 실행 (<code>Ctrl+Shift+Z</code> 지원)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>찾기 / 바꾸기 (정규식 지원)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>줄 필터 (새 탭으로 추출)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>나란히 Diff 비교 및 병합</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>줄 / 칸 이동</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>나란히 Diff 비교 및 병합 (Diff 내: <code>↑/↓</code>, <code>Alt+←/→</code> 또는 <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>문서 통계</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>문자 인코딩 전환</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>파일 탐색기 사이드바 토글</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>마크다운/코드 미리보기</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>외부 발행 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>줄번호 표시 토글</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>마크다운 체크박스 / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>마크다운 / 코드 / 원문 미리보기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>외부 발행 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>글자 크기 확대 / 축소 / 초기화</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>테마 순환: 산뜻 · 민트 · 세피아 · 다크 · 전자잉크 · 콘솔 크롬 (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>에디터 ↔ 상단 메뉴바 포커스 전환</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>단축키 도움말</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>환경설정 열기</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 영역 순환 포커스 / 통합 메뉴(<code>≡</code>) 열기·닫기 / 단축키 도움말</td></tr>
   </tbody>
 </table>
 
@@ -87,7 +95,7 @@
   <li><strong>Q. <code>.txt</code> / <code>.md</code> / <code>.json</code> 파일에서 <code>Ctrl+Shift+P</code> 미리보기가 다른 이유는?</strong><br>
   A. 확장자에 따라 최적화된 뷰어를 제공합니다. <code>.md</code>는 마크다운 서식/표/코드 블록을 HTML로 렌더링하며, <code>.json</code>·<code>.txt</code> 등 일반 텍스트는 가독성 높은 코드/원문 프리뷰로 표시됩니다.</li>
   <li><strong>Q. 개인정보나 문서 내용이 외부 서버로 전송되나요?</strong><br>
-  A. 아니요. TextEdit은 자체 서버와 분석 SDK가 전혀 없는 100% 로컬 우선(Local-First) 앱입니다. 사용자가 직접 WebDAV나 외부 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>)을 실행할 때만 해당 서버로 통신합니다.</li>
+  A. 아니요. TextEdit은 자체 서버와 분석 SDK가 전혀 없는 100% 로컬 우선(Local-First) 앱입니다. 사용자가 직접 WebDAV·GitHub·Notion·WordPress 연동이나 외부 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>)을 실행할 때만 해당 서버로 통신하며, 선택 사항인 하루 1회 GitHub Releases 버전 확인 기능은 공개 최신 릴리즈 정보만 조회하고 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 끌 수 있습니다(수동 확인: <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>).</li>
   <li><strong>Q. 폰·태블릿·패드 등 여러 기기에서 같은 외부 발행 계정을 함께 쓰려면?</strong><br>
   A. 보안을 위해 저장된 토큰과 비밀번호는 Android KeyStore로 암호화되며 앱에서 다시 조회·복사할 수 없습니다. 새 기기를 추가할 때는 각 서비스(GitHub Tokens / Notion Connections / WordPress 프로필 애플리케이션 비밀번호)에서 기기별 새 토큰·비밀번호를 별도로 발급받아 입력해 주세요. 또한 외부 발행은 자동 동기화가 아닌 수동 불러오기/발행 구조로 동작합니다.</li>
   <li><strong>Q. GitHub APK를 직접 설치할 때 Google Play Protect "안전하지 않은 앱" 경고가 뜨는 이유는?</strong><br>

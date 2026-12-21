@@ -11,12 +11,12 @@
 
 <h2>1. Practical Guide (6 Core Workflows)</h2>
 <ol>
-  <li><strong>DeX &amp; Keyboard Shortcuts:</strong> Work at desktop speed with <kbd>F1</kbd> (Shortcuts), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Command Palette), <kbd>Ctrl</kbd>+<kbd>B</kbd> (4-mode SAF/WebDAV/GitHub/Notion Sidebar), and <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> or two-finger pinch zoom.</li>
+  <li><strong>DeX &amp; Keyboard Shortcuts:</strong> Work at desktop speed with <kbd>F1</kbd> (Shortcuts), <kbd>Ctrl</kbd>+<kbd>K</kbd> (Command Palette), <kbd>Ctrl</kbd>+<kbd>\</kbd> (4-mode SAF/WebDAV/GitHub/Notion File Explorer Sidebar), <kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd> (Bookmarks), and <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> or two-finger pinch zoom.</li>
   <li><strong>Direct SAF Cloud Save:</strong> Open files directly from Google Drive, OneDrive, or NAS via SAF and overwrite the original with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
   <li><strong>Unified Remote Storage (WebDAV · GitHub · Notion):</strong> Open from remote storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> and save to another storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex Replace &amp; Line Filter:</strong> Run regex find/replace (<kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>) and extract matching lines to a new tab (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</li>
   <li><strong>Side-by-Side Diff &amp; Encoding:</strong> Compare and merge two tabs (<kbd>Ctrl</kbd>+<kbd>D</kbd>) with inline diff highlights, similar-line alignment, Ignore Whitespace / Blank Lines toggles, and a vertical location minimap (<code>Center / Left / Hide</code>), and switch encodings like UTF-8/EUC-KR (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
-  <li><strong>Markdown, Publishing &amp; Feedback:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publish to WordPress/GitHub/Notion with <kbd>Ctrl</kbd>+<kbd>P</kbd>, and send feedback via <strong>Tools &gt; About</strong>.</li>
+  <li><strong>Markdown, Publishing, Feedback &amp; Updates:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publish to WordPress/GitHub/Notion with <kbd>Ctrl</kbd>+<kbd>P</kbd>, report bugs or check for updates manually via <strong>≡ &gt; Tools &gt; About &amp; Support</strong>, and toggle automatic daily update checks in Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
 <hr>
@@ -26,22 +26,30 @@
   <thead><tr><th>Shortcut</th><th>Action</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Open Command Palette</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>New Tab / Open File / Save</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>Toggle File Explorer Sidebar (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Toggle Bookmark / Bookmark List</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>Next / Previous Bookmark</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>New Tab / Open File / Save / Save As</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Open from Remote Storage (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>Save to Another Storage (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Reload from Disk</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Recent Files</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>Close Tab / Exit / Next Tab (<code>Shift</code>: Previous)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / Redo (also <code>Ctrl+Shift+Z</code>)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace (Regex supported)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Line Filter (Extract to new tab)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>Go to Line / Column</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge (Diff: <code>↑/↓</code>, <code>Alt+←/→</code> or <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Document Statistics</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Switch Character Encoding</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>Toggle File Explorer Sidebar</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code Preview</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Toggle Line Numbers</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown Checkbox / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code / Plain Preview</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom In / Zoom Out / Reset Font Size</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Cycle Theme: Fresh Light · Mint Paper · Sepia · Dark · E-Ink · Console Chrome (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>Switch focus between Editor &amp; Menu bar</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>Shortcut Help</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Settings</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Cycle UI Focus / Open or Close Unified Menu (<code>≡</code>) / Shortcut Help</td></tr>
   </tbody>
 </table>
 
@@ -87,7 +95,7 @@
   <li><strong>Q. Why does <code>Ctrl+Shift+P</code> preview render differently for <code>.txt</code>, <code>.md</code>, and <code>.json</code>?</strong><br>
   A. Preview adapts to the file extension: <code>.md</code> renders full Markdown headings, tables, and code blocks, while <code>.json</code> and <code>.txt</code> render clean, readable preformatted/code previews.</li>
   <li><strong>Q. Is any of my text or data sent to external servers?</strong><br>
-  A. No. TextEdit is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>).</li>
+  A. No. TextEdit is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV, GitHub, Notion, WordPress, or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>), and for the optional once-daily GitHub Releases version check (which only reads the public latest-release tag and can be turned off in Settings <kbd>Ctrl</kbd>+<kbd>,</kbd>; manual check is in <strong>≡ &gt; Tools &gt; About &amp; Support</strong>).</li>
   <li><strong>Q. How do I use the same GitHub / Notion / WordPress account across multiple devices (phone, tablet, pad)?</strong><br>
   A. For security, saved tokens and passwords are encrypted with Android KeyStore and cannot be viewed or copied back out of the app. When adding a new device, issue a separate device token/password from each service (GitHub Personal Access Tokens, Notion Connections, or WordPress User Profile Application Passwords) and enter it on that device. External publishing uses a manual Import/Publish workflow rather than background auto-sync.</li>
   <li><strong>Q. Why does Google Play Protect show an "Unsafe app / Unrecognized developer" warning when installing the APK?</strong><br>

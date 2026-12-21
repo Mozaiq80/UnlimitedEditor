@@ -19,6 +19,10 @@ import android.os.SystemClock
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Display
 import android.view.Gravity
@@ -50,6 +54,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.appcompat.widget.PopupMenu
+import androidx.appcompat.widget.TooltipCompat
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -88,12 +93,12 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var editorView: LargeTextEditorView
     private lateinit var menuBar: LinearLayout
+    private lateinit var tabScroll: HorizontalScrollView
     private lateinit var tabBar: LinearLayout
     private lateinit var quickScroll: HorizontalScrollView
     private lateinit var quickBar: LinearLayout
     private lateinit var bottomBar: LinearLayout
     private lateinit var menuDivider: View
-    private lateinit var tabDivider: View
     private lateinit var quickDivider: View
     private lateinit var bottomDivider: View
 
@@ -102,6 +107,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var lineEndingText: TextView
     private lateinit var syntaxText: TextView
     private lateinit var themeText: TextView
+    private lateinit var btnKeyboard: TextView
 
     private lateinit var editorContainer: FrameLayout
     private lateinit var emptyStateView: ScrollView
@@ -134,7 +140,9 @@ class MainActivity : AppCompatActivity() {
             if (!isSidebarVisible) toggleSidebar()
         }
     }
-    private lateinit var btnFileMenu: TextView
+    private lateinit var btnHamburgerMenu: LinearLayout
+    private lateinit var hamburgerIconView: TextView
+    private lateinit var hamburgerF10Caption: TextView
     private var btnUndo: TextView? = null
     private var btnScrapMode: TextView? = null
     private var isScrapMode = false
@@ -150,7 +158,6 @@ class MainActivity : AppCompatActivity() {
     private var lastConfigDexMode: Boolean = false
 
     private val flatButtons = ArrayList<TextView>()
-    private val menuBarButtons = HashSet<TextView>()
     private val tabs: ArrayList<TabSession> get() = EditorSessionStore.tabs
     private var currentTabIndex: Int
         get() = EditorSessionStore.currentTabIndex
@@ -168,6 +175,7 @@ class MainActivity : AppCompatActivity() {
     private var lastFilterInvert = false
     private var lastPublishTargetIdx = 0
     private var activeNotionClipboardSync: (() -> Unit)? = null
+    private var isCheckingUpdates = false
 
     private lateinit var lockOverlay: LinearLayout
     private var isAppLocked = false
@@ -265,47 +273,126 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dpToPx(1))
         }
 
-        val menuScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            isFocusable = false
-        }
+        val isNarrow = resources.configuration.screenWidthDp <= 600
+        val isDex = isDexOrHardwareKeyboardMode()
+        val headerPadH = dpToPx(if (isNarrow) 4 else 8)
+        val headerMinH = dpToPx(resolveUnifiedHeaderMinHeightDp(isDex))
+        val menuItemMinH = dpToPx(if (isDex) 32 else 40)
+        val menuItemPadV = dpToPx(if (isDex) 4 else 8)
+
         menuBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            setPadding(headerPadH, 0, headerPadH, 0)
+            minimumHeight = headerMinH
             gravity = Gravity.CENTER_VERTICAL
+            clipToPadding = true
+            clipChildren = true
         }
-
-        val menuItemMinH = dpToPx(if (isDexOrHardwareKeyboardMode()) 32 else 40)
-        val menuItemPadV = dpToPx(if (isDexOrHardwareKeyboardMode()) 4 else 8)
-        val btnSidebarToggle = makeFlatBtn("📁", 14f, bold = false) { toggleSidebar() }
-        btnFileMenu = makeFlatBtn("${getString(R.string.menu_file)} \u25BE", 14f, bold = false) { showFileDropdown(it) }
-        val btnEditMenu = makeFlatBtn("${getString(R.string.menu_edit)} \u25BE", 14f, bold = false) { showEditDropdown(it) }
-        val btnNavigateMenu = makeFlatBtn("${getString(R.string.menu_navigate)} \u25BE", 14f, bold = false) { showNavigateDropdown(it) }
-        val btnToolsMenu = makeFlatBtn("${getString(R.string.menu_tools)} \u25BE", 14f, bold = false) { showToolsDropdown(it) }
-        val btnSettingsDirect = makeFlatBtn(getString(R.string.menu_settings), 14f, bold = false) { showSettingsDialog() }
-
-        listOf(btnSidebarToggle, btnFileMenu, btnEditMenu, btnNavigateMenu, btnToolsMenu, btnSettingsDirect).forEach {
-            it.setPadding(dpToPx(12), menuItemPadV, dpToPx(12), menuItemPadV)
-            it.minimumHeight = menuItemMinH
-            it.minHeight = menuItemMinH
-            (it.layoutParams as? LinearLayout.LayoutParams)?.setMargins(dpToPx(2), 0, dpToPx(2), 0)
-            menuBarButtons.add(it)
-            menuBar.addView(it)
-        }
-        menuScroll.addView(menuBar)
-        menuDivider = makeDivider()
-
-        val tabScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
+        hamburgerIconView = TextView(this).apply {
+            text = "\u2630"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT
+            gravity = Gravity.CENTER
+            includeFontPadding = false
             isFocusable = false
+            isClickable = false
+        }
+        hamburgerF10Caption = TextView(this).apply {
+            text = MENU_SHORTCUT_CAPTION_TEXT
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, MENU_SHORTCUT_CAPTION_SP)
+            typeface = Typeface.MONOSPACE
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            maxLines = 1
+            isSingleLine = true
+            background = null
+            setPadding(0, 0, 0, 0)
+            isFocusable = false
+            isClickable = false
+            visibility = if (shouldShowMenuShortcutCaption(isDexOrHardwareKeyboardMode())) View.VISIBLE else View.GONE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        btnHamburgerMenu = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            isClickable = true
+            isFocusable = true
+            isFocusableInTouchMode = false
+            setPadding(dpToPx(8), menuItemPadV, dpToPx(8), menuItemPadV)
+            minimumHeight = menuItemMinH
+            minimumWidth = menuItemMinH
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            addView(hamburgerIconView)
+            addView(hamburgerF10Caption)
+            applyTooltip(this, getString(R.string.tooltip_menu))
+            setOnClickListener { showMainUnifiedMenu(it) }
+            setOnFocusChangeListener { _, hasFocus ->
+                styleHamburgerMenuButton(isFocused = hasFocus)
+            }
+            setOnKeyListener { v, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_SPACE ||
+                     keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                ) {
+                    v.performClick()
+                    true
+                } else false
+            }
+        }
+        val initialTabMetrics = computeTabBarLayoutMetrics(
+            isDexMode = isDex,
+            screenWidthDp = resources.configuration.screenWidthDp,
+            screenWidthPx = resources.displayMetrics.widthPixels,
+            density = resources.displayMetrics.density
+        )
+        tabScroll = HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+            isFillViewport = true
+            isFocusable = false
+            minimumHeight = dpToPx(initialTabMetrics.barMinHeightDp)
+            clipToPadding = true
+            clipChildren = true
+            background = null
         }
         tabBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dpToPx(initialTabMetrics.barMinHeightDp)
+            setPadding(
+                dpToPx(initialTabMetrics.barPaddingHorizontalDp),
+                dpToPx(initialTabMetrics.barPaddingVerticalDp),
+                dpToPx(initialTabMetrics.barPaddingHorizontalDp),
+                dpToPx(initialTabMetrics.barPaddingVerticalDp)
+            )
+            clipToPadding = true
+            clipChildren = true
+            background = null
         }
-        tabScroll.addView(tabBar)
-        tabDivider = makeDivider()
+        tabScroll.addView(
+            tabBar,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER_VERTICAL
+            )
+        )
+        menuBar.addView(btnHamburgerMenu)
+        menuBar.addView(
+            tabScroll,
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = dpToPx(4)
+                gravity = Gravity.CENTER_VERTICAL
+            }
+        )
+        menuDivider = makeDivider()
 
         editorView = LargeTextEditorView(this).apply {
             onStatusChanged = { line, total, col, hasSel ->
@@ -329,6 +416,7 @@ class MainActivity : AppCompatActivity() {
         quickDivider = makeDivider()
         quickScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
+            isFillViewport = true
             isFocusable = false
         }
         quickBar = LinearLayout(this).apply {
@@ -348,8 +436,11 @@ class MainActivity : AppCompatActivity() {
 
         statusText = TextView(this).apply {
             text = getString(R.string.status_line_col, 1, 1, 1, "")
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, STATUS_BAR_TEXT_SP)
             typeface = Typeface.DEFAULT
+            maxLines = 1
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             isFocusable = true
             setOnClickListener { showJumpDialog() }
@@ -372,24 +463,26 @@ class MainActivity : AppCompatActivity() {
 
         encodingText = makeFlatBtn(EditorSettings.defaultEncoding, 12f, bold = true) {
             toggleEncoding()
-        }
+        }.also { applyTooltip(it, getString(R.string.menu_tools_encoding)) }
 
         lineEndingText = makeFlatBtn("LF", 12f, bold = true) {
             showLineEndingDialog()
-        }
+        }.also { applyTooltip(it, getString(R.string.cmd_line_ending)) }
 
         syntaxText = makeFlatBtn("PLAIN", 12f, bold = true) {
             showSyntaxLanguageDialog()
-        }
+        }.also { applyTooltip(it, getString(R.string.cmd_syntax_lang)) }
 
         themeText = makeFlatBtn(getString(editorView.currentTheme.labelResId), 12f, bold = true) {
             showThemePickerDialog()
-        }
+        }.also { applyTooltip(it, getString(R.string.menu_tools_theme)) }
 
-        val btnKeyboard = makeFlatBtn(getString(R.string.status_keyboard), 12f, bold = true) {
+        btnKeyboard = makeFlatBtn(getString(R.string.status_keyboard), 12f, bold = true) {
             editorView.requestFocus()
             editorView.showKeyboard()
-        }
+        }.also { applyTooltip(it, getString(R.string.status_keyboard)) }
+
+        applyTooltip(statusText, getString(R.string.menu_search_goto))
 
         bottomBar.addView(statusText)
         bottomBar.addView(encodingText)
@@ -464,10 +557,8 @@ class MainActivity : AppCompatActivity() {
             addView(drawerOverlay, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }
 
-        root.addView(menuScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+        root.addView(menuBar, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         root.addView(menuDivider)
-        root.addView(tabScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        root.addView(tabDivider)
         root.addView(centerFrame, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(quickDivider)
         root.addView(quickScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -540,6 +631,7 @@ class MainActivity : AppCompatActivity() {
         syncChromeColors()
         editorView.requestFocus()
         handleIncomingIntent(intent)
+        maybeCheckForUpdatesOnLaunch()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -624,16 +716,18 @@ class MainActivity : AppCompatActivity() {
         if (::quickBar.isInitialized) {
             rebuildQuickBar(newConfig, force = true)
         }
+        if (metricsChanged) {
+            reapplyDynamicBarMetrics(newConfig)
+        }
         editorView.post {
             editorView.applyAllSettings()
-            applyCompactHeaderIfNeeded()
+            reapplyDynamicBarMetrics()
             updateSidebarLayout(refreshData = false)
             if (metricsChanged || isSidebarVisible) {
                 fileExplorerSidebar.onDisplayMetricsChanged()
             } else {
                 fileExplorerSidebar.applyTheme(editorView.currentTheme)
             }
-            updateStatusBarCompactness()
             rebuildTabBar()
             applyEmptyStateTheme(editorView.currentTheme)
             updateInteractiveStatusBar()
@@ -642,6 +736,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun dpToPx(dp: Int): Int =
         (dp * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+
+    private fun applyTooltip(view: View, tooltip: CharSequence) {
+        TooltipCompat.setTooltipText(view, tooltip)
+        if (view.contentDescription.isNullOrEmpty()) {
+            view.contentDescription = tooltip
+        }
+    }
 
     private fun styleThemedInput(editText: EditText, theme: EditorTheme) {
         editText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
@@ -1110,6 +1211,12 @@ class MainActivity : AppCompatActivity() {
                     btn.contentDescription = fullCd
                 }
             }
+            val tooltipText = if (spec.action == QuickBarAction.INSERT_SYMBOL) {
+                getString(R.string.tooltip_insert_symbol, spec.symbol)
+            } else {
+                getString(resolveQuickBarTooltipResId(spec.action, isPhoneQuickBarCursorPage))
+            }
+            applyTooltip(btn, tooltipText)
             quickBarButtons.add(btn)
             quickBar.addView(btn)
             if (::editorView.isInitialized) {
@@ -1121,29 +1228,80 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyCompactHeaderIfNeeded() {
-        val isNarrow = resources.configuration.screenWidthDp <= 600
-        val isDex = isDexOrHardwareKeyboardMode()
-        val menuMinH = dpToPx(if (isDex) 32 else 40)
-        val menuPadV = dpToPx(if (isDex) 4 else 8)
-        menuBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
-        for (i in 0 until menuBar.childCount) {
-            (menuBar.getChildAt(i) as? TextView)?.apply {
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                typeface = Typeface.DEFAULT
-                setPadding(dpToPx(if (isNarrow) 8 else 12), menuPadV, dpToPx(if (isNarrow) 8 else 12), menuPadV)
-                minimumHeight = menuMinH
-                minHeight = menuMinH
+        reapplyDynamicBarMetrics()
+    }
+
+    private fun reapplyDynamicBarMetrics(config: Configuration = resources.configuration) {
+        val isDex = isDexOrHardwareKeyboardMode(config)
+        val widthDp = config.screenWidthDp
+        val metrics = computeDynamicBarMetrics(isDex, widthDp)
+
+        if (::menuBar.isInitialized) {
+            menuBar.setPadding(dpToPx(metrics.headerPadHDp), 0, dpToPx(metrics.headerPadHDp), 0)
+            menuBar.minimumHeight = dpToPx(metrics.headerMinHeightDp)
+        }
+        if (::btnHamburgerMenu.isInitialized) {
+            val menuPadV = dpToPx(metrics.menuButtonPadVDp)
+            val menuMinSize = dpToPx(metrics.menuButtonMinSizeDp)
+            btnHamburgerMenu.setPadding(dpToPx(8), menuPadV, dpToPx(8), menuPadV)
+            btnHamburgerMenu.minimumHeight = menuMinSize
+            btnHamburgerMenu.minimumWidth = menuMinSize
+        }
+        if (::hamburgerIconView.isInitialized) {
+            hamburgerIconView.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.hamburgerIconSp)
+        }
+        if (::hamburgerF10Caption.isInitialized) {
+            hamburgerF10Caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.f10CaptionSp)
+            hamburgerF10Caption.includeFontPadding = false
+            hamburgerF10Caption.maxLines = 1
+            hamburgerF10Caption.isSingleLine = true
+            hamburgerF10Caption.setPadding(0, 0, 0, 0)
+            hamburgerF10Caption.visibility = if (metrics.showF10Caption) View.VISIBLE else View.GONE
+        }
+
+        val tabMetrics = computeTabBarLayoutMetrics(
+            isDexMode = isDex,
+            screenWidthDp = widthDp,
+            screenWidthPx = resources.displayMetrics.widthPixels,
+            density = resources.displayMetrics.density
+        )
+        if (::tabScroll.isInitialized) {
+            tabScroll.minimumHeight = dpToPx(tabMetrics.barMinHeightDp)
+            (tabScroll.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.marginStart = dpToPx(4)
+                tabScroll.layoutParams = lp
             }
         }
-        if (isNarrow) {
-            tabBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
-            quickBar.setPadding(dpToPx(4), dpToPx(4), dpToPx(4), dpToPx(4))
-            bottomBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
-        } else {
-            tabBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
-            quickBar.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
-            bottomBar.setPadding(dpToPx(12), dpToPx(8), dpToPx(12), dpToPx(8))
+        if (::tabBar.isInitialized) {
+            tabBar.minimumHeight = dpToPx(tabMetrics.barMinHeightDp)
+            tabBar.setPadding(
+                dpToPx(tabMetrics.barPaddingHorizontalDp),
+                dpToPx(tabMetrics.barPaddingVerticalDp),
+                dpToPx(tabMetrics.barPaddingHorizontalDp),
+                dpToPx(tabMetrics.barPaddingVerticalDp)
+            )
         }
+        if (::quickBar.isInitialized) {
+            val qPadH = dpToPx(metrics.quickBarPadHDp)
+            quickBar.setPadding(qPadH, dpToPx(4), qPadH, dpToPx(4))
+        }
+        if (::bottomBar.isInitialized) {
+            bottomBar.setPadding(
+                dpToPx(metrics.bottomBarPadHDp),
+                dpToPx(metrics.bottomBarPadVDp),
+                dpToPx(metrics.bottomBarPadHDp),
+                dpToPx(metrics.bottomBarPadVDp)
+            )
+        }
+        if (::statusText.isInitialized) {
+            statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusTextSp)
+            statusText.setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
+            statusText.maxLines = 1
+            statusText.isSingleLine = true
+        }
+        updateStatusBarCompactness(config)
+        if (::menuBar.isInitialized) menuBar.requestLayout()
+        if (::bottomBar.isInitialized) bottomBar.requestLayout()
     }
 
     private fun toggleScrapMode() {
@@ -1624,6 +1782,7 @@ class MainActivity : AppCompatActivity() {
         addSwitchRow(getString(R.string.settings_restore_tabs), getString(R.string.settings_restore_tabs_desc), EditorSettings.restoreTabsOnStart) {
             EditorSettings.restoreTabsOnStart = it
         }
+        var selectedAutoCheckUpdates = EditorSettings.autoCheckUpdates
         addSwitchRow(getString(R.string.settings_app_lock), getString(R.string.settings_app_lock_desc), EditorSettings.appLockEnabled) { checked ->
             if (checked && !canUseAppLock()) {
                 showSmartNotification(getString(R.string.app_lock_unavailable), isLongError = false)
@@ -1631,6 +1790,13 @@ class MainActivity : AppCompatActivity() {
             } else {
                 EditorSettings.appLockEnabled = checked
             }
+        }
+        addSwitchRow(
+            getString(R.string.settings_auto_check_updates),
+            getString(R.string.settings_auto_check_updates_desc),
+            selectedAutoCheckUpdates
+        ) {
+            selectedAutoCheckUpdates = it
         }
 
         val davUrlInput = EditText(this).apply {
@@ -1673,6 +1839,7 @@ class MainActivity : AppCompatActivity() {
             .setView(scroll)
             .setPositiveButton(getString(R.string.settings_save_apply)) { _, _ ->
                 EditorSettings.appLanguage = selectedLanguage
+                EditorSettings.autoCheckUpdates = selectedAutoCheckUpdates
                 EditorSettings.webDavBaseUrl = davUrlInput.text.toString().trim()
                 EditorSettings.webDavUsername = davUserInput.text.toString().trim()
                 EditorSettings.webDavPassword = davPassInput.text.toString()
@@ -2155,6 +2322,7 @@ class MainActivity : AppCompatActivity() {
     // --- 다중 플랫폼 외부 발행 / 게시 다이얼로그 (Ctrl+P) ---
     private fun showPublishDialog() {
         val tab = tabs.getOrNull(currentTabIndex) ?: return
+        editorView.saveToActiveTab()
         val theme = editorView.currentTheme
         val initialState = resolvePublishDialogInitialState(
             tab = tab,
@@ -2190,6 +2358,7 @@ class MainActivity : AppCompatActivity() {
         val titleInput = EditText(this).apply {
             hint = getString(R.string.publish_post_title_hint)
             setText(defaultTitle)
+            setSelection(text.length)
             styleThemedInput(this, theme)
         }
 
@@ -2584,20 +2753,27 @@ class MainActivity : AppCompatActivity() {
         configureThemedDialogWindow(dialog)
     }
 
-    private fun showRemoteStoragePickerDialog(isSaveMode: Boolean) {
+    private fun showRemoteStoragePickerDialog(isSaveMode: Boolean, includeLocalSaf: Boolean = false) {
         if (!isSaveMode) {
-            val sources = arrayOf(
-                getString(R.string.explorer_tab_webdav),
-                getString(R.string.import_source_github),
-                getString(R.string.import_source_notion)
-            )
+            val sourceTypes = resolveOpenStorageSources(includeLocalSaf)
+            val sources = sourceTypes.map { source ->
+                when (source) {
+                    ExternalOpenSource.LOCAL_SAF -> getString(R.string.remote_source_local)
+                    ExternalOpenSource.WEBDAV -> getString(R.string.explorer_tab_webdav)
+                    ExternalOpenSource.GITHUB -> getString(R.string.import_source_github)
+                    ExternalOpenSource.NOTION -> getString(R.string.import_source_notion)
+                }
+            }.toTypedArray()
+            val titleRes = if (includeLocalSaf) R.string.empty_btn_open_external else R.string.dialog_remote_open_title
             AlertDialog.Builder(this)
-                .setTitle(getString(R.string.dialog_remote_open_title))
+                .setTitle(getString(titleRes))
                 .setItems(sources) { _, which ->
-                    when (which) {
-                        0 -> showWebDavBrowserDialog(isSaveMode = false)
-                        1 -> openGitHubImportBrowser(null)
-                        2 -> openNotionImportBrowser()
+                    when (sourceTypes.getOrNull(which)) {
+                        ExternalOpenSource.LOCAL_SAF -> launchPicker(openFileLauncher, arrayOf("*/*"))
+                        ExternalOpenSource.WEBDAV -> showWebDavBrowserDialog(isSaveMode = false)
+                        ExternalOpenSource.GITHUB -> openGitHubImportBrowser(null)
+                        ExternalOpenSource.NOTION -> openNotionImportBrowser()
+                        null -> Unit
                     }
                 }
                 .setNeutralButton(getString(R.string.btn_publish_settings)) { _, _ ->
@@ -3276,8 +3452,8 @@ class MainActivity : AppCompatActivity() {
             .showManaged()
     }
 
-    private fun showRemoteImportSourceDialog() {
-        showRemoteStoragePickerDialog(isSaveMode = false)
+    private fun showRemoteImportSourceDialog(includeLocalSaf: Boolean = false) {
+        showRemoteStoragePickerDialog(isSaveMode = false, includeLocalSaf = includeLocalSaf)
     }
 
     private fun openGitHubImportBrowser(currentPath: String? = null) {
@@ -4166,145 +4342,125 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showFileDropdown(anchor: View) {
+    private fun showMainUnifiedMenu(anchor: View) {
         val popup = PopupMenu(this, anchor)
         MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        popup.menu.add(1, 1, 0, getString(R.string.menu_file_new))
-        popup.menu.add(1, 2, 1, getString(R.string.menu_file_open))
-        popup.menu.add(1, 4, 2, getString(R.string.menu_file_recent))
-        popup.menu.add(1, 11, 3, getString(R.string.menu_file_reload))
 
-        popup.menu.add(2, 5, 4, getString(R.string.menu_file_save))
-        popup.menu.add(2, 6, 5, getString(R.string.menu_file_save_as))
+        val fileSub = popup.menu.addSubMenu(1, 100, 0, getString(R.string.menu_file))
+        MenuCompat.setGroupDividerEnabled(fileSub, true)
+        fileSub.add(1, 101, 0, getString(R.string.menu_file_new))
+        fileSub.add(1, 102, 1, getString(R.string.menu_file_open))
+        fileSub.add(1, 103, 2, getString(R.string.menu_file_recent))
+        fileSub.add(1, 104, 3, getString(R.string.menu_file_reload))
+        fileSub.add(1, 112, 4, getString(R.string.tooltip_sidebar))
+        fileSub.add(2, 105, 5, getString(R.string.menu_file_save))
+        fileSub.add(2, 106, 6, getString(R.string.menu_file_save_as))
+        fileSub.add(3, 107, 7, getString(R.string.menu_file_remote_open))
+        fileSub.add(3, 108, 8, getString(R.string.menu_file_remote_save))
+        fileSub.add(4, 109, 9, getString(R.string.menu_file_publish))
+        fileSub.add(5, 110, 10, getString(R.string.menu_file_close_tab))
+        fileSub.add(5, 111, 11, getString(R.string.menu_file_exit))
 
-        popup.menu.add(3, 12, 6, getString(R.string.menu_file_remote_open))
-        popup.menu.add(3, 13, 7, getString(R.string.menu_file_remote_save))
+        val editSub = popup.menu.addSubMenu(1, 200, 1, getString(R.string.menu_edit))
+        editSub.add(0, 201, 0, getString(R.string.menu_edit_undo))
+        editSub.add(0, 202, 1, getString(R.string.menu_edit_redo))
+        editSub.add(0, 203, 2, getString(R.string.menu_edit_select_mode))
+        editSub.add(0, 204, 3, getString(R.string.menu_edit_select_all))
+        editSub.add(0, 205, 4, getString(R.string.menu_edit_copy))
+        editSub.add(0, 206, 5, getString(R.string.menu_edit_cut))
+        editSub.add(0, 207, 6, getString(R.string.menu_edit_paste))
+        editSub.add(0, 208, 7, getString(R.string.menu_edit_insert_image))
+        editSub.add(0, 209, 8, getString(R.string.menu_edit_line_tools))
 
-        popup.menu.add(4, 8, 8, getString(R.string.menu_file_publish))
+        val navSub = popup.menu.addSubMenu(1, 300, 2, getString(R.string.menu_navigate))
+        MenuCompat.setGroupDividerEnabled(navSub, true)
+        navSub.add(1, 301, 0, getString(R.string.menu_search_find_replace))
+        navSub.add(1, 302, 1, getString(R.string.menu_search_line_filter))
+        navSub.add(1, 303, 2, getString(R.string.menu_search_goto))
+        navSub.add(2, 304, 3, getString(R.string.menu_bookmark_toggle))
+        navSub.add(2, 305, 4, getString(R.string.menu_bookmark_next))
+        navSub.add(2, 306, 5, getString(R.string.menu_bookmark_prev))
+        navSub.add(2, 307, 6, getString(R.string.menu_bookmark_list))
 
-        popup.menu.add(5, 9, 9, getString(R.string.menu_file_close_tab))
-        popup.menu.add(5, 10, 10, getString(R.string.menu_file_exit))
+        val toolsSub = popup.menu.addSubMenu(1, 400, 3, getString(R.string.menu_tools))
+        MenuCompat.setGroupDividerEnabled(toolsSub, true)
+        toolsSub.add(1, 401, 0, getString(R.string.menu_tools_command_palette))
+        toolsSub.add(1, 402, 1, getString(R.string.menu_tools_compare))
+        toolsSub.add(1, 403, 2, getString(R.string.menu_tools_stats))
+        toolsSub.add(1, 404, 3, getString(R.string.menu_tools_encoding))
+        toolsSub.add(1, 416, 4, getString(R.string.cmd_line_ending))
+        toolsSub.add(1, 417, 5, getString(R.string.cmd_syntax_lang))
+        toolsSub.add(2, 405, 6, getString(R.string.menu_tools_toggle_checkbox))
+        toolsSub.add(2, 406, 7, getString(R.string.menu_tools_md_preview))
+        toolsSub.add(3, 407, 8, getString(R.string.menu_tools_theme))
+        toolsSub.add(3, 408, 9, getString(R.string.menu_tools_line_numbers))
+        toolsSub.add(3, 409, 10, getString(R.string.menu_tools_font_increase))
+        toolsSub.add(3, 410, 11, getString(R.string.menu_tools_font_decrease))
+        toolsSub.add(4, 411, 12, getString(R.string.settings_publish_accounts_btn))
+        toolsSub.add(4, 412, 13, getString(R.string.cmd_webdav_config))
+        toolsSub.add(4, 501, 14, getString(R.string.menu_tools_settings))
+        toolsSub.add(4, 413, 15, getString(R.string.menu_tools_shortcuts))
+        toolsSub.add(4, 414, 16, getString(R.string.menu_tools_user_guide))
+        toolsSub.add(4, 415, 17, getString(R.string.menu_tools_about))
+
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
-                1 -> createNewBlankTab()
-                2 -> { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
-                12 -> showRemoteStoragePickerDialog(isSaveMode = false)
-                13 -> showRemoteStoragePickerDialog(isSaveMode = true)
-                4 -> showRecentFilesDialog()
-                11 -> reloadCurrentTabFromDisk()
-                5 -> saveCurrentTab()
-                6 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
-                8 -> showPublishDialog()
-                9 -> requestCloseTab(currentTabIndex)
-                10 -> requestExitApp()
-            }
-            true
-        }
-        showManagedPopup(popup)
-    }
+                101 -> createNewBlankTab()
+                102 -> { pendingCompareMode = false; launchPicker(openFileLauncher, arrayOf("text/*", "*/*")) }
+                103 -> showRecentFilesDialog()
+                104 -> reloadCurrentTabFromDisk()
+                112 -> toggleSidebar()
+                105 -> saveCurrentTab()
+                106 -> launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled))
+                107 -> showRemoteStoragePickerDialog(isSaveMode = false)
+                108 -> showRemoteStoragePickerDialog(isSaveMode = true)
+                109 -> showPublishDialog()
+                110 -> requestCloseTab(currentTabIndex)
+                111 -> requestExitApp()
 
-    private fun showEditDropdown(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.menu_edit_undo))
-        popup.menu.add(0, 2, 1, getString(R.string.menu_edit_redo))
-        popup.menu.add(0, 3, 2, getString(R.string.menu_edit_select_mode))
-        popup.menu.add(0, 4, 3, getString(R.string.menu_edit_select_all))
-        popup.menu.add(0, 5, 4, getString(R.string.menu_edit_copy))
-        popup.menu.add(0, 6, 5, getString(R.string.menu_edit_cut))
-        popup.menu.add(0, 7, 6, getString(R.string.menu_edit_paste))
-        popup.menu.add(0, 8, 7, getString(R.string.menu_edit_insert_image))
-        popup.menu.add(0, 9, 8, getString(R.string.menu_edit_line_tools))
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> editorView.undo()
-                2 -> editorView.redo()
-                3 -> editorView.toggleSelectionMode()
-                4 -> editorView.selectAll()
-                5 -> editorView.copySelection()
-                6 -> editorView.cutSelection()
-                7 -> editorView.pasteClipboard()
-                8 -> launchPicker(imagePickerLauncher, arrayOf("image/*"))
-                9 -> showLineToolsDialog()
-            }
-            true
-        }
-        showManagedPopup(popup)
-    }
+                201 -> editorView.undo()
+                202 -> editorView.redo()
+                203 -> editorView.toggleSelectionMode()
+                204 -> editorView.selectAll()
+                205 -> editorView.copySelection()
+                206 -> editorView.cutSelection()
+                207 -> editorView.pasteClipboard()
+                208 -> launchPicker(imagePickerLauncher, arrayOf("image/*"))
+                209 -> showLineToolsDialog()
 
-    private fun showNavigateDropdown(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        popup.menu.add(1, 1, 0, getString(R.string.menu_search_find_replace))
-        popup.menu.add(1, 2, 1, getString(R.string.menu_search_line_filter))
-        popup.menu.add(1, 3, 2, getString(R.string.menu_search_goto))
-
-        popup.menu.add(2, 4, 3, getString(R.string.menu_bookmark_toggle))
-        popup.menu.add(2, 5, 4, getString(R.string.menu_bookmark_next))
-        popup.menu.add(2, 6, 5, getString(R.string.menu_bookmark_prev))
-        popup.menu.add(2, 7, 6, getString(R.string.menu_bookmark_list))
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                1 -> showFindReplaceDialog()
-                2 -> showLineFilterDialog()
-                3 -> showJumpDialog()
-                4 -> {
+                301 -> showFindReplaceDialog()
+                302 -> showLineFilterDialog()
+                303 -> showJumpDialog()
+                304 -> {
                     val added = editorView.toggleBookmarkAt()
                     Toast.makeText(this, getString(if (added) R.string.toast_bookmark_added else R.string.toast_bookmark_removed), Toast.LENGTH_SHORT).show()
                 }
-                5 -> jumpToNextBookmark(forward = true)
-                6 -> jumpToNextBookmark(forward = false)
-                7 -> showBookmarkListDialog()
-            }
-            true
-        }
-        showManagedPopup(popup)
-    }
+                305 -> jumpToNextBookmark(forward = true)
+                306 -> jumpToNextBookmark(forward = false)
+                307 -> showBookmarkListDialog()
 
-    private fun showToolsDropdown(anchor: View) {
-        val popup = PopupMenu(this, anchor)
-        MenuCompat.setGroupDividerEnabled(popup.menu, true)
-        popup.menu.add(1, 16, 0, getString(R.string.menu_tools_command_palette))
-        popup.menu.add(1, 4, 1, getString(R.string.menu_tools_compare))
-        popup.menu.add(1, 5, 2, getString(R.string.menu_tools_stats))
-        popup.menu.add(1, 6, 3, getString(R.string.menu_tools_encoding))
-
-        popup.menu.add(2, 13, 4, getString(R.string.menu_tools_toggle_checkbox))
-        popup.menu.add(2, 14, 5, getString(R.string.menu_tools_md_preview))
-
-        popup.menu.add(3, 7, 6, getString(R.string.menu_tools_theme))
-        popup.menu.add(3, 8, 7, getString(R.string.menu_tools_line_numbers))
-        popup.menu.add(3, 9, 8, getString(R.string.menu_tools_font_increase))
-        popup.menu.add(3, 10, 9, getString(R.string.menu_tools_font_decrease))
-
-        popup.menu.add(4, 2, 10, getString(R.string.settings_publish_accounts_btn))
-        popup.menu.add(4, 3, 11, getString(R.string.cmd_webdav_config))
-        popup.menu.add(4, 11, 12, getString(R.string.menu_tools_shortcuts))
-        popup.menu.add(4, 15, 13, getString(R.string.menu_tools_user_guide))
-        popup.menu.add(4, 12, 14, getString(R.string.menu_tools_about))
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
-                16 -> showCommandPalette()
-                2 -> showPublishAccountsDialog()
-                3 -> showWebDavConfigDialog()
-                4 -> showComparePickerDialog()
-                5 -> showStatsDialog()
-                6 -> toggleEncoding()
-                7 -> {
-                    val next = editorView.cycleTheme()
-                    syncChromeColors()
-                    Toast.makeText(this, getString(R.string.toast_theme_changed, getString(next.labelResId)), Toast.LENGTH_SHORT).show()
-                }
-                8 -> {
+                401 -> showCommandPalette()
+                402 -> showComparePickerDialog()
+                403 -> showStatsDialog()
+                404 -> toggleEncoding()
+                416 -> showLineEndingDialog()
+                417 -> showSyntaxLanguageDialog()
+                405 -> editorView.toggleMarkdownCheckbox()
+                406 -> showMarkdownPreviewDialog()
+                407 -> cycleEditorTheme()
+                408 -> {
                     val on = editorView.toggleLineNumbers()
                     Toast.makeText(this, getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
                 }
-                9 -> editorView.changeFontSize(2f)
-                10 -> editorView.changeFontSize(-2f)
-                11 -> showShortcutHelpDialog()
-                12 -> showAboutDialog()
-                13 -> editorView.toggleMarkdownCheckbox()
-                14 -> showMarkdownPreviewDialog()
-                15 -> showHtmlUserGuideDialog()
+                409 -> editorView.changeFontSize(2f)
+                410 -> editorView.changeFontSize(-2f)
+                411 -> showPublishAccountsDialog()
+                412 -> showWebDavConfigDialog()
+                413 -> showShortcutHelpDialog()
+                414 -> showHtmlUserGuideDialog()
+                415 -> showAboutDialog()
+
+                501 -> showSettingsDialog()
             }
             true
         }
@@ -4474,6 +4630,47 @@ class MainActivity : AppCompatActivity() {
     private fun rebuildTabBar() {
         tabBar.removeAllViews()
         val theme = editorView.currentTheme
+        val metrics = computeTabBarLayoutMetrics(
+            isDexMode = isDexOrHardwareKeyboardMode(),
+            screenWidthDp = resources.configuration.screenWidthDp,
+            screenWidthPx = resources.displayMetrics.widthPixels,
+            density = resources.displayMetrics.density
+        )
+        val barMinH = dpToPx(metrics.barMinHeightDp)
+        val rowMinH = dpToPx(metrics.rowMinHeightDp)
+        val closeBtnPx = dpToPx(metrics.closeButtonSizeDp)
+        val underlineH = dpToPx(metrics.underlineHeightDp)
+        val maxTitlePx = metrics.maxTitleWidthPx
+
+        if (::tabScroll.isInitialized) {
+            tabScroll.minimumHeight = barMinH
+            tabScroll.clipToPadding = true
+            tabScroll.clipChildren = true
+        }
+        tabBar.minimumHeight = barMinH
+        tabBar.clipToPadding = true
+        tabBar.clipChildren = true
+        tabBar.setPadding(
+            dpToPx(metrics.barPaddingHorizontalDp),
+            dpToPx(metrics.barPaddingVerticalDp),
+            dpToPx(metrics.barPaddingHorizontalDp),
+            dpToPx(metrics.barPaddingVerticalDp)
+        )
+
+        fun applyTabChipBackground(chipView: View, isSelected: Boolean, isFocused: Boolean) {
+            val topR = dpToPx(8).toFloat()
+            chipView.background = GradientDrawable().apply {
+                cornerRadii = floatArrayOf(topR, topR, topR, topR, 0f, 0f, 0f, 0f)
+                when {
+                    isFocused -> {
+                        setColor(theme.selectionBg)
+                        setStroke(dpToPx(2), theme.accent)
+                    }
+                    isSelected -> setColor(theme.bg)
+                    else -> setColor(Color.TRANSPARENT)
+                }
+            }
+        }
 
         for (i in tabs.indices) {
             val tab = tabs[i]
@@ -4481,118 +4678,177 @@ class MainActivity : AppCompatActivity() {
             val isMod = tab.isModified
 
             val chip = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(18, 10, 12, 10)
+                orientation = LinearLayout.VERTICAL
+                clipToPadding = true
+                clipChildren = true
                 isFocusable = true
-                contentDescription = formatTabDisplayTitle(tab)
+                isFocusableInTouchMode = false
+                contentDescription = formatHeaderTabTitle(tab)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(5, 2, 5, 2) }
-
-                background = GradientDrawable().apply {
-                    cornerRadius = 16f
-                    when {
-                        isSelected && isMod -> {
-                            setColor(Color.parseColor("#FFF7ED"))
-                            setStroke(4, Color.parseColor("#EA580C"))
-                        }
-                        isSelected -> {
-                            setColor(theme.bg)
-                            setStroke(4, theme.accent)
-                        }
-                        isMod -> {
-                            setColor(Color.parseColor("#FFEDD5"))
-                            setStroke(2, Color.parseColor("#FB923C"))
-                        }
-                        else -> {
-                            setColor(theme.gutterBg)
-                            setStroke(2, theme.chromeBorder)
-                        }
-                    }
+                ).apply {
+                    marginEnd = dpToPx(4)
+                    gravity = Gravity.CENTER_VERTICAL
                 }
                 setOnClickListener { switchToTab(i) }
                 setOnLongClickListener { showRenameTabDialog(i); true }
+                setOnKeyListener { v, keyCode, event ->
+                    if (event.action == KeyEvent.ACTION_DOWN &&
+                        (keyCode == KeyEvent.KEYCODE_ENTER ||
+                         keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                         keyCode == KeyEvent.KEYCODE_SPACE ||
+                         keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                    ) {
+                        v.performClick()
+                        true
+                    } else false
+                }
             }
 
-            val dm = resources.displayMetrics
-            val isNarrow = resources.configuration.screenWidthDp <= 600
-            val maxTitlePx = if (isNarrow) {
-                (dm.widthPixels * 0.42f).toInt().coerceAtLeast((100 * dm.density).toInt())
-            } else {
-                (240 * dm.density).toInt()
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                clipToPadding = true
+                clipChildren = true
+                minimumHeight = rowMinH
+                setPadding(dpToPx(12), dpToPx(4), dpToPx(4), dpToPx(4))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
             }
 
             val displayPrefix = (if (isMod) "\u25CF " else "") + resolveTabSourceBadgePrefix(tab)
-            val titleColor = when {
-                isMod -> Color.parseColor("#C2410C")
-                isSelected -> theme.accent
-                else -> theme.text
-            }
-
-            if (displayPrefix.isNotEmpty()) {
-                val prefixTv = TextView(this).apply {
+            val prefixTv = if (displayPrefix.isNotEmpty()) {
+                TextView(this).apply {
                     text = displayPrefix
-                    textSize = 12.5f
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                    typeface = if (isSelected || isMod) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                    gravity = Gravity.CENTER_VERTICAL
+                    includeFontPadding = false
                     maxLines = 1
                     isSingleLine = true
-                    if (isSelected || isMod) typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(titleColor)
-                }
-                chip.addView(prefixTv)
-            }
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }.also { row.addView(it) }
+            } else null
 
             val titleTv = TextView(this).apply {
                 text = tab.title
-                textSize = 12.5f
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                typeface = if (isSelected || isMod) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                gravity = Gravity.CENTER_VERTICAL
+                includeFontPadding = false
                 maxLines = 1
                 isSingleLine = true
                 ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                 maxWidth = maxTitlePx
-                if (isSelected || isMod) typeface = Typeface.DEFAULT_BOLD
-                setTextColor(titleColor)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f
+                )
             }
 
             val closeBtn = TextView(this).apply {
-                text = "\u2715"
-                textSize = 11.5f
-                typeface = Typeface.DEFAULT_BOLD
+                text = "\u00D7"
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                typeface = Typeface.DEFAULT
                 gravity = Gravity.CENTER
-                setTextColor(Color.parseColor("#B91C1C"))
-                setPadding(12, 4, 12, 4)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(14, 0, 0, 0) }
-                background = GradientDrawable().apply {
-                    cornerRadius = 20f
-                    setColor(Color.parseColor("#FEE2E2"))
-                    setStroke(1, Color.parseColor("#FCA5A5"))
+                includeFontPadding = false
+                minimumWidth = closeBtnPx
+                minWidth = closeBtnPx
+                minimumHeight = closeBtnPx
+                minHeight = closeBtnPx
+                setPadding(0, 0, 0, 0)
+                isClickable = true
+                isFocusable = false
+                layoutParams = LinearLayout.LayoutParams(closeBtnPx, closeBtnPx).apply {
+                    marginStart = dpToPx(4)
+                    gravity = Gravity.CENTER_VERTICAL
                 }
+                applyTooltip(this, getString(R.string.menu_file_close_tab))
                 setOnClickListener { requestCloseTab(i) }
             }
 
-            chip.addView(titleTv)
-            chip.addView(closeBtn)
+            fun applyTabChipStyle(isFocused: Boolean) {
+                applyTabChipBackground(chip, isSelected, isFocused)
+                val colors = resolveHeaderTabChipTextColors(theme, isSelected, isFocused, isMod)
+                prefixTv?.setTextColor(colors.prefixColor)
+                titleTv.setTextColor(colors.titleColor)
+                closeBtn.setTextColor(colors.closeColor)
+            }
+            applyTabChipStyle(isFocused = false)
+            chip.setOnFocusChangeListener { _, hasFocus ->
+                applyTabChipStyle(hasFocus)
+            }
+
+            val underline = View(this).apply {
+                setBackgroundColor(if (isSelected) theme.accent else Color.TRANSPARENT)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    underlineH
+                )
+            }
+
+            row.addView(titleTv)
+            row.addView(closeBtn)
+            chip.addView(row)
+            chip.addView(underline)
             tabBar.addView(chip)
         }
 
         val addTabBtn = TextView(this).apply {
             text = getString(R.string.tab_new_btn)
-            textSize = 12.5f
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            minimumHeight = rowMinH
+            minHeight = rowMinH
+            minimumWidth = rowMinH
+            minWidth = rowMinH
             setTextColor(theme.accent)
-            setPadding(18, 10, 18, 10)
+            setPadding(dpToPx(8), dpToPx(4), dpToPx(8), dpToPx(4))
             isFocusable = true
+            isFocusableInTouchMode = false
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { setMargins(6, 2, 4, 2) }
+            ).apply {
+                marginStart = dpToPx(4)
+                gravity = Gravity.CENTER_VERTICAL
+            }
             background = GradientDrawable().apply {
-                cornerRadius = 16f
-                setColor(theme.bg)
-                setStroke(2, theme.accent)
+                cornerRadius = dpToPx(8).toFloat()
+                setColor(Color.TRANSPARENT)
+            }
+            applyTooltip(this, getString(R.string.menu_file_new))
+            setOnFocusChangeListener { v, hasFocus ->
+                (v as TextView).setTextColor(if (hasFocus) theme.text else theme.accent)
+                v.background = GradientDrawable().apply {
+                    cornerRadius = dpToPx(8).toFloat()
+                    if (hasFocus) {
+                        setColor(theme.selectionBg)
+                        setStroke(dpToPx(2), theme.accent)
+                    } else {
+                        setColor(Color.TRANSPARENT)
+                    }
+                }
+            }
+            setOnKeyListener { v, keyCode, event ->
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                     keyCode == KeyEvent.KEYCODE_SPACE ||
+                     keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                ) {
+                    v.performClick()
+                    true
+                } else false
             }
             setOnClickListener { createNewBlankTab() }
         }
@@ -5265,10 +5521,15 @@ class MainActivity : AppCompatActivity() {
 
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private fun showMarkdownPreviewDialog() {
-        val text = tabs.getOrNull(currentTabIndex)?.lines?.joinToString("\n") ?: ""
+        val activeTab = tabs.getOrNull(currentTabIndex)
+        val text = activeTab?.lines?.joinToString("\n") ?: ""
         val bg = editorView.currentTheme.bg
         val isDark = bg != Color.WHITE && Color.luminance(bg) < 0.5f
-        val lang = editorView.getSyntaxLanguage()
+        val lang = resolvePreviewLanguage(
+            tabTitle = activeTab?.title ?: "",
+            syntaxLangOverride = activeTab?.syntaxLangOverride,
+            detectedLang = editorView.getSyntaxLanguage()
+        )
         val html = MarkdownConverter.buildPreviewHtmlForLanguage(text, lang, isDark)
         val enableJs = (lang == SyntaxHighlighter.Lang.MARKDOWN) && MarkdownConverter.previewHtmlNeedsJavaScript(html)
         val previewHeight = (resources.displayMetrics.heightPixels * 0.72f).toInt().coerceAtLeast(300)
@@ -5315,8 +5576,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showShortcutHelpDialog() {
+        val theme = editorView.currentTheme
         val scroll = ScrollView(this).apply {
-            setPadding(36, 20, 36, 20)
+            setBackgroundColor(theme.bg)
+            setPadding(dpToPx(16), dpToPx(16), dpToPx(16), dpToPx(16))
         }
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -5324,92 +5587,47 @@ class MainActivity : AppCompatActivity() {
 
         container.addView(TextView(this).apply {
             text = getString(R.string.sc_dex_ime_tip)
-            textSize = 12f
-            setTextColor(Color.parseColor("#0F172A"))
-            setBackgroundColor(Color.parseColor("#E0F2FE"))
-            setPadding(20, 14, 20, 14)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(theme.text)
+            background = GradientDrawable().apply {
+                setColor(theme.surfaceBg)
+                setStroke(dpToPx(1), theme.chromeBorder)
+                cornerRadius = dpToPx(8).toFloat()
+            }
+            setPadding(dpToPx(12), dpToPx(12), dpToPx(12), dpToPx(12))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = (8 * resources.displayMetrics.density).toInt()
+                bottomMargin = dpToPx(12)
             }
         })
 
-        fun addCategory(title: String, items: List<Pair<String, String>>) {
-            container.addView(TextView(this).apply {
-                text = title
-                textSize = 14f
-                typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.parseColor("#0284C7"))
-                setPadding(0, 20, 0, 8)
-            })
-            for ((keys, desc) in items) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(0, 6, 0, 6)
-                }
-                val keyBadge = TextView(this).apply {
-                    text = keys
-                    textSize = 11.5f
-                    typeface = Typeface.MONOSPACE
-                    setTextColor(Color.parseColor("#0F172A"))
-                    setBackgroundColor(Color.parseColor("#E2E8F0"))
-                    setPadding(12, 6, 12, 6)
-                    layoutParams = LinearLayout.LayoutParams(
-                        (148 * resources.displayMetrics.density).toInt(),
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        marginEnd = (12 * resources.displayMetrics.density).toInt()
-                    }
-                }
-                val descView = TextView(this).apply {
-                    text = desc
-                    textSize = 12.5f
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                row.addView(keyBadge)
-                row.addView(descView)
-                container.addView(row)
+        val helpLines = parseShortcutHelpLines(getString(R.string.shortcut_help_body))
+        val formattedHelp = SpannableStringBuilder()
+        helpLines.forEachIndexed { idx, helpLine ->
+            if (idx > 0) formattedHelp.append('\n')
+            val start = formattedHelp.length
+            formattedHelp.append(helpLine.text)
+            if (helpLine.isSectionHeader) {
+                val end = formattedHelp.length
+                formattedHelp.setSpan(StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                formattedHelp.setSpan(ForegroundColorSpan(theme.infoText), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             }
         }
 
-        addCategory(getString(R.string.sc_cat_file), listOf(
-            "Ctrl + N" to getString(R.string.sc_desc_new),
-            "Ctrl + O" to getString(R.string.sc_desc_open),
-            "Ctrl + S" to getString(R.string.sc_desc_save),
-            "Ctrl + R / F5" to getString(R.string.cmd_reload_disk),
-            "Ctrl + Shift + R" to getString(R.string.sc_desc_recent),
-            "Ctrl + ," to getString(R.string.sc_desc_settings)
-        ))
-        addCategory(getString(R.string.sc_cat_edit), listOf(
-            "Ctrl + Z / Y" to getString(R.string.sc_desc_undo_redo),
-            "Ctrl + F / H" to getString(R.string.sc_desc_find_replace),
-            "Ctrl + Shift + F" to getString(R.string.sc_desc_filter),
-            "Ctrl + Arrows" to getString(R.string.sc_desc_word_move),
-            "Ctrl + Back/Del" to getString(R.string.sc_desc_word_del),
-            "Ctrl + Home/End" to getString(R.string.sc_desc_doc_edge)
-        ))
-        addCategory(getString(R.string.sc_cat_markdown), listOf(
-            "Ctrl + Shift + C" to getString(R.string.sc_desc_md_checkbox),
-            "Ctrl + 1 / 2 / 3" to getString(R.string.sc_desc_md_heading),
-            "Ctrl + Shift + K" to getString(R.string.sc_desc_md_codeblock),
-            "Ctrl + Shift + P" to getString(R.string.sc_desc_md_preview),
-            "Enter" to getString(R.string.sc_desc_md_smart_list)
-        ))
-        addCategory(getString(R.string.sc_cat_tools), listOf(
-            "Ctrl + D" to getString(R.string.sc_desc_diff),
-            "Ctrl + Shift + O" to getString(R.string.sc_desc_remote_open),
-            "Ctrl + Shift + U" to getString(R.string.sc_desc_remote_save),
-            "Ctrl + P" to getString(R.string.sc_desc_publish),
-            "Ctrl + T" to getString(R.string.sc_desc_theme_cycle),
-            "Ctrl + B" to getString(R.string.sc_desc_bookmark_toggle),
-            "F2 / Shift + F2" to getString(R.string.sc_desc_bookmark),
-            "Ctrl + \\" to getString(R.string.cmd_toggle_sidebar),
-            "F10" to getString(R.string.sc_desc_focus_menu),
-            "F1" to getString(R.string.sc_desc_help)
-        ))
+        container.addView(TextView(this).apply {
+            text = formattedHelp
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            typeface = Typeface.MONOSPACE
+            setLineSpacing(0f, 1.35f)
+            setTextColor(theme.text)
+            setTextIsSelectable(true)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        })
 
         scroll.addView(container)
         AlertDialog.Builder(this)
@@ -5446,6 +5664,21 @@ class MainActivity : AppCompatActivity() {
             }
             .create()
 
+        val btnParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            topMargin = (12 * resources.displayMetrics.density).toInt()
+        }
+        val checkUpdateBtn = Button(this).apply {
+            text = getString(R.string.about_btn_check_update)
+            setOnClickListener {
+                dialog.dismiss()
+                checkForUpdatesManually()
+            }
+        }
+        container.addView(checkUpdateBtn, btnParams)
+
         val feedbackBtn = Button(this).apply {
             text = getString(R.string.about_btn_feedback)
             setOnClickListener {
@@ -5453,14 +5686,121 @@ class MainActivity : AppCompatActivity() {
                 showFeedbackDialog()
             }
         }
-        val btnParams = LinearLayout.LayoutParams(
+        val feedbackBtnParams = LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
             topMargin = (12 * resources.displayMetrics.density).toInt()
         }
-        container.addView(feedbackBtn, btnParams)
+        container.addView(feedbackBtn, feedbackBtnParams)
         registerAndShowManagedDialog(dialog)
+    }
+
+    private fun maybeCheckForUpdatesOnLaunch() {
+        if (isCheckingUpdates) return
+        if (!UpdateChecker.shouldRunAutoCheck(
+                autoCheckEnabled = EditorSettings.autoCheckUpdates,
+                lastCheckTimeMs = EditorSettings.lastUpdateCheckTimeMs,
+                nowMs = System.currentTimeMillis()
+            )
+        ) {
+            return
+        }
+        isCheckingUpdates = true
+        lifecycleScope.launch {
+            try {
+                val release = withContext(Dispatchers.IO) {
+                    UpdateChecker.fetchLatestRelease()
+                }
+                if (isFinishing || isDestroyed || release == null) return@launch
+                EditorSettings.lastUpdateCheckTimeMs = System.currentTimeMillis()
+                EditorSettings.saveUpdateCheckState(this@MainActivity)
+                if (!isAppLocked && UpdateChecker.shouldNotifyUpdate(
+                        latestTag = release.tagName,
+                        currentVersion = BuildConfig.VERSION_NAME,
+                        skippedVersion = EditorSettings.skippedUpdateVersion,
+                        isManual = false
+                    )
+                ) {
+                    showUpdateAvailableDialog(release)
+                }
+            } finally {
+                isCheckingUpdates = false
+            }
+        }
+    }
+
+    private fun checkForUpdatesManually() {
+        if (isCheckingUpdates) return
+        isCheckingUpdates = true
+        Toast.makeText(this, getString(R.string.toast_checking_updates), Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            try {
+                val release = withContext(Dispatchers.IO) {
+                    UpdateChecker.fetchLatestRelease()
+                }
+                if (isFinishing || isDestroyed) return@launch
+                if (release == null) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_update_check_failed),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                }
+                EditorSettings.lastUpdateCheckTimeMs = System.currentTimeMillis()
+                EditorSettings.saveUpdateCheckState(this@MainActivity)
+                if (UpdateChecker.isNewerVersion(release.tagName, BuildConfig.VERSION_NAME)) {
+                    showUpdateAvailableDialog(release)
+                } else {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.toast_update_latest, BuildConfig.VERSION_NAME),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            } finally {
+                isCheckingUpdates = false
+            }
+        }
+    }
+
+    private fun showUpdateAvailableDialog(release: ReleaseInfo) {
+        if (isFinishing || isDestroyed) return
+        val summary = UpdateChecker.summarizeReleaseBody(release.body)
+        val notesSection = if (summary.isNotEmpty()) {
+            "${getString(R.string.update_dialog_notes_header)}\n$summary"
+        } else {
+            getString(R.string.update_dialog_no_notes)
+        }
+        val bodyText = "${getString(R.string.update_dialog_version, release.tagName, BuildConfig.VERSION_NAME)}\n\n$notesSection"
+
+        val density = resources.displayMetrics.density
+        val hPad = (24 * density).toInt()
+        val vPad = (16 * density).toInt()
+        val tv = TextView(this).apply {
+            text = bodyText
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setLineSpacing(0f, 1.25f)
+            setPadding(hPad, vPad, hPad, vPad)
+            setTextIsSelectable(true)
+        }
+        val scroll = ScrollView(this).apply {
+            addView(tv)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.update_dialog_title))
+            .setView(scroll)
+            .setPositiveButton(getString(R.string.update_btn_download)) { _, _ ->
+                openExternalUrl(release.htmlUrl)
+            }
+            .setNeutralButton(getString(R.string.update_btn_skip)) { _, _ ->
+                EditorSettings.skippedUpdateVersion = release.versionName
+                EditorSettings.saveUpdateCheckState(this)
+            }
+            .setNegativeButton(getString(R.string.update_btn_later), null)
+            .showManaged()
     }
 
     private fun showFeedbackDialog() {
@@ -5587,8 +5927,25 @@ class MainActivity : AppCompatActivity() {
                 KeyEvent.KEYCODE_F1 -> { showShortcutHelpDialog(); return true }
                 KeyEvent.KEYCODE_F2 -> { jumpToNextBookmark(forward = !isShift); return true }
                 KeyEvent.KEYCODE_F5 -> { reloadCurrentTabFromDisk(); return true }
+                KeyEvent.KEYCODE_F6 -> {
+                    val nextRegion = FocusCycle.nextForF6(
+                        current = currentFocusRegion(),
+                        hasTabBar = firstFocusableChild(tabBar) != null,
+                        hasQuickBar = EditorSettings.showQuickBar && quickScroll.visibility == View.VISIBLE && firstFocusableChild(quickBar) != null,
+                        reverse = isShift
+                    )
+                    moveFocusToRegion(nextRegion)
+                    return true
+                }
                 KeyEvent.KEYCODE_F10 -> {
-                    moveFocusToRegion(FocusCycle.nextForF10(currentFocusRegion()))
+                    if (activePopupMenu != null) {
+                        activePopupMenu?.dismiss()
+                        activePopupMenu = null
+                        focusEditorCleanly()
+                    } else {
+                        moveFocusToRegion(FocusRegion.MENU)
+                        showMainUnifiedMenu(btnHamburgerMenu)
+                    }
                     return true
                 }
             }
@@ -5672,17 +6029,14 @@ class MainActivity : AppCompatActivity() {
                     KeyEvent.KEYCODE_BACKSLASH -> { toggleSidebar(); return true }
                     KeyEvent.KEYCODE_D -> { showComparePickerDialog(); return true }
                     KeyEvent.KEYCODE_I -> {
-                        if (event.isShiftPressed) launchPicker(imagePickerLauncher, arrayOf("image/*"))
-                        else showStatsDialog()
+                        when (resolveCtrlIAction(event.isShiftPressed, event.metaState)) {
+                            CtrlIAction.INSERT_IMAGE -> launchPicker(imagePickerLauncher, arrayOf("image/*"))
+                            CtrlIAction.SHOW_STATS -> showStatsDialog()
+                        }
                         return true
                     }
                     KeyEvent.KEYCODE_E -> { toggleEncoding(); return true }
-                    KeyEvent.KEYCODE_T -> {
-                        val next = editorView.cycleTheme()
-                        syncChromeColors()
-                        Toast.makeText(this, getString(R.string.toast_theme_changed, getString(next.labelResId)), Toast.LENGTH_SHORT).show()
-                        return true
-                    }
+                    KeyEvent.KEYCODE_T -> { cycleEditorTheme(); return true }
                     KeyEvent.KEYCODE_L -> {
                         val on = editorView.toggleLineNumbers()
                         Toast.makeText(this, getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
@@ -5699,13 +6053,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun currentFocusRegion(): FocusRegion {
         val focused = currentFocus ?: return FocusRegion.OTHER
-        return when {
-            focused == editorView -> FocusRegion.EDITOR
-            isDescendantOf(focused, menuBar) -> FocusRegion.MENU
-            isDescendantOf(focused, quickBar) -> FocusRegion.QUICK
-            isDescendantOf(focused, bottomBar) -> FocusRegion.STATUS
-            else -> FocusRegion.OTHER
-        }
+        return resolveFocusRegion(
+            isEditor = focused == editorView,
+            isInTabBar = isDescendantOf(focused, tabBar),
+            isInMenuBar = isDescendantOf(focused, menuBar),
+            isInQuickBar = isDescendantOf(focused, quickBar),
+            isInBottomBar = isDescendantOf(focused, bottomBar)
+        )
     }
 
     private fun isDescendantOf(view: View, ancestor: View): Boolean {
@@ -5726,11 +6080,19 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun moveFocusToRegion(region: FocusRegion) {
-        if (region != FocusRegion.MENU) {
-            focusEditorCleanly()
-            return
+        val target: View? = when (region) {
+            FocusRegion.MENU -> if (::btnHamburgerMenu.isInitialized) btnHamburgerMenu else firstFocusableChild(menuBar)
+            FocusRegion.TAB -> {
+                val activeChip = if (currentTabIndex in 0 until tabBar.childCount) {
+                    tabBar.getChildAt(currentTabIndex)?.takeIf { it.visibility == View.VISIBLE && it.isFocusable && it.isEnabled }
+                } else null
+                activeChip ?: firstFocusableChild(tabBar)
+            }
+            FocusRegion.QUICK -> if (EditorSettings.showQuickBar && quickScroll.visibility == View.VISIBLE) {
+                firstFocusableChild(quickBar)
+            } else null
+            else -> null
         }
-        val target = firstFocusableChild(menuBar)
         if (target == null) {
             focusEditorCleanly()
             return
@@ -5768,22 +6130,30 @@ class MainActivity : AppCompatActivity() {
         tv.setTextColor(theme.text)
     }
 
+    private fun styleHamburgerMenuButton(isFocused: Boolean) {
+        if (!::editorView.isInitialized || !::btnHamburgerMenu.isInitialized) return
+        val theme = editorView.currentTheme
+        btnHamburgerMenu.background = GradientDrawable().apply {
+            cornerRadius = dpToPx(8).toFloat()
+            if (isFocused) {
+                setColor(theme.selectionBg)
+                setStroke(dpToPx(2), theme.accent)
+            } else {
+                setColor(Color.TRANSPARENT)
+            }
+        }
+        if (::hamburgerIconView.isInitialized) {
+            hamburgerIconView.setTextColor(if (isFocused) theme.text else theme.topBarText)
+        }
+        if (::hamburgerF10Caption.isInitialized) {
+            hamburgerF10Caption.setTextColor(resolveMenuShortcutCaptionColor(theme, isFocused))
+            hamburgerF10Caption.background = null
+        }
+    }
+
     private fun styleFlatButton(btn: TextView, isActive: Boolean = false, isFocused: Boolean = false) {
         if (!::editorView.isInitialized) return
         val theme = editorView.currentTheme
-        if (btn in menuBarButtons) {
-            btn.background = GradientDrawable().apply {
-                cornerRadius = dpToPx(8).toFloat()
-                if (isFocused) {
-                    setColor(theme.selectionBg)
-                    setStroke(dpToPx(2), theme.accent)
-                } else {
-                    setColor(Color.TRANSPARENT)
-                }
-            }
-            btn.setTextColor(if (isFocused) theme.text else theme.topBarText)
-            return
-        }
         val isPageToggle = (btn == btnPhonePageToggle)
         btn.background = GradientDrawable().apply {
             cornerRadius = dpToPx(8).toFloat()
@@ -5823,15 +6193,19 @@ class MainActivity : AppCompatActivity() {
         val topBarColor = theme.topBarBg
         val subBarColor = if (isConsole) Color.parseColor("#9FBEE7") else theme.chromeBg
         menuBar.setBackgroundColor(topBarColor)
-        tabBar.setBackgroundColor(theme.chromeBg)
+        if (::tabScroll.isInitialized) {
+            tabScroll.setBackgroundColor(Color.TRANSPARENT)
+        }
+        tabBar.setBackgroundColor(Color.TRANSPARENT)
+        quickScroll.setBackgroundColor(subBarColor)
         quickBar.setBackgroundColor(subBarColor)
         bottomBar.setBackgroundColor(theme.chromeBg)
         menuDivider.setBackgroundColor(theme.chromeBorder)
-        tabDivider.setBackgroundColor(theme.chromeBorder)
         quickDivider.setBackgroundColor(theme.chromeBorder)
         bottomDivider.setBackgroundColor(theme.chromeBorder)
         styleStatusText(statusText, statusText.isFocused)
 
+        styleHamburgerMenuButton(isFocused = ::btnHamburgerMenu.isInitialized && btnHamburgerMenu.isFocused)
         flatButtons.forEach { btn ->
             val active = (btn == btnSelectMode && editorView.isSelectionMode) ||
                 (btn == btnScrapMode && isScrapMode)
@@ -6290,6 +6664,12 @@ class MainActivity : AppCompatActivity() {
             .showManaged()
     }
 
+    private fun cycleEditorTheme() {
+        val next = editorView.cycleTheme()
+        syncChromeColors()
+        Toast.makeText(this, getString(R.string.toast_theme_changed, getString(next.labelResId)), Toast.LENGTH_SHORT).show()
+    }
+
     private fun showCommandPalette() {
         val commands = listOf(
             CommandItem("new_file", getString(R.string.cmd_new_file), "new file 새 파일 blank", "Ctrl+N") { createNewBlankTab() },
@@ -6299,34 +6679,45 @@ class MainActivity : AppCompatActivity() {
             CommandItem("save", getString(R.string.cmd_save), "save 저장", "Ctrl+S") { saveCurrentTab() },
             CommandItem("save_as", getString(R.string.cmd_save_as), "save as 다른 이름으로 저장", "Ctrl+Shift+S") { launchSaveAsPicker(tabs.getOrNull(currentTabIndex)?.title ?: getString(R.string.tab_untitled)) },
             CommandItem("recent", getString(R.string.cmd_recent_files), "recent files 최근 파일", "Ctrl+Shift+R") { showRecentFilesDialog() },
-            CommandItem("webdav_open", getString(R.string.cmd_webdav_open), "webdav open server 원격 열기", "") { showWebDavBrowserDialog(isSaveMode = false) },
             CommandItem("remote_open", getString(R.string.cmd_remote_open), "import pull webdav github notion remote 원격 저장소 불러오기 열기", "Ctrl+Shift+O") { showRemoteStoragePickerDialog(isSaveMode = false) },
             CommandItem("remote_save", getString(R.string.cmd_remote_save), "export save copy webdav github notion saf storage 다른 저장소 저장 전송", "Ctrl+Shift+U") { showRemoteStoragePickerDialog(isSaveMode = true) },
             CommandItem("webdav_cfg", getString(R.string.cmd_webdav_config), "webdav config settings 서버 설정", "") { showWebDavConfigDialog() },
             CommandItem("compare", getString(R.string.cmd_compare), "compare diff 비교", "Ctrl+D") { showComparePickerDialog() },
-            CommandItem("find", getString(R.string.cmd_find), "find search 찾기 검색", "Ctrl+F") { showFindReplaceDialog() },
-            CommandItem("replace", getString(R.string.cmd_replace), "replace 바꾸기 치환", "Ctrl+H") { showFindReplaceDialog() },
+            CommandItem("find_replace", getString(R.string.cmd_replace), "find replace search 찾기 검색 바꾸기 치환", "Ctrl+F / Ctrl+H") { showFindReplaceDialog() },
+            CommandItem("line_filter", getString(R.string.cmd_line_filter), "filter lines extract 줄 필터링 추출", "Ctrl+Shift+F") { showLineFilterDialog() },
             CommandItem("line_sort_asc", getString(R.string.line_tool_sort_asc), "sort lines ascending 오름차순 줄 정렬", "") { editorView.applyLineTransform { LargeTextEditorView.sortLinesAscending(it) } },
             CommandItem("line_sort_desc", getString(R.string.line_tool_sort_desc), "sort lines descending 내림차순 줄 정렬", "") { editorView.applyLineTransform { LargeTextEditorView.sortLinesDescending(it) } },
             CommandItem("line_unique", getString(R.string.line_tool_remove_dups), "unique remove duplicate lines 중복 줄 제거", "") { editorView.applyLineTransform { LargeTextEditorView.removeDuplicateLines(it) } },
             CommandItem("line_clean", getString(R.string.line_tool_trim_and_clean), "trim trailing whitespace blank lines 공백 빈 줄 제거", "") { editorView.applyLineTransform { LargeTextEditorView.trimTrailingAndRemoveBlankLines(it) } },
-            CommandItem("stats", getString(R.string.cmd_stats), "stats count words chars 문서 통계 글자 단어", "Ctrl+Shift+G") { showStatsDialog() },
+            CommandItem("stats", getString(R.string.cmd_stats), "stats count words chars 문서 통계 글자 단어", "Ctrl+I / Ctrl+Shift+G") { showStatsDialog() },
             CommandItem("goto", getString(R.string.cmd_goto_line), "goto line jump 줄 이동", "Ctrl+G") { showJumpDialog() },
             CommandItem("bookmark_list", getString(R.string.cmd_bookmarks), "bookmark list 북마크 목록", "Ctrl+Shift+B") { showBookmarkListDialog() },
             CommandItem("bookmark_next", getString(R.string.cmd_next_bookmark), "next bookmark 다음 북마크", "F2") { jumpToNextBookmark(forward = true) },
-            CommandItem("theme", getString(R.string.cmd_switch_theme), "theme color 테마 색상", "Ctrl+T") { showThemePickerDialog() },
+            CommandItem("bookmark_prev", getString(R.string.cmd_prev_bookmark), "previous bookmark 이전 북마크", "Shift+F2") { jumpToNextBookmark(forward = false) },
+            CommandItem("toggle_checkbox", getString(R.string.cmd_toggle_checkbox), "checkbox markdown todo 체크박스 할일", "Ctrl+Shift+C") { editorView.toggleMarkdownCheckbox() },
+            CommandItem("wrap_code_block", getString(R.string.cmd_wrap_code_block), "code block markdown wrap fence 코드 블록 감싸기", "Ctrl+Shift+K") { editorView.wrapSelectionWithCodeBlock() },
+            CommandItem("insert_image", getString(R.string.cmd_insert_image), "insert image photo markdown 이미지 삽입 사진", "Ctrl+Shift+I") { launchPicker(imagePickerLauncher, arrayOf("image/*")) },
+            CommandItem("toggle_line_numbers", getString(R.string.cmd_toggle_line_numbers), "line numbers gutter 줄번호", "Ctrl+L") {
+                val on = editorView.toggleLineNumbers()
+                Toast.makeText(this, getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
+            },
+            CommandItem("scrap_mode", getString(R.string.tooltip_scrap), "scrap clipboard collect 스크랩 클립보드", "") { toggleScrapMode() },
+            CommandItem("theme", getString(R.string.cmd_switch_theme), "theme color cycle 테마 색상 순환", "Ctrl+T") { cycleEditorTheme() },
             CommandItem("encoding", getString(R.string.cmd_change_encoding), "encoding charset 인코딩", "Ctrl+E") { toggleEncoding() },
             CommandItem("line_ending", getString(R.string.cmd_line_ending), "line ending lf crlf 줄바꿈", "") { showLineEndingDialog() },
             CommandItem("syntax", getString(R.string.cmd_syntax_lang), "syntax language highlight 구문 언어", "") { showSyntaxLanguageDialog() },
             CommandItem("md_preview", getString(R.string.cmd_md_preview), "markdown preview html 마크다운 미리보기", "Ctrl+Shift+P") { showMarkdownPreviewDialog() },
             CommandItem("publish", getString(R.string.cmd_publish), "publish wordpress github notion 외부 발행 게시", "Ctrl+P") { showPublishDialog() },
+            CommandItem("publish_accounts", getString(R.string.settings_publish_accounts_btn), "publish accounts wordpress github notion token 외부 발행 계정 토큰", "") { showPublishAccountsDialog() },
             CommandItem("lock", getString(R.string.cmd_app_lock), "lock biometric security 잠금 생체", "") { if (canUseAppLock()) lockApp(triggerPrompt = true) },
             CommandItem("settings", getString(R.string.cmd_settings), "settings preferences 설정", "Ctrl+,") { showSettingsDialog() },
             CommandItem("shortcuts", getString(R.string.cmd_shortcuts), "shortcuts help 단축키 도움말", "F1") { showShortcutHelpDialog() },
             CommandItem("user_guide", getString(R.string.cmd_user_guide), "user guide welcome html 시작하기 사용 설명서 가이드", "") { showHtmlUserGuideDialog() },
+            CommandItem("about", getString(R.string.menu_tools_about), "about version update support feedback 앱 정보 업데이트 후원", "") { showAboutDialog() },
             CommandItem("close_tab", getString(R.string.cmd_close_tab), "close tab 탭 닫기", "Ctrl+W") { requestCloseTab(currentTabIndex) },
             CommandItem("zoom_in", getString(R.string.cmd_zoom_in), "zoom in font larger 글자 크게", "Ctrl++") { editorView.changeFontSize(2f) },
-            CommandItem("zoom_out", getString(R.string.cmd_zoom_out), "zoom out font smaller 글자 작게", "Ctrl+-") { editorView.changeFontSize(-2f) }
+            CommandItem("zoom_out", getString(R.string.cmd_zoom_out), "zoom out font smaller 글자 작게", "Ctrl+-") { editorView.changeFontSize(-2f) },
+            CommandItem("zoom_reset", getString(R.string.cmd_zoom_reset), "zoom reset font default 글자 크기 초기화 기본", "Ctrl+0") { editorView.resetFontSize() }
         )
         var paletteDialog: android.app.Dialog? = null
         paletteDialog = CommandPalette.show(this, editorView.currentTheme, commands) {
@@ -6346,10 +6737,29 @@ class MainActivity : AppCompatActivity() {
         updateStatusBarCompactness()
     }
 
-    private fun updateStatusBarCompactness() {
-        val widthDp = resources.configuration.screenWidthDp
-        lineEndingText.visibility = if (widthDp < 480) View.GONE else View.VISIBLE
-        syntaxText.visibility = if (widthDp < 560) View.GONE else View.VISIBLE
+    private fun updateStatusBarCompactness(config: Configuration = resources.configuration) {
+        if (!::lineEndingText.isInitialized || !::syntaxText.isInitialized ||
+            !::encodingText.isInitialized || !::themeText.isInitialized || !::btnKeyboard.isInitialized
+        ) {
+            return
+        }
+        val widthDp = config.screenWidthDp
+        val metrics = computeDynamicBarMetrics(isDexOrHardwareKeyboardMode(config), widthDp)
+        lineEndingText.visibility = if (shouldShowStatusLineEndingChip(widthDp)) View.VISIBLE else View.GONE
+        syntaxText.visibility = if (shouldShowStatusSyntaxChip(widthDp)) View.VISIBLE else View.GONE
+        val padH = dpToPx(metrics.statusChipPadHDp)
+        val padV = dpToPx(metrics.statusChipPadVDp)
+        val marginPx = dpToPx(2)
+        listOf(encodingText, lineEndingText, syntaxText, themeText, btnKeyboard).forEach { chip ->
+            chip.setPadding(padH, padV, padH, padV)
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusChipSp)
+            chip.maxLines = 1
+            chip.isSingleLine = true
+            (chip.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                lp.setMargins(marginPx, marginPx, marginPx, marginPx)
+                chip.layoutParams = lp
+            }
+        }
     }
 
     private fun showLineEndingDialog() {
@@ -6378,15 +6788,21 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.status_syntax_title))
             .setSingleChoiceItems(names, checked) { dialog, which ->
                 val chosenLang = langs[which]
+                val baseUntitled = getString(R.string.tab_untitled).substringBeforeLast('.')
                 if (tabs.isEmpty() || currentTabIndex < 0 || currentTabIndex !in tabs.indices) {
                     val defaultCs = try { Charset.forName(EditorSettings.defaultEncoding) } catch (_: Exception) { Charsets.UTF_8 }
-                    val baseUntitled = getString(R.string.tab_untitled).substringBeforeLast('.')
                     val newIdx = createTabForSelectedLanguage(tabs, currentTabIndex, chosenLang, defaultCs, baseUntitled)
                     switchToTab(newIdx)
                     editorView.setSyntaxLanguage(chosenLang)
                     saveOpenTabsState()
                 } else {
+                    val tab = tabs[currentTabIndex]
+                    val renamed = applySyntaxLanguageToTab(tab, chosenLang, untitledFallback = baseUntitled)
                     editorView.setSyntaxLanguage(chosenLang)
+                    if (renamed) {
+                        rebuildTabBar()
+                    }
+                    saveOpenTabsState()
                 }
                 updateInteractiveStatusBar()
                 dialog.dismiss()
@@ -6457,10 +6873,18 @@ class MainActivity : AppCompatActivity() {
             ).apply { bottomMargin = 16 })
         }
 
-        addActionBtn(getString(R.string.empty_btn_new_file)) { createNewBlankTab() }
-        addActionBtn(getString(R.string.empty_btn_open_saf)) { launchPicker(openFileLauncher, arrayOf("*/*")) }
-        addActionBtn(getString(R.string.empty_btn_open_webdav)) { showWebDavBrowserDialog(isSaveMode = false) }
-        addActionBtn(getString(R.string.empty_btn_recent)) { showRecentFilesDialog() }
+        for (action in buildEmptyStateActions()) {
+            when (action) {
+                EmptyStateAction.NEW_FILE ->
+                    addActionBtn(getString(R.string.empty_btn_new_file)) { createNewBlankTab() }
+                EmptyStateAction.OPEN_EXTERNAL ->
+                    addActionBtn(getString(R.string.empty_btn_open_external)) {
+                        showRemoteImportSourceDialog(includeLocalSaf = true)
+                    }
+                EmptyStateAction.RECENT_FILES ->
+                    addActionBtn(getString(R.string.empty_btn_recent)) { showRecentFilesDialog() }
+            }
+        }
 
         return ScrollView(this).apply {
             isFillViewport = true
@@ -6629,6 +7053,195 @@ class MainActivity : AppCompatActivity() {
             return if (base.isNotEmpty()) WebDavClient.normalizeDirUrl(base) else ""
         }
 
+        const val MENU_SHORTCUT_CAPTION_TEXT = "F10"
+        const val MENU_SHORTCUT_CAPTION_SP = 8f
+        const val STATUS_BAR_TEXT_SP = 12f
+        const val STATUS_CHIP_COMPACT_SP = 11f
+        const val STATUS_CHIP_REGULAR_SP = 12f
+
+        data class DynamicBarMetrics(
+            val headerMinHeightDp: Int,
+            val headerPadHDp: Int,
+            val menuButtonMinSizeDp: Int,
+            val menuButtonPadVDp: Int,
+            val hamburgerIconSp: Float,
+            val f10CaptionSp: Float,
+            val showF10Caption: Boolean,
+            val statusTextSp: Float,
+            val statusChipSp: Float,
+            val statusChipPadHDp: Int,
+            val statusChipPadVDp: Int,
+            val bottomBarPadHDp: Int,
+            val bottomBarPadVDp: Int,
+            val quickBarPadHDp: Int
+        )
+
+        fun computeDynamicBarMetrics(
+            isDexOrHardwareKeyboard: Boolean,
+            screenWidthDp: Int
+        ): DynamicBarMetrics {
+            val isNarrow = screenWidthDp <= 600
+            val isCompactStatus = screenWidthDp < 560
+            return DynamicBarMetrics(
+                headerMinHeightDp = resolveUnifiedHeaderMinHeightDp(isDexOrHardwareKeyboard),
+                headerPadHDp = if (isNarrow) 4 else 8,
+                menuButtonMinSizeDp = if (isDexOrHardwareKeyboard) 32 else 40,
+                menuButtonPadVDp = if (isDexOrHardwareKeyboard) 4 else 8,
+                hamburgerIconSp = 16f,
+                f10CaptionSp = MENU_SHORTCUT_CAPTION_SP,
+                showF10Caption = shouldShowMenuShortcutCaption(isDexOrHardwareKeyboard),
+                statusTextSp = STATUS_BAR_TEXT_SP,
+                statusChipSp = if (isCompactStatus) STATUS_CHIP_COMPACT_SP else STATUS_CHIP_REGULAR_SP,
+                statusChipPadHDp = if (isCompactStatus) 8 else 12,
+                statusChipPadVDp = if (isCompactStatus) 4 else 8,
+                bottomBarPadHDp = if (isNarrow) 8 else 12,
+                bottomBarPadVDp = if (isNarrow) 4 else 8,
+                quickBarPadHDp = if (isNarrow) 4 else 8
+            )
+        }
+
+        data class ShortcutHelpLine(
+            val text: String,
+            val isSectionHeader: Boolean,
+            val isBlank: Boolean
+        )
+
+        fun parseShortcutHelpLines(raw: String): List<ShortcutHelpLine> {
+            val normalized = raw
+                .replace("\r\n", "\n")
+                .replace("\r", "\n")
+                .replace("\\n", "\n")
+            return normalized.split('\n').map { line ->
+                val trimmed = line.trim()
+                ShortcutHelpLine(
+                    text = trimmed,
+                    isSectionHeader = trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length > 2,
+                    isBlank = trimmed.isEmpty()
+                )
+            }
+        }
+
+        fun shouldShowMenuShortcutCaption(isDexOrHardwareKeyboard: Boolean): Boolean =
+            isDexOrHardwareKeyboard
+
+        fun resolveMenuShortcutCaptionColor(
+            theme: EditorTheme,
+            isFocused: Boolean
+        ): Int = if (isFocused) {
+            theme.mutedText
+        } else {
+            EditorTheme.applyMutedAlpha(theme.topBarText)
+        }
+
+        data class HeaderTabChipTextColors(
+            val titleColor: Int,
+            val prefixColor: Int,
+            val closeColor: Int
+        )
+
+        fun resolveUnifiedHeaderMinHeightDp(isDexOrHardwareKeyboard: Boolean): Int =
+            if (isDexOrHardwareKeyboard) 40 else 44
+
+        fun resolveFocusRegion(
+            isEditor: Boolean,
+            isInTabBar: Boolean,
+            isInMenuBar: Boolean,
+            isInQuickBar: Boolean,
+            isInBottomBar: Boolean
+        ): FocusRegion = when {
+            isEditor -> FocusRegion.EDITOR
+            isInTabBar -> FocusRegion.TAB
+            isInMenuBar -> FocusRegion.MENU
+            isInQuickBar -> FocusRegion.QUICK
+            isInBottomBar -> FocusRegion.STATUS
+            else -> FocusRegion.OTHER
+        }
+
+        fun resolveHeaderTabChipTextColors(
+            theme: EditorTheme,
+            isSelected: Boolean,
+            isFocused: Boolean,
+            isModified: Boolean
+        ): HeaderTabChipTextColors {
+            val onCardSurface = isSelected || isFocused
+            val titleColor = if (onCardSurface) {
+                theme.text
+            } else {
+                EditorTheme.applyMutedAlpha(theme.topBarText)
+            }
+            val prefixColor = when {
+                isModified -> if (!onCardSurface && theme == EditorTheme.CONSOLE_CHROME) theme.accent else theme.errorText
+                isSelected -> theme.accent
+                isFocused -> theme.text
+                else -> EditorTheme.applyMutedAlpha(theme.topBarText)
+            }
+            val closeColor = if (onCardSurface) {
+                theme.text
+            } else {
+                EditorTheme.applyMutedAlpha(theme.topBarText)
+            }
+            return HeaderTabChipTextColors(
+                titleColor = titleColor,
+                prefixColor = prefixColor,
+                closeColor = closeColor
+            )
+        }
+
+        fun isUnsavedTab(
+            hasLocalUri: Boolean,
+            webDavUrl: String?,
+            notionPageId: String?,
+            remoteGitHubPath: String?
+        ): Boolean =
+            !hasLocalUri &&
+                webDavUrl.isNullOrBlank() &&
+                notionPageId.isNullOrBlank() &&
+                remoteGitHubPath.isNullOrBlank()
+
+        fun isUnsavedTab(tab: TabSession): Boolean =
+            isUnsavedTab(
+                hasLocalUri = tab.uri != null,
+                webDavUrl = tab.webDavUrl,
+                notionPageId = tab.notionPageId,
+                remoteGitHubPath = tab.remoteGitHubPath
+            )
+
+        fun applySyntaxLanguageToTab(
+            tab: TabSession,
+            chosenLang: SyntaxHighlighter.Lang,
+            untitledFallback: String = "Untitled",
+            hasLocalUri: Boolean = (tab.uri != null)
+        ): Boolean {
+            tab.syntaxLangOverride = chosenLang
+            if (!isUnsavedTab(hasLocalUri, tab.webDavUrl, tab.notionPageId, tab.remoteGitHubPath)) return false
+            val trimmedTitle = tab.title.trim()
+            val dotIdx = trimmedTitle.lastIndexOf('.')
+            val baseName = if (dotIdx > 0) trimmedTitle.substring(0, dotIdx) else trimmedTitle
+            if (!MarkdownConverter.isUntitledBaseTitle(baseName, untitledFallback)) return false
+            val newExt = defaultExtensionForLang(chosenLang)
+            val newTitle = "$baseName.$newExt"
+            if (newTitle == tab.title) return false
+            tab.title = newTitle
+            return true
+        }
+
+        fun resolvePreviewLanguage(
+            tabTitle: String,
+            syntaxLangOverride: SyntaxHighlighter.Lang?,
+            detectedLang: SyntaxHighlighter.Lang
+        ): SyntaxHighlighter.Lang {
+            if (syntaxLangOverride == SyntaxHighlighter.Lang.MARKDOWN ||
+                detectedLang == SyntaxHighlighter.Lang.MARKDOWN
+            ) {
+                return SyntaxHighlighter.Lang.MARKDOWN
+            }
+            val lower = tabTitle.trim().lowercase(Locale.ROOT)
+            if (lower.endsWith(".md") || lower.endsWith(".markdown") || lower.endsWith(".mdown") || lower.endsWith(".mkd")) {
+                return syntaxLangOverride ?: SyntaxHighlighter.Lang.MARKDOWN
+            }
+            return syntaxLangOverride ?: detectedLang
+        }
+
         fun defaultExtensionForLang(lang: SyntaxHighlighter.Lang): String = when (lang) {
             SyntaxHighlighter.Lang.MARKDOWN -> "md"
             SyntaxHighlighter.Lang.KOTLIN_JAVA -> "kt"
@@ -6695,6 +7308,110 @@ class MainActivity : AppCompatActivity() {
             return "$modPrefix$sourcePrefix${tab.title}"
         }
 
+        val UNIFIED_MENU_TOP_LEVEL_CATEGORIES: List<String> = listOf(
+            "file",
+            "edit",
+            "navigate",
+            "tools"
+        )
+
+        val UNIFIED_MENU_CATEGORY_ITEM_COUNTS: Map<String, Int> = mapOf(
+            "file" to 12,
+            "edit" to 9,
+            "navigate" to 7,
+            "tools" to 18
+        )
+
+        val UNIFIED_MENU_TOOLS_SPECIAL_ITEMS: Set<String> = setOf(
+            "settings",
+            "syntax_lang",
+            "line_ending"
+        )
+
+        fun shouldShowStatusLineEndingChip(screenWidthDp: Int): Boolean = screenWidthDp >= 480
+
+        fun shouldShowStatusSyntaxChip(screenWidthDp: Int): Boolean = screenWidthDp >= 0
+
+        enum class CtrlIAction { SHOW_STATS, INSERT_IMAGE }
+
+        fun resolveCtrlIAction(isShiftPressed: Boolean, metaState: Int): CtrlIAction {
+            val isShift = isShiftPressed || (metaState and KeyEvent.META_SHIFT_MASK) != 0
+            return if (isShift) CtrlIAction.INSERT_IMAGE else CtrlIAction.SHOW_STATS
+        }
+
+        enum class ThemeActionBehavior { CYCLE_THEME, SHOW_PICKER }
+
+        fun resolveCtrlTBehavior(source: String): ThemeActionBehavior = when (source) {
+            "keyboard", "menu", "palette" -> ThemeActionBehavior.CYCLE_THEME
+            "status_bar" -> ThemeActionBehavior.SHOW_PICKER
+            else -> ThemeActionBehavior.CYCLE_THEME
+        }
+
+        fun extractCompactWebDavPath(webDavUrl: String, fallbackName: String): String {
+            return try {
+                val pathPart = webDavUrl
+                    .substringAfter("://", webDavUrl)
+                    .substringAfter('/', "")
+                    .substringBefore('?')
+                    .substringBefore('#')
+                    .trim('/')
+                if (pathPart.isEmpty()) return fallbackName
+                val decodedSegments = pathPart.split('/').filter { it.isNotBlank() }.map { seg ->
+                    try {
+                        java.net.URLDecoder.decode(seg, "UTF-8")
+                    } catch (_: Exception) {
+                        seg
+                    }
+                }
+                if (decodedSegments.isEmpty()) fallbackName
+                else decodedSegments.takeLast(2).joinToString("/")
+            } catch (_: Exception) {
+                fallbackName
+            }
+        }
+
+        fun formatHeaderTabTitle(tab: TabSession?, fallbackTitle: String = "TextEdit"): String {
+            if (tab == null) return fallbackTitle
+            val modPrefix = if (tab.isModified) "\u25CF " else ""
+            return when {
+                !tab.remoteGitHubPath.isNullOrBlank() ->
+                    "$modPrefix[G] ${tab.remoteGitHubPath!!.trim().trimStart('/')}"
+                !tab.webDavUrl.isNullOrBlank() ->
+                    "$modPrefix[W] ${extractCompactWebDavPath(tab.webDavUrl!!, tab.title)}"
+                !tab.notionPageId.isNullOrBlank() ->
+                    "$modPrefix[N] ${tab.notionTitle?.trim()?.takeIf { it.isNotEmpty() } ?: tab.title}"
+                else -> formatTabDisplayTitle(tab)
+            }
+        }
+
+        fun resolveQuickBarTooltipResId(
+            action: QuickBarAction,
+            isPhoneCursorPage: Boolean = false
+        ): Int = when (action) {
+            QuickBarAction.TOGGLE_PHONE_PAGE ->
+                if (isPhoneCursorPage) R.string.quick_cd_page_actions else R.string.quick_cd_page_cursor
+            QuickBarAction.SAVE -> R.string.menu_file_save
+            QuickBarAction.UNDO -> R.string.menu_edit_undo
+            QuickBarAction.REDO -> R.string.menu_edit_redo
+            QuickBarAction.FIND -> R.string.tooltip_find
+            QuickBarAction.PREVIEW -> R.string.menu_tools_md_preview
+            QuickBarAction.PUBLISH -> R.string.tooltip_publish
+            QuickBarAction.SELECT_MODE -> R.string.menu_edit_select_mode
+            QuickBarAction.COPY -> R.string.menu_edit_copy
+            QuickBarAction.PASTE -> R.string.menu_edit_paste
+            QuickBarAction.BOOKMARK -> R.string.menu_bookmark_toggle
+            QuickBarAction.SCRAP_MODE -> R.string.tooltip_scrap
+            QuickBarAction.TAB -> R.string.tooltip_key_tab
+            QuickBarAction.ESC -> R.string.tooltip_key_esc
+            QuickBarAction.HOME -> R.string.tooltip_key_home
+            QuickBarAction.END -> R.string.tooltip_key_end
+            QuickBarAction.ARROW_UP -> R.string.tooltip_arrow_up
+            QuickBarAction.ARROW_DOWN -> R.string.tooltip_arrow_down
+            QuickBarAction.ARROW_LEFT -> R.string.tooltip_arrow_left
+            QuickBarAction.ARROW_RIGHT -> R.string.tooltip_arrow_right
+            QuickBarAction.INSERT_SYMBOL -> R.string.tooltip_insert_symbol
+        }
+
         fun resolveTabSaveRoute(
             hasLocalUri: Boolean,
             webDavUrl: String?,
@@ -6736,8 +7453,12 @@ class MainActivity : AppCompatActivity() {
             untitledFallback: String = "Untitled"
         ): PublishDialogInitialState {
             val hasNotionPage = !tab.notionPageId.isNullOrBlank()
-            val initialTitle = if (hasNotionPage && !tab.notionTitle.isNullOrBlank()) {
-                tab.notionTitle!!.trim()
+            val savedNotionTitle = tab.notionTitle?.trim().orEmpty()
+            val initialTitle = if (hasNotionPage &&
+                savedNotionTitle.isNotEmpty() &&
+                !MarkdownConverter.isUntitledBaseTitle(savedNotionTitle, untitledFallback)
+            ) {
+                savedNotionTitle
             } else {
                 MarkdownConverter.extractTitle(tab.lines, tab.title, untitledFallback)
             }
@@ -6759,25 +7480,8 @@ class MainActivity : AppCompatActivity() {
             if (trimmed.isEmpty()) return true
             val dotIdx = trimmed.lastIndexOf('.')
             if (dotIdx <= 0 || dotIdx == trimmed.lastIndex) return true
-            val base = trimmed.substring(0, dotIdx).trim().lowercase(Locale.ROOT)
-            val untitledPrefixes = listOf(
-                "\uC81C\uBAA9\uC5C6\uC74C",
-                "\uC81C\uBAA9 \uC5C6\uC74C",
-                "untitled",
-                "sin_título",
-                "sin título",
-                "sem_título",
-                "sem título",
-                "未命名",
-                "無題"
-            )
-            return untitledPrefixes.any { prefix ->
-                base == prefix ||
-                    base.startsWith("${prefix}_") ||
-                    base.startsWith("${prefix}-") ||
-                    base.startsWith("$prefix ") ||
-                    (base.startsWith(prefix) && base.substring(prefix.length).all { it.isDigit() })
-            }
+            val base = trimmed.substring(0, dotIdx).trim()
+            return MarkdownConverter.isUntitledBaseTitle(base)
         }
 
         fun applyPostNotionPublishMetadata(
@@ -6997,5 +7701,65 @@ class MainActivity : AppCompatActivity() {
             actionId == EditorInfo.IME_ACTION_GO ||
                 actionId == EditorInfo.IME_ACTION_DONE ||
                 (event != null && isJumpSubmitKey(event.keyCode, event.action))
+
+        data class TabBarLayoutMetrics(
+            val barMinHeightDp: Int,
+            val barPaddingHorizontalDp: Int,
+            val barPaddingVerticalDp: Int,
+            val rowMinHeightDp: Int,
+            val closeButtonSizeDp: Int,
+            val underlineHeightDp: Int,
+            val isCompact: Boolean,
+            val maxTitleWidthPx: Int
+        )
+
+        fun computeTabBarLayoutMetrics(
+            isDexMode: Boolean,
+            screenWidthDp: Int,
+            screenWidthPx: Int,
+            density: Float
+        ): TabBarLayoutMetrics {
+            val isCompact = screenWidthDp <= 600
+            val safeDensity = density.coerceAtLeast(0.5f)
+            val minCompactTitlePx = (96f * safeDensity).toInt().coerceAtLeast(1)
+            val maxCompactTitlePx = (screenWidthPx * 0.42f).toInt().coerceAtLeast(minCompactTitlePx)
+            val desktopTitlePx = (240f * safeDensity).toInt().coerceAtLeast(1)
+            return TabBarLayoutMetrics(
+                barMinHeightDp = 40,
+                barPaddingHorizontalDp = 8,
+                barPaddingVerticalDp = 4,
+                rowMinHeightDp = if (isDexMode) 32 else 36,
+                closeButtonSizeDp = if (isDexMode) 28 else 32,
+                underlineHeightDp = 2,
+                isCompact = isCompact,
+                maxTitleWidthPx = if (isCompact) maxCompactTitlePx else desktopTitlePx
+            )
+        }
+
+        enum class EmptyStateAction { NEW_FILE, OPEN_EXTERNAL, RECENT_FILES }
+
+        fun buildEmptyStateActions(): List<EmptyStateAction> = listOf(
+            EmptyStateAction.NEW_FILE,
+            EmptyStateAction.OPEN_EXTERNAL,
+            EmptyStateAction.RECENT_FILES
+        )
+
+        enum class ExternalOpenSource { LOCAL_SAF, WEBDAV, GITHUB, NOTION }
+
+        fun resolveOpenStorageSources(includeLocalSaf: Boolean): List<ExternalOpenSource> =
+            if (includeLocalSaf) {
+                listOf(
+                    ExternalOpenSource.LOCAL_SAF,
+                    ExternalOpenSource.WEBDAV,
+                    ExternalOpenSource.GITHUB,
+                    ExternalOpenSource.NOTION
+                )
+            } else {
+                listOf(
+                    ExternalOpenSource.WEBDAV,
+                    ExternalOpenSource.GITHUB,
+                    ExternalOpenSource.NOTION
+                )
+            }
     }
 }

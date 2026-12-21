@@ -11,12 +11,12 @@
 
 <h2>1. 實用功能指南 (6 大核心)</h2>
 <ol>
-  <li><strong>DeX 與快捷鍵：</strong>使用 <kbd>F1</kbd>（快捷鍵）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（SAF/WebDAV/GitHub/Notion 四模式側邊欄）與 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 或雙指縮放。</li>
+  <li><strong>DeX 與快捷鍵：</strong>使用 <kbd>F1</kbd>（快捷鍵）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（命令面板）、<kbd>Ctrl</kbd>+<kbd>\</kbd>（SAF/WebDAV/GitHub/Notion 四模式檔案總管側邊欄）、<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd>（書籤）與 <kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> 或雙指縮放。</li>
   <li><strong>SAF 雲端直連儲存：</strong>直接開啟 Google Drive、OneDrive 或 NAS 檔案，並用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 覆蓋儲存原檔。</li>
   <li><strong>整合遠端儲存空間 (WebDAV · GitHub · Notion)：</strong>透過 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 從遠端儲存空間開啟，透過 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 儲存至其他儲存空間。</li>
   <li><strong>正則取代與行過濾：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正則尋找取代，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 擷取符合行至新分頁。</li>
   <li><strong>左右 Diff 比較與編碼切換：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 並排比較合併（支援行內差異醒目提示、相似行自動對齊、忽略空白/空行切換及縱向差異縮略圖 <code>置中/左側/隱藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切換 UTF-8/EUC-KR 等編碼。</li>
-  <li><strong>Markdown、發佈與回饋：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 預覽，<kbd>Ctrl</kbd>+<kbd>P</kbd> 發佈，可於<strong>工具 &gt; 關於</strong>回報錯誤。</li>
+  <li><strong>Markdown、發佈、回饋與更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 預覽，<kbd>Ctrl</kbd>+<kbd>P</kbd> 發佈，可於<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>回報錯誤或手動檢查更新，在設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中開關每日自動檢查更新。</li>
 </ol>
 
 <hr>
@@ -26,20 +26,30 @@
   <thead><tr><th>快捷鍵</th><th>功能</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>開啟命令面板</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新增 / 開啟 / 儲存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>切換檔案總管側邊欄 (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>切換書籤 / 書籤清單</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>下一個 / 上一個書籤</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新增 / 開啟 / 儲存 / 另存新檔</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>從遠端儲存空間開啟 (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>儲存至其他儲存空間 (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>從磁碟重新載入</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近檔案</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>尋找 / 取代</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行過濾</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較與合併</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>切換側邊欄</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 程式碼預覽</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部發佈 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>關閉分頁 / 結束 / 下一分頁（<code>Shift</code>：上一個）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>復原 / 重做（支援 <code>Ctrl+Shift+Z</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>尋找 / 取代（支援正則）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行過濾（擷取至新分頁）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>移至行 / 欄</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較與合併（Diff 內：<code>↑/↓</code>, <code>Alt+←/→</code> 或 <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文件統計</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>切換字元編碼</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>切換行號顯示</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown 核取方塊 / 標題 (<code>#</code>/<code>##</code>/<code>###</code>) / 程式碼區塊</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 程式碼 / 原文預覽</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部發佈 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>放大 / 縮小 / 重設字體</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>切換主題：清新淺色 · 薄荷紙 · 復古棕 · 深色 · 電子墨水 · 主機鍍鉻 (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>切換編輯器與頂部選單列焦點</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>快捷鍵說明</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>開啟設定</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>循環切換 UI 焦點 / 開啟或關閉統一選單 (<code>≡</code>) / 快捷鍵說明</td></tr>
   </tbody>
 </table>
 
@@ -80,7 +90,7 @@
   <li><strong>Q. 為什麼 <code>.txt</code> / <code>.md</code> / <code>.json</code> 的 <code>Ctrl+Shift+P</code> 預覽效果不同？</strong><br>
   A. 預覽會依副檔名自動適配：<code>.md</code> 渲染完整 Markdown 排版，<code>.json</code> 與 <code>.txt</code> 則以清晰的程式碼/純文字格式顯示。</li>
   <li><strong>Q. 我的文字內容會傳送到外部伺服器嗎？</strong><br>
-  A. 不會。TextEdit 是無自建伺服器、無統計 SDK 的 100% 本地優先應用，僅在您主動使用 WebDAV 或發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時連線。</li>
+  A. 不會。TextEdit 是無自建伺服器、無統計 SDK 的 100% 本地優先應用，僅在您主動使用 WebDAV、GitHub、Notion、WordPress 或發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時連線，選用的每日 GitHub Releases 版本檢查僅讀取公開發佈資訊，可於設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中關閉（手動檢查：<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>）。</li>
   <li><strong>Q. 如何在手機、平板等多台裝置上共用 GitHub / Notion / WordPress 帳戶？</strong><br>
   A. 基於安全考量，已儲存的權杖與密碼皆以 Android KeyStore 加密儲存，無法於應用程式內再次檢視或複製。新增裝置時，請在各服務（GitHub Tokens / Notion Connections / WordPress 個人資料應用程式密碼）為該裝置個別簽發新的權杖或密碼並輸入。外部發佈為手動匯入／發佈機制，而非背景自動同步。</li>
   <li><strong>Q. 直接安裝 GitHub APK 時為何會顯示 Google Play Protect「不安全應用程式」警示？</strong><br>

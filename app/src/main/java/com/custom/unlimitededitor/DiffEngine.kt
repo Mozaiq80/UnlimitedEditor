@@ -1378,6 +1378,7 @@ object DiffEngine {
         val btnMergeLeft = makeActionBtn(context.getString(R.string.diff_btn_merge_left), "#E0F2FE", "#0369A1") { mergeActiveBlock(copyRightToLeft = true) }
         val btnMergeRight = makeActionBtn(context.getString(R.string.diff_btn_merge_right), "#DCFCE7", "#15803D") { mergeActiveBlock(copyRightToLeft = false) }
         val btnUndoMerge = makeActionBtn(context.getString(R.string.quick_undo)) { undoMerge() }
+        val btnRedoMerge = makeActionBtn(context.getString(R.string.quick_redo)) { redoMerge() }
         val btnClose = makeActionBtn(context.getString(R.string.btn_close), "#FEE2E2", "#B91C1C") { dialog.dismiss() }
 
         listOf(
@@ -1390,6 +1391,7 @@ object DiffEngine {
             btnMergeLeft,
             btnMergeRight,
             btnUndoMerge,
+            btnRedoMerge,
             btnClose
         ).forEach { toolbar.addView(it) }
         toolbarScroll.addView(toolbar)

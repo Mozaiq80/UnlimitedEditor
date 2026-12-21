@@ -152,11 +152,28 @@ data class EditRecord(
     val prevSelAnchorCol: Int = -1
 )
 
-enum class FocusRegion { EDITOR, MENU, QUICK, STATUS, OTHER }
+enum class FocusRegion { EDITOR, MENU, TAB, QUICK, STATUS, OTHER }
 
 object FocusCycle {
     fun nextForF10(current: FocusRegion): FocusRegion =
         if (current == FocusRegion.EDITOR) FocusRegion.MENU else FocusRegion.EDITOR
+
+    fun nextForF6(
+        current: FocusRegion,
+        hasTabBar: Boolean = true,
+        hasQuickBar: Boolean = true,
+        reverse: Boolean = false
+    ): FocusRegion {
+        val order = ArrayList<FocusRegion>(4)
+        order.add(FocusRegion.EDITOR)
+        order.add(FocusRegion.MENU)
+        if (hasTabBar) order.add(FocusRegion.TAB)
+        if (hasQuickBar) order.add(FocusRegion.QUICK)
+        val idx = order.indexOf(current)
+        if (idx < 0) return FocusRegion.EDITOR
+        val nextIdx = if (reverse) (idx - 1 + order.size) % order.size else (idx + 1) % order.size
+        return order[nextIdx]
+    }
 }
 
 fun formatAboutVersionLabel(versionName: String, versionCode: Int): String =

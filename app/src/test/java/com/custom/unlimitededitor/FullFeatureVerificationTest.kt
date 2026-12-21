@@ -1409,6 +1409,10 @@ class FullFeatureVerificationTest {
 
         assertEquals(
             "제목 없음",
+            MarkdownConverter.extractTitle(listOf("   "), ".txt", untitledFallback = "제목 없음")
+        )
+        assertEquals(
+            "plain body",
             MarkdownConverter.extractTitle(listOf("plain body"), ".txt", untitledFallback = "제목 없음")
         )
         assertEquals(
@@ -2768,5 +2772,746 @@ class FullFeatureVerificationTest {
         )
         assertFalse(reconciledExpired.any { it.id == newChildHex })
         assertTrue(pending.isEmpty())
+    }
+
+    @Test
+    fun f6FocusCycleAndUnifiedMenuCategoryCountsRemainIntact() {
+        // Forward F6 cycle: EDITOR -> MENU -> TAB -> QUICK -> EDITOR
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.EDITOR))
+        assertEquals(FocusRegion.TAB, FocusCycle.nextForF6(FocusRegion.MENU))
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(FocusRegion.TAB))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.QUICK))
+
+        // Reverse Shift+F6 cycle: EDITOR -> QUICK -> TAB -> MENU -> EDITOR
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(FocusRegion.EDITOR, reverse = true))
+        assertEquals(FocusRegion.TAB, FocusCycle.nextForF6(FocusRegion.QUICK, reverse = true))
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(FocusRegion.TAB, reverse = true))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.MENU, reverse = true))
+
+        // Skip quickBar when hidden
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.TAB, hasTabBar = true, hasQuickBar = false))
+        assertEquals(FocusRegion.TAB, FocusCycle.nextForF6(FocusRegion.EDITOR, hasTabBar = true, hasQuickBar = false, reverse = true))
+
+        // Skip tabBar when empty/unavailable
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(FocusRegion.MENU, hasTabBar = false, hasQuickBar = true))
+
+        // Unknown/other region returns safely to EDITOR
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.OTHER))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(FocusRegion.STATUS))
+
+        // Unified menu keeps exact 4 top-level categories (12 file + 9 edit + 7 navigate + 18 tools = 46)
+        assertEquals(listOf("file", "edit", "navigate", "tools"), MainActivity.UNIFIED_MENU_TOP_LEVEL_CATEGORIES)
+        val counts = MainActivity.UNIFIED_MENU_CATEGORY_ITEM_COUNTS
+        assertEquals(4, counts.size)
+        assertEquals(12, counts["file"])
+        assertEquals(9, counts["edit"])
+        assertEquals(7, counts["navigate"])
+        assertEquals(18, counts["tools"])
+        assertFalse(counts.containsKey("settings"))
+        assertEquals(46, counts.values.sum())
+    }
+
+    @Test
+    fun headerTabTitleAndMinimalGutterMetricsFollowDesignGrid() {
+        assertEquals("TextEdit", MainActivity.formatHeaderTabTitle(null, "TextEdit"))
+
+        val localTab = TabSession(title = "memo.txt", isModified = false)
+        assertEquals("memo.txt", MainActivity.formatHeaderTabTitle(localTab))
+        localTab.isModified = true
+        assertEquals("\u25CF memo.txt", MainActivity.formatHeaderTabTitle(localTab))
+
+        val ghTab = TabSession(title = "post.md", remoteGitHubPath = "notes/2026/post.md", isModified = false)
+        assertEquals("[G] notes/2026/post.md", MainActivity.formatHeaderTabTitle(ghTab))
+
+        val davTab = TabSession(
+            title = "회의록.md",
+            webDavUrl = "https://nas.local/dav/work/%ED%9A%8C%EC%9D%98%EB%A1%9D.md",
+            isModified = true
+        )
+        assertEquals("\u25CF [W] work/회의록.md", MainActivity.formatHeaderTabTitle(davTab))
+
+        val notionTab = TabSession(
+            title = "note.md",
+            notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+            notionTitle = "프로젝트 요약"
+        )
+        assertEquals("[N] 프로젝트 요약", MainActivity.formatHeaderTabTitle(notionTab))
+
+        // Gutter metrics on 2x density (4dp/8dp grid: 16dp hPad, 8dp innerPad, 12dp gap)
+        val withLines = LargeTextEditorView.computeGutterMetricsPx(
+            density = 2f,
+            showLineNumbers = true,
+            digitsWidthPx = 40f
+        )
+        assertEquals(32f, withLines.rightPaddingPx, 0.01f)
+        assertEquals(72f, withLines.dividerXPx, 0.01f)       // 16 + 40 + 16
+        assertEquals(56f, withLines.lineNumberRightXPx, 0.01f) // 72 - 16
+        assertEquals(96f, withLines.gutterWidthPx, 0.01f)    // 72 + 24
+
+        val withoutLines = LargeTextEditorView.computeGutterMetricsPx(
+            density = 2f,
+            showLineNumbers = false,
+            digitsWidthPx = 40f
+        )
+        assertEquals(32f, withoutLines.gutterWidthPx, 0.01f)
+        assertEquals(32f, withoutLines.rightPaddingPx, 0.01f)
+        assertEquals(0f, withoutLines.dividerXPx, 0.01f)
+
+        // All 6 EditorThemes produce opaque blended gutter background and valid divider color
+        for (theme in EditorTheme.values()) {
+            val blendedBg = LargeTextEditorView.resolveMinimalGutterBgColor(theme)
+            val divider = LargeTextEditorView.resolveMinimalGutterDividerColor(theme)
+            assertEquals(0xFF, (blendedBg ushr 24) and 0xFF)
+            if (theme == EditorTheme.EINK) {
+                assertEquals(theme.chromeBorder, divider)
+            } else {
+                assertEquals(128, (divider ushr 24) and 0xFF)
+                assertEquals(theme.chromeBorder and 0x00FFFFFF, divider and 0x00FFFFFF)
+            }
+        }
+    }
+
+    @Test
+    fun quickBarTooltipResourceIdsCoverAllActions() {
+        for (action in MainActivity.Companion.QuickBarAction.values()) {
+            val resId = MainActivity.resolveQuickBarTooltipResId(action, isPhoneCursorPage = false)
+            assertNotEquals("Missing tooltip resource for $action", 0, resId)
+        }
+        assertNotEquals(
+            MainActivity.resolveQuickBarTooltipResId(MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE, isPhoneCursorPage = false),
+            MainActivity.resolveQuickBarTooltipResId(MainActivity.Companion.QuickBarAction.TOGGLE_PHONE_PAGE, isPhoneCursorPage = true)
+        )
+    }
+
+    @Test
+    fun tabBarLayoutMetricsAndEmptyStateActionsMatchRequirements() {
+        val compact = MainActivity.computeTabBarLayoutMetrics(
+            isDexMode = false,
+            screenWidthDp = 360,
+            screenWidthPx = 1080,
+            density = 3f
+        )
+        assertTrue(compact.isCompact)
+        assertEquals(40, compact.barMinHeightDp)
+        assertEquals(8, compact.barPaddingHorizontalDp)
+        assertEquals(4, compact.barPaddingVerticalDp)
+        assertEquals(36, compact.rowMinHeightDp)
+        assertEquals(32, compact.closeButtonSizeDp)
+        assertEquals(2, compact.underlineHeightDp)
+        assertEquals((1080 * 0.42f).toInt(), compact.maxTitleWidthPx)
+
+        val veryNarrow = MainActivity.computeTabBarLayoutMetrics(
+            isDexMode = false,
+            screenWidthDp = 240,
+            screenWidthPx = 480,
+            density = 2f
+        )
+        assertTrue(veryNarrow.isCompact)
+        assertTrue(veryNarrow.maxTitleWidthPx >= 192)
+
+        val dex = MainActivity.computeTabBarLayoutMetrics(
+            isDexMode = true,
+            screenWidthDp = 1280,
+            screenWidthPx = 2560,
+            density = 2f
+        )
+        assertFalse(dex.isCompact)
+        assertEquals(40, dex.barMinHeightDp)
+        assertEquals(32, dex.rowMinHeightDp)
+        assertEquals(28, dex.closeButtonSizeDp)
+        assertEquals(480, dex.maxTitleWidthPx)
+
+        assertEquals(
+            listOf(
+                MainActivity.Companion.EmptyStateAction.NEW_FILE,
+                MainActivity.Companion.EmptyStateAction.OPEN_EXTERNAL,
+                MainActivity.Companion.EmptyStateAction.RECENT_FILES
+            ),
+            MainActivity.buildEmptyStateActions()
+        )
+
+        assertEquals(
+            listOf(
+                MainActivity.Companion.ExternalOpenSource.LOCAL_SAF,
+                MainActivity.Companion.ExternalOpenSource.WEBDAV,
+                MainActivity.Companion.ExternalOpenSource.GITHUB,
+                MainActivity.Companion.ExternalOpenSource.NOTION
+            ),
+            MainActivity.resolveOpenStorageSources(includeLocalSaf = true)
+        )
+        assertEquals(
+            listOf(
+                MainActivity.Companion.ExternalOpenSource.WEBDAV,
+                MainActivity.Companion.ExternalOpenSource.GITHUB,
+                MainActivity.Companion.ExternalOpenSource.NOTION
+            ),
+            MainActivity.resolveOpenStorageSources(includeLocalSaf = false)
+        )
+    }
+
+    @Test
+    fun extractTitleAndPublishDialogPrefillHandleNoSpaceHeadingAndPlainFirstLine() {
+        assertEquals(
+            "운동 일기장 작성하기",
+            MarkdownConverter.extractTitle(listOf("#운동 일기장 작성하기", "본문"), "제목없음.txt", "제목 없음")
+        )
+        assertEquals(
+            "주간 회고",
+            MarkdownConverter.extractTitle(listOf("", "  ###   주간 회고 ###  "), "Untitled.txt")
+        )
+        assertEquals(
+            "운동 일기장 작성하기",
+            MarkdownConverter.extractTitle(listOf("운동 일기장 작성하기", "스쿼트 100개"), "제목없음.txt", "제목 없음")
+        )
+        assertEquals(
+            "오늘의 운동 일기",
+            MarkdownConverter.extractTitle(listOf("오늘의 운동 일기", "## 루틴"), "제목없음.txt", "제목 없음")
+        )
+        assertEquals(
+            "제목없음",
+            MarkdownConverter.extractTitle(listOf("a".repeat(65)), "제목없음.txt", "제목 없음")
+        )
+        assertEquals(
+            "diary",
+            MarkdownConverter.extractTitle(listOf("plain text line"), "diary.md", "제목 없음")
+        )
+        assertEquals(
+            "제목없음",
+            MarkdownConverter.extractTitle(listOf("###", "   "), "제목없음.txt", "제목 없음")
+        )
+
+        val headingTab = TabSession(
+            title = "제목없음.txt",
+            lines = arrayListOf("#운동 일기장 작성하기", "내용")
+        )
+        assertEquals(
+            "운동 일기장 작성하기",
+            MainActivity.resolvePublishDialogInitialState(headingTab, lastTargetIndex = 0, untitledFallback = "제목 없음").initialTitle
+        )
+
+        val plainTab = TabSession(
+            title = "Untitled.txt",
+            lines = arrayListOf("오늘의 메모")
+        )
+        assertEquals(
+            "오늘의 메모",
+            MainActivity.resolvePublishDialogInitialState(plainTab, lastTargetIndex = 0, untitledFallback = "Untitled").initialTitle
+        )
+    }
+
+    @Test
+    fun updateCheckerVersionComparisonAndPolicyWork() {
+        assertTrue(UpdateChecker.isNewerVersion("v1.8.5", "1.8.4"))
+        assertFalse(UpdateChecker.isNewerVersion("v1.8.4", "1.8.4"))
+        assertFalse(UpdateChecker.isNewerVersion("v1.8.3", "1.8.4"))
+        assertTrue(UpdateChecker.isNewerVersion("v1.10.0", "1.9.9"))
+
+        assertTrue(UpdateChecker.isNewerVersion("V2.0.0", "1.8.4"))
+        assertTrue(UpdateChecker.isNewerVersion("1.8.4.1", "1.8.4"))
+        assertFalse(UpdateChecker.isNewerVersion("v1.8.4-rc1", "1.8.4"))
+        assertFalse(UpdateChecker.isNewerVersion("", "1.8.4"))
+        assertFalse(UpdateChecker.isNewerVersion("v1.x.0", "1.8.4"))
+
+        val dayMs = UpdateChecker.CHECK_INTERVAL_MS
+        assertFalse(UpdateChecker.shouldRunAutoCheck(autoCheckEnabled = false, lastCheckTimeMs = 0L, nowMs = dayMs * 2))
+        assertTrue(UpdateChecker.shouldRunAutoCheck(autoCheckEnabled = true, lastCheckTimeMs = 0L, nowMs = 1_000L))
+        assertFalse(UpdateChecker.shouldRunAutoCheck(autoCheckEnabled = true, lastCheckTimeMs = 1_000L, nowMs = 1_000L + dayMs - 1L))
+        assertTrue(UpdateChecker.shouldRunAutoCheck(autoCheckEnabled = true, lastCheckTimeMs = 1_000L, nowMs = 1_000L + dayMs))
+
+        assertFalse(UpdateChecker.shouldNotifyUpdate("v1.8.5", "1.8.4", skippedVersion = "1.8.5", isManual = false))
+        assertTrue(UpdateChecker.shouldNotifyUpdate("v1.8.5", "1.8.4", skippedVersion = "1.8.5", isManual = true))
+        assertTrue(UpdateChecker.shouldNotifyUpdate("v1.8.6", "1.8.4", skippedVersion = "1.8.5", isManual = false))
+        assertFalse(UpdateChecker.shouldNotifyUpdate("v1.8.4", "1.8.4", skippedVersion = "", isManual = true))
+
+        val parsed = UpdateChecker.parseLatestReleaseJson(
+            """
+            {
+              "tag_name": "v1.8.5",
+              "html_url": "https://github.com/Mozaiq80/UnlimitedEditor/releases/tag/v1.8.5",
+              "body": "Line 1\r\nLine 2"
+            }
+            """.trimIndent()
+        )
+        assertNotNull(parsed)
+        assertEquals("v1.8.5", parsed!!.tagName)
+        assertEquals("1.8.5", parsed.versionName)
+        assertEquals("https://github.com/Mozaiq80/UnlimitedEditor/releases/tag/v1.8.5", parsed.htmlUrl)
+        assertEquals("Line 1\r\nLine 2", parsed.body)
+
+        assertNull(
+            UpdateChecker.parseLatestReleaseJson(
+                """{"tag_name":"v1.8.5","html_url":"http://insecure.example.com/r","body":"x"}"""
+            )
+        )
+        assertNull(
+            UpdateChecker.parseLatestReleaseJson(
+                """{"tag_name":"","html_url":"https://github.com/a/b","body":"x"}"""
+            )
+        )
+
+        val longBody = (1..20).joinToString("\n") { "Change entry $it" }
+        val summarized = UpdateChecker.summarizeReleaseBody(longBody, maxChars = 60, maxLines = 12)
+        assertTrue(summarized.endsWith("\u2026"))
+        assertTrue(summarized.length <= 61)
+    }
+
+    @Test
+    fun htmlUserGuidesAndStringsMatchActualShortcuts() {
+        val mainDir = listOf(java.io.File("src/main"), java.io.File("app/src/main"))
+            .firstOrNull { it.isDirectory }
+            ?: throw AssertionError("Could not locate app/src/main directory")
+
+        val guides = listOf(
+            "guide_en.html",
+            "guide_ko.html",
+            "guide_es.html",
+            "guide_pt.html",
+            "guide_ja.html",
+            "guide_zh_cn.html",
+            "guide_zh_tw.html"
+        )
+        val sidebarWords = listOf("sidebar", "사이드바", "탐색기", "barra lateral", "サイドバー", "侧边栏", "側邊欄")
+        val rowRegex = Regex("""<tr>.*?</tr>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+        val tbodyRegex = Regex("""<tbody>(.*?)</tbody>""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+
+        for (fileName in guides) {
+            val file = java.io.File(mainDir, "assets/$fileName")
+            assertTrue("Missing guide: ${file.path}", file.isFile)
+            val html = file.readText(Charsets.UTF_8)
+            assertTrue("$fileName must contain {{VERSION}}", html.contains("{{VERSION}}"))
+            assertTrue("$fileName must document Ctrl+\\ in workflow", html.contains("<kbd>Ctrl</kbd>+<kbd>\\</kbd>"))
+            assertTrue("$fileName must document Ctrl + \\ in table", html.contains("<kbd>Ctrl</kbd> + <kbd>\\</kbd>"))
+            assertTrue("$fileName must document Ctrl + B", html.contains("<kbd>Ctrl</kbd> + <kbd>B</kbd>"))
+            assertTrue("$fileName must document F2", html.contains("<kbd>F2</kbd>"))
+            assertTrue("$fileName must document F6", html.contains("<kbd>F6</kbd>"))
+            assertTrue("$fileName must document F10", html.contains("<kbd>F10</kbd>"))
+            assertTrue("$fileName must document Ctrl + E", html.contains("<kbd>Ctrl</kbd> + <kbd>E</kbd>"))
+            assertTrue("$fileName must document Ctrl + +", html.contains("<kbd>Ctrl</kbd> + <kbd>+</kbd>"))
+
+            val tbody = tbodyRegex.find(html)?.groupValues?.get(1)
+                ?: throw AssertionError("$fileName missing <tbody>")
+            val rows = rowRegex.findAll(tbody).map { it.value }.toList()
+            assertEquals("$fileName shortcut table row count mismatch", 25, rows.size)
+
+            for (row in rows) {
+                if (row.contains("<kbd>Ctrl</kbd> + <kbd>B</kbd>")) {
+                    val lowerRow = row.lowercase()
+                    assertFalse(
+                        "$fileName must not map Ctrl+B to sidebar: $row",
+                        sidebarWords.any { lowerRow.contains(it.lowercase()) }
+                    )
+                }
+            }
+
+            val section1Start = html.indexOf("<h2>1.")
+            val section1End = html.indexOf("</ol>", startIndex = section1Start.coerceAtLeast(0))
+            assertTrue("$fileName missing section 1", section1Start >= 0 && section1End > section1Start)
+            val firstLi = html.substring(section1Start, section1End).substringBefore("</li>")
+            val ctrlBSnippetRegex = Regex("""<kbd>Ctrl</kbd>\+<kbd>B</kbd>[^,、)）]*[)）]?""")
+            val ctrlBSnippet = ctrlBSnippetRegex.find(firstLi)?.value?.lowercase() ?: ""
+            assertFalse(
+                "$fileName section 1 item 1 must not describe Ctrl+B as sidebar: $ctrlBSnippet",
+                sidebarWords.any { ctrlBSnippet.contains(it.lowercase()) }
+            )
+            val ctrlBackslashSnippetRegex = Regex("""<kbd>Ctrl</kbd>\+<kbd>\\</kbd>[^,、)）]*[)）]?""")
+            val ctrlBackslashSnippet = ctrlBackslashSnippetRegex.find(firstLi)?.value?.lowercase() ?: ""
+            assertTrue(
+                "$fileName section 1 item 1 must describe Ctrl+\\ as sidebar: $ctrlBackslashSnippet",
+                sidebarWords.any { ctrlBackslashSnippet.contains(it.lowercase()) }
+            )
+        }
+
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        val welcomeLine2Regex = Regex("""<string name="welcome_line_2">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+        val shortcutBodyRegex = Regex("""<string name="shortcut_help_body">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+        for (locale in locales) {
+            val file = java.io.File(mainDir, "res/$locale/strings.xml")
+            assertTrue("Missing strings.xml: ${file.path}", file.isFile)
+            val xml = file.readText(Charsets.UTF_8)
+
+            val welcome2 = welcomeLine2Regex.find(xml)?.groupValues?.get(1)
+                ?: throw AssertionError("$locale missing welcome_line_2")
+            assertTrue("$locale welcome_line_2 must reference Ctrl+\\\\", welcome2.contains("Ctrl+\\\\"))
+            assertFalse("$locale welcome_line_2 must not reference Ctrl+B", welcome2.contains("Ctrl+B"))
+
+            val body = shortcutBodyRegex.find(xml)?.groupValues?.get(1)
+                ?: throw AssertionError("$locale missing shortcut_help_body")
+            assertFalse("$locale shortcut_help_body must not group R as Recent Files", body.contains("Ctrl + N / O / R"))
+            assertTrue("$locale shortcut_help_body must document Ctrl + Shift + R", body.contains("Ctrl + Shift + R"))
+            assertTrue("$locale shortcut_help_body must document Ctrl + \\\\", body.contains("Ctrl + \\\\"))
+        }
+    }
+
+    @Test
+    fun menuF10CaptionVisibilitySizeAndThemeColorsWork() {
+        assertEquals("F10", MainActivity.MENU_SHORTCUT_CAPTION_TEXT)
+        assertTrue(MainActivity.MENU_SHORTCUT_CAPTION_SP in 8f..9f)
+        assertTrue(MainActivity.shouldShowMenuShortcutCaption(isDexOrHardwareKeyboard = true))
+        assertFalse(MainActivity.shouldShowMenuShortcutCaption(isDexOrHardwareKeyboard = false))
+
+        for (theme in EditorTheme.values()) {
+            val unfocused = MainActivity.resolveMenuShortcutCaptionColor(theme, isFocused = false)
+            val focused = MainActivity.resolveMenuShortcutCaptionColor(theme, isFocused = true)
+
+            assertEquals(EditorTheme.MUTED_TEXT_ALPHA, (unfocused ushr 24) and 0xFF)
+            assertEquals(EditorTheme.MUTED_TEXT_ALPHA, (focused ushr 24) and 0xFF)
+            assertEquals(theme.mutedText, focused)
+            assertEquals(EditorTheme.applyMutedAlpha(theme.topBarText), unfocused)
+            if (theme != EditorTheme.CONSOLE_CHROME) {
+                assertEquals(theme.mutedText, unfocused)
+            }
+            assertTrue(
+                "unfocused contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(unfocused) -
+                        EditorTheme.computeLuminance255(theme.topBarBg)
+                ) >= 100
+            )
+            assertTrue(
+                "focused contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(focused) -
+                        EditorTheme.computeLuminance255(theme.selectionBg)
+                ) >= 100
+            )
+        }
+    }
+
+    @Test
+    fun unifiedSingleLineHeaderFocusRegionHeightAndThemeContrastWork() {
+        val dexH = MainActivity.resolveUnifiedHeaderMinHeightDp(isDexOrHardwareKeyboard = true)
+        val phoneH = MainActivity.resolveUnifiedHeaderMinHeightDp(isDexOrHardwareKeyboard = false)
+        assertEquals(40, dexH)
+        assertEquals(44, phoneH)
+        assertTrue(dexH in 40..44 && dexH % 4 == 0)
+        assertTrue(phoneH in 40..44 && phoneH % 4 == 0)
+
+        // Nested tabBar inside menuBar must resolve to TAB, not MENU
+        val tabRegion = MainActivity.resolveFocusRegion(
+            isEditor = false,
+            isInTabBar = true,
+            isInMenuBar = true,
+            isInQuickBar = false,
+            isInBottomBar = false
+        )
+        assertEquals(FocusRegion.TAB, tabRegion)
+
+        val menuRegion = MainActivity.resolveFocusRegion(
+            isEditor = false,
+            isInTabBar = false,
+            isInMenuBar = true,
+            isInQuickBar = false,
+            isInBottomBar = false
+        )
+        assertEquals(FocusRegion.MENU, menuRegion)
+
+        val editorRegion = MainActivity.resolveFocusRegion(
+            isEditor = true,
+            isInTabBar = false,
+            isInMenuBar = false,
+            isInQuickBar = false,
+            isInBottomBar = false
+        )
+        val quickRegion = MainActivity.resolveFocusRegion(
+            isEditor = false,
+            isInTabBar = false,
+            isInMenuBar = false,
+            isInQuickBar = true,
+            isInBottomBar = false
+        )
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(editorRegion))
+        assertEquals(FocusRegion.TAB, FocusCycle.nextForF6(menuRegion))
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(tabRegion))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(quickRegion))
+        assertEquals(FocusRegion.QUICK, FocusCycle.nextForF6(editorRegion, reverse = true))
+        assertEquals(FocusRegion.TAB, FocusCycle.nextForF6(quickRegion, reverse = true))
+        assertEquals(FocusRegion.MENU, FocusCycle.nextForF6(tabRegion, reverse = true))
+        assertEquals(FocusRegion.EDITOR, FocusCycle.nextForF6(menuRegion, reverse = true))
+
+        for (theme in EditorTheme.values()) {
+            val inactive = MainActivity.resolveHeaderTabChipTextColors(
+                theme = theme,
+                isSelected = false,
+                isFocused = false,
+                isModified = false
+            )
+            assertTrue(
+                "inactive title contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(inactive.titleColor) -
+                        EditorTheme.computeLuminance255(theme.topBarBg)
+                ) >= 100
+            )
+            assertTrue(
+                "inactive close contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(inactive.closeColor) -
+                        EditorTheme.computeLuminance255(theme.topBarBg)
+                ) >= 100
+            )
+
+            val inactiveMod = MainActivity.resolveHeaderTabChipTextColors(
+                theme = theme,
+                isSelected = false,
+                isFocused = false,
+                isModified = true
+            )
+            assertTrue(
+                "inactive modified prefix contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(inactiveMod.prefixColor) -
+                        EditorTheme.computeLuminance255(theme.topBarBg)
+                ) >= 60
+            )
+
+            val selected = MainActivity.resolveHeaderTabChipTextColors(
+                theme = theme,
+                isSelected = true,
+                isFocused = false,
+                isModified = false
+            )
+            assertEquals(theme.text, selected.titleColor)
+            assertEquals(theme.text, selected.closeColor)
+            assertTrue(
+                "selected title contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(selected.titleColor) -
+                        EditorTheme.computeLuminance255(theme.bg)
+                ) >= 100
+            )
+
+            val focused = MainActivity.resolveHeaderTabChipTextColors(
+                theme = theme,
+                isSelected = false,
+                isFocused = true,
+                isModified = false
+            )
+            assertEquals(theme.text, focused.titleColor)
+            assertEquals(theme.text, focused.closeColor)
+            assertTrue(
+                "focused title contrast too low for $theme",
+                kotlin.math.abs(
+                    EditorTheme.computeLuminance255(focused.titleColor) -
+                        EditorTheme.computeLuminance255(theme.selectionBg)
+                ) >= 100
+            )
+        }
+    }
+
+    @Test
+    fun unifiedMenu4CategoriesCtrlTAlignmentAndCtrlShiftIBitmaskWork() {
+        // 1. Unified menu 4-category structure, Tools contents, and phone status bar chips
+        assertEquals(
+            listOf("file", "edit", "navigate", "tools"),
+            MainActivity.UNIFIED_MENU_TOP_LEVEL_CATEGORIES
+        )
+        assertTrue(MainActivity.UNIFIED_MENU_TOOLS_SPECIAL_ITEMS.contains("settings"))
+        assertTrue(MainActivity.UNIFIED_MENU_TOOLS_SPECIAL_ITEMS.contains("syntax_lang"))
+        assertTrue(MainActivity.UNIFIED_MENU_TOOLS_SPECIAL_ITEMS.contains("line_ending"))
+        assertTrue(MainActivity.shouldShowStatusSyntaxChip(360))
+        assertFalse(MainActivity.shouldShowStatusLineEndingChip(360))
+        assertTrue(MainActivity.shouldShowStatusLineEndingChip(480))
+
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+        val mainSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
+        ).readText(Charsets.UTF_8)
+
+        assertFalse("Settings must not be standalone top-level menu item", mainSource.contains("popup.menu.add(2, 501"))
+        assertTrue("Settings must be inside toolsSub", mainSource.contains("toolsSub.add(4, 501"))
+        assertTrue("Line ending must be inside toolsSub", mainSource.contains("toolsSub.add(1, 416"))
+        assertTrue("Syntax language must be inside toolsSub", mainSource.contains("toolsSub.add(1, 417"))
+        assertTrue("File explorer toggle must be inside fileSub", mainSource.contains("fileSub.add(1, 112"))
+        assertFalse("menuBarButtons must be removed after header cleanup", mainSource.contains("menuBarButtons"))
+        assertTrue("showShortcutHelpDialog must render R.string.shortcut_help_body", mainSource.contains("getString(R.string.shortcut_help_body)"))
+
+        // 2. Ctrl+T palette, keyboard, and menu behavior alignment + palette deduplication/additions
+        assertEquals(MainActivity.Companion.ThemeActionBehavior.CYCLE_THEME, MainActivity.resolveCtrlTBehavior("keyboard"))
+        assertEquals(MainActivity.Companion.ThemeActionBehavior.CYCLE_THEME, MainActivity.resolveCtrlTBehavior("menu"))
+        assertEquals(MainActivity.Companion.ThemeActionBehavior.CYCLE_THEME, MainActivity.resolveCtrlTBehavior("palette"))
+        assertEquals(MainActivity.Companion.ThemeActionBehavior.SHOW_PICKER, MainActivity.resolveCtrlTBehavior("status_bar"))
+        assertTrue(
+            "CommandPalette theme item must call cycleEditorTheme()",
+            mainSource.contains("""CommandItem("theme", getString(R.string.cmd_switch_theme), "theme color cycle 테마 색상 순환", "Ctrl+T") { cycleEditorTheme() }""")
+        )
+        assertFalse("webdav_open must be removed from CommandPalette", mainSource.contains("""CommandItem("webdav_open""""))
+        assertTrue("find_replace must use Ctrl+F / Ctrl+H", mainSource.contains("""CommandItem("find_replace", getString(R.string.cmd_replace), "find replace search 찾기 검색 바꾸기 치환", "Ctrl+F / Ctrl+H")"""))
+        assertTrue("stats must use Ctrl+I / Ctrl+Shift+G", mainSource.contains("""CommandItem("stats", getString(R.string.cmd_stats), "stats count words chars 문서 통계 글자 단어", "Ctrl+I / Ctrl+Shift+G")"""))
+        for (cmdId in listOf(
+            "line_filter",
+            "bookmark_prev",
+            "toggle_checkbox",
+            "toggle_line_numbers",
+            "insert_image",
+            "zoom_reset",
+            "wrap_code_block",
+            "scrap_mode",
+            "publish_accounts",
+            "about"
+        )) {
+            assertTrue("Missing command palette id: $cmdId", mainSource.contains("""CommandItem("$cmdId""""))
+        }
+
+        // 3. Ctrl+Shift+I Shift bitmask check
+        assertEquals(
+            MainActivity.Companion.CtrlIAction.SHOW_STATS,
+            MainActivity.resolveCtrlIAction(isShiftPressed = false, metaState = 0)
+        )
+        assertEquals(
+            MainActivity.Companion.CtrlIAction.INSERT_IMAGE,
+            MainActivity.resolveCtrlIAction(isShiftPressed = true, metaState = 0)
+        )
+        assertEquals(
+            MainActivity.Companion.CtrlIAction.INSERT_IMAGE,
+            MainActivity.resolveCtrlIAction(isShiftPressed = false, metaState = KeyEvent.META_SHIFT_MASK)
+        )
+        assertEquals(
+            MainActivity.Companion.CtrlIAction.INSERT_IMAGE,
+            MainActivity.resolveCtrlIAction(isShiftPressed = false, metaState = KeyEvent.META_CTRL_MASK or KeyEvent.META_SHIFT_MASK)
+        )
+    }
+
+    @Test
+    fun shortcutHelpBodyNewlinesAndDynamicBarMetricsWork() {
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+
+        // 1. All 7 locales must store explicit \n escapes in shortcut_help_body (no raw newlines)
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        val shortcutBodyRegex = Regex("""<string name="shortcut_help_body">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+        for (locale in locales) {
+            val file = java.io.File(projectRoot, "app/src/main/res/$locale/strings.xml")
+            val xml = file.readText(Charsets.UTF_8)
+            val body = shortcutBodyRegex.find(xml)?.groupValues?.get(1)
+                ?: throw AssertionError("$locale missing shortcut_help_body")
+            assertTrue("$locale shortcut_help_body must contain explicit \\n", body.contains("\\n"))
+            assertFalse("$locale shortcut_help_body must not contain raw newlines", body.contains('\n') || body.contains('\r'))
+            val parsed = MainActivity.parseShortcutHelpLines(body)
+            assertTrue("$locale must have at least 4 section headers", parsed.count { it.isSectionHeader } >= 4)
+            assertTrue("$locale must have at least 30 non-blank lines", parsed.count { !it.isBlank } >= 30)
+        }
+
+        // 2. Dynamic bar metrics reapplication for DeX and Phone modes
+        assertEquals(8f, MainActivity.MENU_SHORTCUT_CAPTION_SP, 0.001f)
+        assertEquals(12f, MainActivity.STATUS_BAR_TEXT_SP, 0.001f)
+
+        val dex = MainActivity.computeDynamicBarMetrics(isDexOrHardwareKeyboard = true, screenWidthDp = 1280)
+        assertEquals(40, dex.headerMinHeightDp)
+        assertEquals(8f, dex.f10CaptionSp, 0.001f)
+        assertTrue(dex.showF10Caption)
+        assertEquals(12f, dex.statusTextSp, 0.001f)
+        assertEquals(12f, dex.statusChipSp, 0.001f)
+        assertEquals(12, dex.statusChipPadHDp)
+        assertEquals(8, dex.statusChipPadVDp)
+
+        val phone = MainActivity.computeDynamicBarMetrics(isDexOrHardwareKeyboard = false, screenWidthDp = 360)
+        assertEquals(44, phone.headerMinHeightDp)
+        assertEquals(8f, phone.f10CaptionSp, 0.001f)
+        assertFalse(phone.showF10Caption)
+        assertEquals(12f, phone.statusTextSp, 0.001f)
+        assertEquals(11f, phone.statusChipSp, 0.001f)
+        assertEquals(8, phone.statusChipPadHDp)
+        assertEquals(4, phone.statusChipPadVDp)
+
+        val mainSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
+        ).readText(Charsets.UTF_8)
+        assertTrue("onConfigurationChanged must call reapplyDynamicBarMetrics", mainSource.contains("reapplyDynamicBarMetrics(newConfig)"))
+        assertTrue("reapplyDynamicBarMetrics must reapply F10 sp size", mainSource.contains("hamburgerF10Caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.f10CaptionSp)"))
+        assertTrue("reapplyDynamicBarMetrics must reapply statusText sp size", mainSource.contains("statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusTextSp)"))
+        assertTrue("updateStatusBarCompactness must reapply chip sp size", mainSource.contains("chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusChipSp)"))
+    }
+
+    @Test
+    fun syntaxLanguageChangeUpdatesUntitledExtensionAndLinksMarkdownPreview() {
+        val koUntitled = TabSession(title = "제목없음_1.txt")
+        assertTrue(
+            MainActivity.applySyntaxLanguageToTab(
+                tab = koUntitled,
+                chosenLang = SyntaxHighlighter.Lang.MARKDOWN,
+                untitledFallback = "제목없음"
+            )
+        )
+        assertEquals("제목없음_1.md", koUntitled.title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, koUntitled.syntaxLangOverride)
+
+        val enUntitled = TabSession(title = "Untitled_1.txt")
+        assertTrue(
+            MainActivity.applySyntaxLanguageToTab(
+                tab = enUntitled,
+                chosenLang = SyntaxHighlighter.Lang.KOTLIN_JAVA,
+                untitledFallback = "Untitled"
+            )
+        )
+        assertEquals("Untitled_1.kt", enUntitled.title)
+        assertTrue(
+            MainActivity.applySyntaxLanguageToTab(
+                tab = enUntitled,
+                chosenLang = SyntaxHighlighter.Lang.JSON,
+                untitledFallback = "Untitled"
+            )
+        )
+        assertEquals("Untitled_1.json", enUntitled.title)
+        assertTrue(
+            MainActivity.applySyntaxLanguageToTab(
+                tab = enUntitled,
+                chosenLang = SyntaxHighlighter.Lang.PLAIN,
+                untitledFallback = "Untitled"
+            )
+        )
+        assertEquals("Untitled_1.txt", enUntitled.title)
+
+        // Saved local tab (uri != null) keeps original filename and extension
+        val savedLocal = TabSession(title = "제목없음_1.txt")
+        assertFalse(
+            MainActivity.applySyntaxLanguageToTab(
+                tab = savedLocal,
+                chosenLang = SyntaxHighlighter.Lang.MARKDOWN,
+                untitledFallback = "제목없음",
+                hasLocalUri = true
+            )
+        )
+        assertEquals("제목없음_1.txt", savedLocal.title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, savedLocal.syntaxLangOverride)
+
+        // Remote tabs keep original filename and extension
+        val davTab = TabSession(title = "Untitled_1.txt", webDavUrl = "https://nas.local/Untitled_1.txt")
+        assertFalse(MainActivity.applySyntaxLanguageToTab(davTab, SyntaxHighlighter.Lang.MARKDOWN))
+        assertEquals("Untitled_1.txt", davTab.title)
+
+        val ghTab = TabSession(title = "Untitled_1.txt", remoteGitHubPath = "notes/Untitled_1.txt")
+        assertFalse(MainActivity.applySyntaxLanguageToTab(ghTab, SyntaxHighlighter.Lang.MARKDOWN))
+        assertEquals("Untitled_1.txt", ghTab.title)
+
+        val notionTab = TabSession(title = "Untitled_1.txt", notionPageId = "a1b2c3d4e5f60718293a4b5c6d7e8f90")
+        assertFalse(MainActivity.applySyntaxLanguageToTab(notionTab, SyntaxHighlighter.Lang.MARKDOWN))
+        assertEquals("Untitled_1.txt", notionTab.title)
+
+        // User-named unsaved tab keeps its filename
+        val namedTab = TabSession(title = "notes.txt")
+        assertFalse(MainActivity.applySyntaxLanguageToTab(namedTab, SyntaxHighlighter.Lang.MARKDOWN))
+        assertEquals("notes.txt", namedTab.title)
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, namedTab.syntaxLangOverride)
+
+        // Preview HTML linkage for manual MARKDOWN mode and .md extension
+        val manualMdLang = MainActivity.resolvePreviewLanguage(
+            tabTitle = "notes.txt",
+            syntaxLangOverride = SyntaxHighlighter.Lang.MARKDOWN,
+            detectedLang = SyntaxHighlighter.Lang.PLAIN
+        )
+        assertEquals(SyntaxHighlighter.Lang.MARKDOWN, manualMdLang)
+        val rendered = MarkdownConverter.buildPreviewHtmlForLanguage("# Heading\n**Bold**", manualMdLang, isDarkTheme = false)
+        assertTrue(rendered.contains("<h1>Heading</h1>"))
+        assertTrue(rendered.contains("<strong>Bold</strong>"))
+
+        assertEquals(
+            SyntaxHighlighter.Lang.MARKDOWN,
+            MainActivity.resolvePreviewLanguage("readme.md", null, SyntaxHighlighter.Lang.PLAIN)
+        )
     }
 }

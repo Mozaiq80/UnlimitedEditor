@@ -26,6 +26,10 @@ object MarkdownConverter {
     private val ITALIC_REGEX = Regex("""(?<!\*)\*(?!\s)([^*]+?)(?<!\s)\*(?!\*)""")
     private val ITALIC_UNDERSCORE_REGEX = Regex("""(?<!\w)_(?!\s)([^_\n]+?)(?<!\s)_(?!\w)""")
     private val HEADING_REGEX = Regex("""^(#{1,6})[ \t]+(.+?)(?:\s+#+\s*)?$""")
+    private val EXTRACT_HEADING_PREFIX_REGEX = Regex("""^#{1,6}\s*""")
+    private val EXTRACT_H1_PREFIX_REGEX = Regex("""^#(?!#)\s*""")
+    private val EXTRACT_TRAILING_HASH_REGEX = Regex("""\s+#+$""")
+    private const val MAX_PLAIN_FIRST_LINE_TITLE_LENGTH = 60
     private val HR_REGEX = Regex("""^([-*_])(?:[ \t]*\1){2,}[ \t]*$""")
     private val FENCE_START_REGEX = Regex("""^(`{3,}|~{3,})(.*)$""")
     private val ORDERED_LIST_REGEX = Regex("""^\d+\.\s+.*""")
@@ -51,18 +55,81 @@ object MarkdownConverter {
         }.toList()
     }
 
+    fun isUntitledBaseTitle(
+        baseTitle: String,
+        untitledFallback: String = "Untitled"
+    ): Boolean {
+        val base = baseTitle.trim().lowercase(Locale.ROOT)
+        if (base.isEmpty()) return true
+        val fallbackNorm = untitledFallback.trim().lowercase(Locale.ROOT)
+        if (fallbackNorm.isNotEmpty() && base == fallbackNorm) return true
+        val untitledPrefixes = listOf(
+            "\uC81C\uBAA9\uC5C6\uC74C",
+            "\uC81C\uBAA9 \uC5C6\uC74C",
+            "untitled",
+            "sin_t\u00EDtulo",
+            "sin t\u00EDtulo",
+            "sem_t\u00EDtulo",
+            "sem t\u00EDtulo",
+            "\u672A\u547D\u540D",
+            "\u65E0\u6807\u9898",
+            "\u7121\u6A19\u984C",
+            "\u7121\u984C"
+        )
+        return untitledPrefixes.any { prefix ->
+            base == prefix ||
+                base.startsWith("${prefix}_") ||
+                base.startsWith("${prefix}-") ||
+                base.startsWith("$prefix ") ||
+                (base.startsWith(prefix) && base.substring(prefix.length).all { it.isDigit() })
+        }
+    }
+
     fun extractTitle(
         lines: List<String>,
         fallbackTitle: String,
         untitledFallback: String = "Untitled"
     ): String {
+        fun cleanHeading(line: String, prefixRegex: Regex): String =
+            line.replaceFirst(prefixRegex, "").replace(EXTRACT_TRAILING_HASH_REGEX, "").trim()
+
+        val firstNonBlank = lines.firstOrNull { it.isNotBlank() }?.trim()
+        if (firstNonBlank != null && EXTRACT_HEADING_PREFIX_REGEX.containsMatchIn(firstNonBlank)) {
+            val cleaned = cleanHeading(firstNonBlank, EXTRACT_HEADING_PREFIX_REGEX)
+            if (cleaned.isNotEmpty()) return cleaned
+        }
+
         for (line in lines) {
             val trimmed = line.trim()
-            if (trimmed.startsWith("# ")) {
-                return trimmed.removePrefix("# ").trim()
+            if (EXTRACT_H1_PREFIX_REGEX.containsMatchIn(trimmed)) {
+                val cleaned = cleanHeading(trimmed, EXTRACT_H1_PREFIX_REGEX)
+                if (cleaned.isNotEmpty()) return cleaned
             }
         }
-        return fallbackTitle.substringBeforeLast('.').ifEmpty { untitledFallback }
+
+        val fallbackBase = fallbackTitle.substringBeforeLast('.').trim()
+        val fallbackIsUntitled = isUntitledBaseTitle(fallbackBase, untitledFallback)
+        if (fallbackIsUntitled &&
+            firstNonBlank != null &&
+            !firstNonBlank.startsWith("#") &&
+            firstNonBlank.length in 1..MAX_PLAIN_FIRST_LINE_TITLE_LENGTH &&
+            !HR_REGEX.matches(firstNonBlank) &&
+            !FENCE_START_REGEX.matches(firstNonBlank)
+        ) {
+            return firstNonBlank
+        }
+
+        if (fallbackIsUntitled) {
+            for (line in lines) {
+                val trimmed = line.trim()
+                if (trimmed.startsWith("#") && EXTRACT_HEADING_PREFIX_REGEX.containsMatchIn(trimmed)) {
+                    val cleaned = cleanHeading(trimmed, EXTRACT_HEADING_PREFIX_REGEX)
+                    if (cleaned.isNotEmpty()) return cleaned
+                }
+            }
+        }
+
+        return fallbackBase.ifEmpty { untitledFallback }
     }
 
     private fun escapeHtml(text: String): String {

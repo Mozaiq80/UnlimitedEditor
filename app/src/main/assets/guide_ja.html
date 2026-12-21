@@ -11,12 +11,12 @@
 
 <h2>1. 実践ガイド (6つの主要機能)</h2>
 <ol>
-  <li><strong>DeX＆ショートカット:</strong> <kbd>F1</kbd>（一覧）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（コマンドパレット）、<kbd>Ctrl</kbd>+<kbd>B</kbd>（SAF/WebDAV/GitHub/Notion 4モードサイドバー）、<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> または2本指ピンチズーム（拡大縮小）を活用できます。</li>
+  <li><strong>DeX＆ショートカット:</strong> <kbd>F1</kbd>（一覧）、<kbd>Ctrl</kbd>+<kbd>K</kbd>（コマンドパレット）、<kbd>Ctrl</kbd>+<kbd>\</kbd>（SAF/WebDAV/GitHub/Notion 4モードファイルエクスプローラーサイドバー）、<kbd>Ctrl</kbd>+<kbd>B</kbd> / <kbd>F2</kbd>（ブックマーク）、<kbd>Ctrl</kbd>+<kbd>+</kbd>/<kbd>-</kbd>/<kbd>0</kbd> または2本指ピンチズーム（拡大縮小）を活用できます。</li>
   <li><strong>SAF クラウド直接保存:</strong> Google Drive、OneDrive、NAS のファイルを直接開き、<kbd>Ctrl</kbd>+<kbd>S</kbd> で上書き保存できます。</li>
   <li><strong>統合リモート保存先 (WebDAV · GitHub · Notion):</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> でリモート保存先から開き、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> で別の保存先に保存します。</li>
   <li><strong>正規表現置換・行フィルタ:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> で検索・置換、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> で一致行を新規タブに抽出します。</li>
   <li><strong>左右 Diff 比較＆文字コード切替:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd> で差分比較・マージ（行内インライン差分強調、類似行の自動整列、空白/空行無視トグル、縦型位置ミニマップ <code>中央/左端/非表示</code> 対応）、<kbd>Ctrl</kbd>+<kbd>E</kbd> で UTF-8/EUC-KR 等を切り替えます。</li>
-  <li><strong>Markdown・外部公開・バグ報告:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> でプレビュー、<kbd>Ctrl</kbd>+<kbd>P</kbd> で公開。バグ報告は<strong>ツール &gt; アプリ情報</strong>から行えます。</li>
+  <li><strong>Markdown・外部公開・バグ報告・アップデート:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> でプレビュー、<kbd>Ctrl</kbd>+<kbd>P</kbd> で公開。バグ報告や手動アップデート確認は<strong>≡ &gt; ツール &gt; アプリ情報とサポート</strong>から、1日1回の自動確認トグルは設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）から変更できます。</li>
 </ol>
 
 <hr>
@@ -26,20 +26,30 @@
   <thead><tr><th>ショートカット</th><th>動作</th></tr></thead>
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>コマンドパレットを開く</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd></td><td>新規タブ / ファイルを開く / 保存</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>ファイルエクスプローラーサイドバー切替 (SAF · WebDAV · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>ブックマーク切替 / 一覧</td></tr>
+    <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>次 / 前のブックマーク</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新規タブ / 開く / 保存 / 名前を付けて保存</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>リモート保存先から開く (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>別の保存先に保存 (WebDAV · GitHub · Notion · SAF)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>ディスクから再読み込み</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近のファイル</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>検索 / 置換</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行フィルタ</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd></td><td>サイドバー切替</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / コードプレビュー</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部公開 (WordPress · GitHub · Notion)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>タブを閉じる / 終了 / 次のタブ（<code>Shift</code>: 前へ）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>元に戻す / やり直す（<code>Ctrl+Shift+Z</code> 対応）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>検索 / 置換（正規表現対応）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行フィルタ（新規タブに抽出）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>行 / 列へ移動</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ（Diff 内: <code>↑/↓</code>, <code>Alt+←/→</code> または <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文書統計</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>文字コード切替</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>行番号表示切替</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown チェックボックス / 見出し (<code>#</code>/<code>##</code>/<code>###</code>) / コードブロック</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / コード / テキストプレビュー</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部公開 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>文字サイズ拡大 / 縮小 / リセット</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>テーマ切替: フレッシュライト · ミントペーパー · セピア · ダーク · 電子ペーパー · コンソールクローム (Y2K)</td></tr>
-    <tr><td><kbd>F10</kbd></td><td>エディター ↔ 上部メニューバーのフォーカス切替</td></tr>
-    <tr><td><kbd>F1</kbd></td><td>ショートカット一覧</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>設定を開く</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 領域フォーカス切替 / 統合メニュー (<code>≡</code>) 開閉 / ショートカット一覧</td></tr>
   </tbody>
 </table>
 
@@ -80,7 +90,7 @@
   <li><strong>Q. <code>.txt</code> / <code>.md</code> / <code>.json</code> で <code>Ctrl+Shift+P</code> のプレビュー表示が異なる理由は？</strong><br>
   A. 拡張子に合わせて最適化されています。<code>.md</code> は見出し・表・コードブロックを HTML 変換し、<code>.json</code> や <code>.txt</code> は読みやすいコード/プレーン表示になります。</li>
   <li><strong>Q. 入力内容が外部サーバーに送信されることはありますか？</strong><br>
-  A. いいえ。TextEdit は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信します。</li>
+  A. いいえ。TextEdit は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV・GitHub・Notion・WordPress や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信し、任意の1日1回 GitHub Releases バージョン確認機能は公開リリース情報のみを取得し設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）で無効化できます（手動確認: <strong>≡ &gt; ツール &gt; アプリ情報とサポート</strong>）。</li>
   <li><strong>Q. スマホ・タブレットなど複数端末で同じ GitHub / Notion / WordPress アカウントを使うには？</strong><br>
   A. セキュリティ保護のため、保存済みのトークンやパスワードは Android KeyStore で暗号化され、アプリから再表示・コピーできません。新しい端末を追加する際は、各サービス（GitHub Tokens / Notion Connections / WordPress プロフィールのアプリケーションパスワード）で端末ごとに新しいトークン・パスワードを発行して入力してください。外部公開は自動同期ではなく手動インポート／公開方式です。</li>
   <li><strong>Q. GitHub から直接 APK をインストールする際に Google Play プロテクトの警告が出る理由は？</strong><br>

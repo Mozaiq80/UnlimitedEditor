@@ -15,7 +15,7 @@
   <li><strong>SAF 클라우드 원본 직접 저장:</strong> Google Drive, OneDrive, NAS 앱의 파일을 SAF로 열어 편집하고 <kbd>Ctrl</kbd>+<kbd>S</kbd>로 원본에 바로 덮어쓸 수 있습니다.</li>
   <li><strong>원격 저장소 통합 (WebDAV · GitHub · Notion):</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>로 원격 저장소에서 불러오고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>로 다른 저장소에 저장할 수 있습니다.</li>
   <li><strong>정규식 치환 · 줄 필터링:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>로 정규식 검색/치환을 수행하고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>로 일치하는 줄만 새 탭으로 추출합니다.</li>
-  <li><strong>WinMerge 좌우 Diff/병합 · 인코딩 전환:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd>로 두 탭을 나란히 비교·병합하며(줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵 <code>가운데/좌측/숨김</code> 전환 지원), <kbd>Ctrl</kbd>+<kbd>E</kbd>로 UTF-8/EUC-KR 등 인코딩을 전환합니다.</li>
+  <li><strong>WinMerge 좌우 Diff/병합 · 인코딩 전환:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd>로 두 탭을 나란히 비교·병합하며(줄 단위 인라인 편집 <code>✎</code>/탭, 줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵 <code>가운데/좌측/숨김</code> 전환 지원), <kbd>Ctrl</kbd>+<kbd>E</kbd>로 UTF-8/EUC-KR 등 인코딩을 전환합니다.</li>
   <li><strong>마크다운 · 외부 발행 · 버그 제보 · 업데이트:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 미리보기, <kbd>Ctrl</kbd>+<kbd>P</kbd>로 WordPress·GitHub·Notion에 발행하며, 버그 제보 및 수동 업데이트 확인은 <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>에서, 자동 업데이트 확인 토글은 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 이용할 수 있습니다.</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>새 탭 / 파일 열기 / 저장 / 다른 이름으로 저장</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>원격 저장소에서 불러오기 (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>다른 저장소에 저장 (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>디스크에서 다시 불러오기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>원본에서 다시 불러오기 (로컬 · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>최근 파일 목록</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>탭 닫기 / 앱 종료 / 다음 탭 (<code>Shift</code>: 이전 탭)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>실행 취소 / 다시 실행 (<code>Ctrl+Shift+Z</code> 지원)</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>문서 통계</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>문자 인코딩 전환</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>줄번호 표시 토글</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>마크다운 체크박스 / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>마크다운 체크박스 (줄 맨 앞 <code>[] </code>/<code>[ ] </code> 자동 치환) / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>마크다운 / 코드 / 원문 미리보기</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>외부 발행 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>글자 크기 확대 / 축소 / 초기화</td></tr>
@@ -55,13 +55,14 @@
 
 <hr>
 
-<h2>3. 외부 발행 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 상세 설정 가이드</h2>
+<h2>3. 외부 계정 / 서버 설정 및 외부 발행 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 가이드</h2>
+<p><strong>≡ &gt; 도구 &gt; 외부 계정 / 서버 설정</strong>(또는 <kbd>Ctrl</kbd>+<kbd>K</kbd>)에서 <strong>WebDAV · GitHub · Notion · WordPress</strong> 4개 탭을 한 화면에서 통합 관리할 수 있습니다.</p>
 
 <h3>① WordPress (워드프레스)</h3>
 <ol>
   <li>워드프레스 관리자 페이지(<code>/wp-admin</code>) &gt; <strong>사용자 &gt; 프로필</strong>로 이동합니다.</li>
   <li>페이지 하단의 <strong>애플리케이션 비밀번호(Application Passwords)</strong> 항목에 이름(예: <code>TextEdit</code>)을 입력하고 <strong>새 애플리케이션 비밀번호 추가</strong>를 클릭합니다.</li>
-  <li>생성된 비밀번호를 복사하여 TextEdit의 <strong>계정 설정 &gt; 비밀번호</strong> 칸에 입력합니다. (일반 로그인 비밀번호는 사용할 수 없습니다.)</li>
+  <li>생성된 비밀번호를 복사하여 TextEdit의 <strong>외부 계정 / 서버 설정 &gt; WordPress</strong> 탭의 비밀번호 칸에 입력합니다. (일반 로그인 비밀번호는 사용할 수 없습니다.)</li>
 </ol>
 
 <h3>② GitHub (Jekyll / Hugo / 일반 메모)</h3>
@@ -76,7 +77,7 @@
 <ol>
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>(<code>Developer tools &gt; Developer connections</code>)에서 우측 파란색 <code>+ New connection</code> → <code>API token</code> 선택 → <code>Create connection</code>을 누르고, <strong>Read/Update/Insert</strong> 권한을 확인한 뒤 <strong>Internal Integration Secret</strong>(<code>ntn_...</code> 또는 <code>secret_...</code>)을 복사합니다.</li>
   <li><code>Developer tools</code> 화면을 닫고 노션의 일반 <strong>상위 페이지</strong>로 이동한 뒤, 우측 상단 <code>••• &gt; Connections(연결)</code>에서 방금 만든 연결을 추가합니다. (※ 삼성 브라우저에서는 <strong>'모바일 버전'</strong> 화면에서 터치해야 목록이 표시되며, 크롬은 모바일·데스크톱 모드 모두 가능합니다.)</li>
-  <li>TextEdit의 발행 설정(<kbd>Ctrl</kbd>+<kbd>P</kbd>)으로 복귀하면(토큰 미저장 시 클립보드 자동 입력) <strong>[연결된 페이지 선택]</strong>으로 기본 상위 페이지를 지정할 수 있으며, 필요 시 <strong>[기본 폴더 생성]</strong>으로 하위 카테고리 폴더를 한 번에 만들 수 있습니다.</li>
+  <li>TextEdit의 <strong>외부 계정 / 서버 설정 &gt; Notion</strong> 탭으로 복귀하면(토큰 미저장 시 클립보드 자동 입력) <strong>[연결된 페이지 선택]</strong>으로 기본 상위 페이지를 지정할 수 있으며, 필요 시 <strong>[기본 폴더 생성]</strong>으로 하위 카테고리 폴더를 한 번에 만들 수 있습니다.</li>
   <li><strong>[Notion 연결 테스트]</strong>로 연결을 확인한 뒤, 실제 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>) 화면의 <strong>[상위 페이지 선택]</strong> 드롭다운에서 루트 또는 하위 폴더를 골라 바로 발행할 수 있습니다.</li>
 </ol>
 

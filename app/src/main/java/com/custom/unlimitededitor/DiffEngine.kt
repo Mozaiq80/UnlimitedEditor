@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.text.InputType
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.TextUtils
@@ -18,6 +19,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -219,6 +224,17 @@ class DiffLocationMinimapView(context: Context) : View(context) {
 object DiffEngine {
 
     enum class RowType { EQUAL, CHANGED, ADD, DEL, IGNORED }
+
+    enum class DiffSide { LEFT, RIGHT }
+
+    data class InlineLineEditTarget(
+        val side: DiffSide,
+        val rowIndex: Int,
+        val lineIndex: Int?,
+        val insertIndex: Int,
+        val initialText: String,
+        val oppositeText: String
+    )
 
     data class DiffOptions(
         val ignoreWhitespace: Boolean = false,
@@ -537,6 +553,200 @@ object DiffEngine {
         val rightDirty: Boolean
     )
 
+    fun resolveInlineEditTarget(
+        rows: List<SideBySideRow>,
+        rowIndex: Int,
+        side: DiffSide,
+        leftSize: Int,
+        rightSize: Int
+    ): InlineLineEditTarget? {
+        if (rowIndex !in rows.indices) return null
+        val row = rows[rowIndex]
+        return when (side) {
+            DiffSide.LEFT -> {
+                val existingIdx = row.leftLineIdx
+                val insertIdx = if (existingIdx != null) {
+                    existingIdx
+                } else {
+                    val prevLeft = (rowIndex - 1 downTo 0).firstNotNullOfOrNull { rows[it].leftLineIdx }
+                    ((prevLeft ?: -1) + 1).coerceIn(0, leftSize)
+                }
+                InlineLineEditTarget(
+                    side = DiffSide.LEFT,
+                    rowIndex = rowIndex,
+                    lineIndex = existingIdx,
+                    insertIndex = insertIdx,
+                    initialText = if (existingIdx != null) row.leftText else "",
+                    oppositeText = row.rightText
+                )
+            }
+            DiffSide.RIGHT -> {
+                val existingIdx = row.rightLineIdx
+                val insertIdx = if (existingIdx != null) {
+                    existingIdx
+                } else {
+                    val prevRight = (rowIndex - 1 downTo 0).firstNotNullOfOrNull { rows[it].rightLineIdx }
+                    ((prevRight ?: -1) + 1).coerceIn(0, rightSize)
+                }
+                InlineLineEditTarget(
+                    side = DiffSide.RIGHT,
+                    rowIndex = rowIndex,
+                    lineIndex = existingIdx,
+                    insertIndex = insertIdx,
+                    initialText = if (existingIdx != null) row.rightText else "",
+                    oppositeText = row.leftText
+                )
+            }
+        }
+    }
+
+    class DiffEditSession(
+        val leftLines: MutableList<String>,
+        val rightLines: MutableList<String>?,
+        val rightReadOnly: Boolean = (rightLines == null),
+        initialOptions: DiffOptions = DiffOptions()
+    ) {
+        var options: DiffOptions = initialOptions
+            private set
+        var currentResult: DiffResult = compare(leftLines, rightLines ?: emptyList(), options = options)
+            private set
+        var activeBlockIdx: Int = if (currentResult.blockStartRowIndices.isNotEmpty()) 0 else -1
+        var leftDirty: Boolean = false
+            private set
+        var rightDirty: Boolean = false
+            private set
+
+        val canEditRight: Boolean
+            get() = rightLines != null && !rightReadOnly
+
+        private val undoStack = ArrayDeque<MergeSnapshot>()
+        private val redoStack = ArrayDeque<MergeSnapshot>()
+
+        fun canUndo(): Boolean = undoStack.isNotEmpty()
+        fun canRedo(): Boolean = redoStack.isNotEmpty()
+
+        private fun captureSnapshot(): MergeSnapshot = MergeSnapshot(
+            leftLines = leftLines.toList(),
+            rightLines = if (canEditRight) rightLines?.toList() else null,
+            activeBlockIdx = activeBlockIdx,
+            leftDirty = leftDirty,
+            rightDirty = rightDirty
+        )
+
+        private fun pushUndoSnapshot() {
+            if (undoStack.size >= 50) undoStack.removeFirst()
+            undoStack.addLast(captureSnapshot())
+            redoStack.clear()
+        }
+
+        private fun restoreSnapshot(snap: MergeSnapshot) {
+            leftLines.clear()
+            leftLines.addAll(snap.leftLines)
+            if (canEditRight && rightLines != null && snap.rightLines != null) {
+                rightLines.clear()
+                rightLines.addAll(snap.rightLines)
+            }
+            leftDirty = snap.leftDirty
+            rightDirty = snap.rightDirty
+            currentResult = compare(leftLines, rightLines ?: emptyList(), options = options)
+            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
+            else snap.activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
+        }
+
+        fun resolveEditTarget(rowIndex: Int, side: DiffSide): InlineLineEditTarget? {
+            return resolveInlineEditTarget(
+                rows = currentResult.rows,
+                rowIndex = rowIndex,
+                side = side,
+                leftSize = leftLines.size,
+                rightSize = rightLines?.size ?: 0
+            )
+        }
+
+        fun editLine(rowIndex: Int, side: DiffSide, newText: String): Boolean {
+            if (side == DiffSide.RIGHT && !canEditRight) return false
+            val targetBuffer = if (side == DiffSide.LEFT) leftLines else (rightLines ?: return false)
+            val target = resolveEditTarget(rowIndex, side) ?: return false
+
+            val normalized = newText.replace("\r\n", "\n").replace('\r', '\n')
+            val cleanLines = normalized.split('\n')
+
+            val existingIdx = target.lineIndex
+            if (existingIdx != null && existingIdx in targetBuffer.indices &&
+                cleanLines.size == 1 && targetBuffer[existingIdx] == cleanLines[0]
+            ) {
+                return false
+            }
+
+            pushUndoSnapshot()
+            if (existingIdx != null && existingIdx in targetBuffer.indices) {
+                if (cleanLines.size == 1) {
+                    targetBuffer[existingIdx] = cleanLines[0]
+                } else {
+                    targetBuffer.removeAt(existingIdx)
+                    targetBuffer.addAll(existingIdx, cleanLines)
+                }
+            } else {
+                val safeInsert = target.insertIndex.coerceIn(0, targetBuffer.size)
+                targetBuffer.addAll(safeInsert, cleanLines)
+            }
+
+            if (side == DiffSide.LEFT) leftDirty = true else rightDirty = true
+            currentResult = compare(leftLines, rightLines ?: emptyList(), options = options)
+            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
+            else activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
+            return true
+        }
+
+        fun mergeActiveBlock(copyRightToLeft: Boolean): Boolean {
+            if (activeBlockIdx < 0 || activeBlockIdx >= currentResult.blockStartRowIndices.size) return false
+            if (!copyRightToLeft && !canEditRight) return false
+
+            val blocks = computeDiffBlocks(currentResult)
+            val activeBlock = blocks.getOrNull(activeBlockIdx) ?: return false
+
+            pushUndoSnapshot()
+            if (copyRightToLeft) {
+                val mergedLeft = applyBlockToLeft(leftLines, rightLines ?: emptyList(), activeBlock)
+                leftLines.clear()
+                leftLines.addAll(mergedLeft.ifEmpty { listOf("") })
+                leftDirty = true
+            } else {
+                val targetRight = rightLines ?: return false
+                val mergedRight = applyBlockToRight(leftLines, targetRight, activeBlock)
+                targetRight.clear()
+                targetRight.addAll(mergedRight.ifEmpty { listOf("") })
+                rightDirty = true
+            }
+
+            currentResult = compare(leftLines, rightLines ?: emptyList(), options = options)
+            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
+            else min(activeBlockIdx, currentResult.blockStartRowIndices.size - 1)
+            return true
+        }
+
+        fun undo(): Boolean {
+            val snap = undoStack.removeLastOrNull() ?: return false
+            redoStack.addLast(captureSnapshot())
+            restoreSnapshot(snap)
+            return true
+        }
+
+        fun redo(): Boolean {
+            val snap = redoStack.removeLastOrNull() ?: return false
+            undoStack.addLast(captureSnapshot())
+            restoreSnapshot(snap)
+            return true
+        }
+
+        fun updateOptions(newOptions: DiffOptions) {
+            options = newOptions
+            currentResult = compare(leftLines, rightLines ?: emptyList(), options = options)
+            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
+            else activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
+        }
+    }
+
     fun compare(
         leftLines: List<String>,
         rightLines: List<String>,
@@ -717,11 +927,14 @@ object DiffEngine {
         rightTitle: String,
         leftSourceLines: MutableList<String>,
         rightSourceLines: MutableList<String>?,
+        rightReadOnly: Boolean = (rightSourceLines == null),
+        onLiveBufferChanged: ((leftUpdated: Boolean, rightUpdated: Boolean) -> Unit)? = null,
         onClosed: () -> Unit = {},
         onMerged: (leftUpdated: Boolean, rightUpdated: Boolean) -> Unit
     ): Dialog {
         val dialog = Dialog(context, android.R.style.Theme_DeviceDefault_Light_NoActionBar)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
 
         var ignoreWhitespace = false
         var ignoreBlankLines = false
@@ -734,18 +947,20 @@ object DiffEngine {
             ignoreBlankLines = ignoreBlankLines
         )
 
-        var currentResult = compare(leftSourceLines, rightSourceLines ?: emptyList(), options = currentOptions())
-        var activeBlockIdx = if (currentResult.blockStartRowIndices.isNotEmpty()) 0 else -1
+        val session = DiffEditSession(
+            leftLines = leftSourceLines,
+            rightLines = rightSourceLines,
+            rightReadOnly = rightReadOnly,
+            initialOptions = currentOptions()
+        )
         var onlyDiffMode = false
-        var leftDirty = false
-        var rightDirty = false
-
-        val mergeUndoStack = ArrayDeque<MergeSnapshot>()
-        val mergeRedoStack = ArrayDeque<MergeSnapshot>()
+        var editingRowIndex = -1
+        var editingSide: DiffSide? = null
 
         val density = context.resources.displayMetrics.density
         val minimapWidthPx = (16f * density).toInt().coerceAtLeast(16)
         val isNarrowScreen = context.resources.configuration.screenWidthDp <= 600
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -830,7 +1045,70 @@ object DiffEngine {
         }
 
         val rowViews = ArrayList<LinearLayout>()
-        var visibleRows: List<SideBySideRow> = emptyList()
+        var visibleEntries: List<Pair<Int, SideBySideRow>> = emptyList()
+
+        val inlineEditBar = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            setBackgroundColor(Color.parseColor("#F1F5F9"))
+        }
+        val inlineTopDivider = View(context).apply {
+            setBackgroundColor(Color.parseColor("#0284C7"))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                max(2, (2f * density).toInt())
+            )
+        }
+        val inlineInfoRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((12 * density).toInt(), (6 * density).toInt(), (12 * density).toInt(), (2 * density).toInt())
+        }
+        val inlineTargetLabel = TextView(context).apply {
+            textSize = 12f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.parseColor("#0369A1"))
+            setPadding(0, 0, (10 * density).toInt(), 0)
+        }
+        val inlineOppositePreview = TextView(context).apply {
+            textSize = 11.5f
+            typeface = Typeface.MONOSPACE
+            setTextColor(Color.parseColor("#475569"))
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        inlineInfoRow.addView(inlineTargetLabel)
+        inlineInfoRow.addView(inlineOppositePreview)
+
+        val inlineInputRow = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding((10 * density).toInt(), (2 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
+        }
+        val inlineEditInput = EditText(context).apply {
+            typeface = Typeface.MONOSPACE
+            textSize = 13f
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            imeOptions = EditorInfo.IME_ACTION_DONE
+            hint = context.getString(R.string.diff_inline_edit_hint)
+            contentDescription = context.getString(R.string.diff_inline_edit_input_desc)
+            setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#94A3B8"))
+            setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = 8f
+                setColor(Color.WHITE)
+                setStroke(max(1, density.toInt()), Color.parseColor("#94A3B8"))
+            }
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (6 * density).toInt()
+            }
+        }
+        inlineEditBar.addView(inlineTopDivider)
+        inlineEditBar.addView(inlineInfoRow)
+        inlineEditBar.addView(inlineInputRow)
 
         fun updateMinimapViewport() {
             val contentH = rowsContainer.height
@@ -850,8 +1128,8 @@ object DiffEngine {
         }
 
         fun getActiveBlockLineRangeText(): String {
-            if (activeBlockIdx < 0) return ""
-            val blockRows = currentResult.rows.filter { it.blockId == activeBlockIdx }
+            if (session.activeBlockIdx < 0) return ""
+            val blockRows = session.currentResult.rows.filter { it.blockId == session.activeBlockIdx }
             val lNums = blockRows.mapNotNull { it.leftLineIdx?.plus(1) }
             val rNums = blockRows.mapNotNull { it.rightLineIdx?.plus(1) }
             val lStr = when {
@@ -868,26 +1146,26 @@ object DiffEngine {
         }
 
         fun updateSummary() {
-            val blockInfo = if (currentResult.blockStartRowIndices.isEmpty()) {
+            val blockInfo = if (session.currentResult.blockStartRowIndices.isEmpty()) {
                 context.getString(R.string.diff_no_diff)
             } else {
                 context.getString(
                     R.string.diff_selected_block,
-                    activeBlockIdx + 1,
-                    currentResult.blockStartRowIndices.size,
+                    session.activeBlockIdx + 1,
+                    session.currentResult.blockStartRowIndices.size,
                     getActiveBlockLineRangeText()
                 )
             }
-            val truncInfo = if (currentResult.truncated) " " + context.getString(R.string.diff_truncated_top_3000) else ""
-            val ignoredInfo = if (currentResult.ignoredCount > 0) {
-                "  ${context.getString(R.string.diff_ignored_count, currentResult.ignoredCount)}"
+            val truncInfo = if (session.currentResult.truncated) " " + context.getString(R.string.diff_truncated_top_3000) else ""
+            val ignoredInfo = if (session.currentResult.ignoredCount > 0) {
+                "  ${context.getString(R.string.diff_ignored_count, session.currentResult.ignoredCount)}"
             } else ""
             summaryTv.text = context.getString(
                 R.string.diff_summary_bar,
                 blockInfo,
-                currentResult.changedCount,
-                currentResult.addedCount,
-                currentResult.deletedCount,
+                session.currentResult.changedCount,
+                session.currentResult.addedCount,
+                session.currentResult.deletedCount,
                 ignoredInfo,
                 truncInfo
             )
@@ -954,20 +1232,129 @@ object DiffEngine {
             }
         }
 
+        lateinit var renderRowsFn: () -> Unit
+
+        fun closeInlineEditor(rerender: Boolean = true) {
+            if (inlineEditBar.visibility == View.GONE && editingSide == null) return
+            editingRowIndex = -1
+            editingSide = null
+            inlineEditBar.visibility = View.GONE
+            imm?.hideSoftInputFromWindow(inlineEditInput.windowToken, 0)
+            root.requestFocus()
+            if (rerender) {
+                val keepScrollY = scrollView.scrollY
+                renderRowsFn()
+                scrollView.post {
+                    scrollView.scrollTo(0, keepScrollY)
+                    updateMinimapViewport()
+                }
+            }
+        }
+
+        fun openInlineEditor(fullRowIndex: Int, side: DiffSide) {
+            if (side == DiffSide.RIGHT && !session.canEditRight) {
+                Toast.makeText(context, context.getString(R.string.diff_toast_external_readonly), Toast.LENGTH_SHORT).show()
+                return
+            }
+            val row = session.currentResult.rows.getOrNull(fullRowIndex) ?: return
+            val target = session.resolveEditTarget(fullRowIndex, side) ?: return
+            if (row.blockId >= 0) {
+                session.activeBlockIdx = row.blockId
+            }
+            editingRowIndex = fullRowIndex
+            editingSide = side
+
+            val lineNum = (target.lineIndex ?: target.insertIndex) + 1
+            inlineTargetLabel.text = when {
+                side == DiffSide.LEFT && target.lineIndex != null ->
+                    context.getString(R.string.diff_inline_edit_target_left, lineNum)
+                side == DiffSide.LEFT ->
+                    context.getString(R.string.diff_inline_insert_target_left, lineNum)
+                target.lineIndex != null ->
+                    context.getString(R.string.diff_inline_edit_target_right, lineNum)
+                else ->
+                    context.getString(R.string.diff_inline_insert_target_right, lineNum)
+            }
+            val oppositeLabel = target.oppositeText.ifEmpty { context.getString(R.string.editor_empty_line) }
+            inlineOppositePreview.text = context.getString(R.string.diff_inline_opposite_preview, oppositeLabel)
+
+            inlineEditInput.setText(target.initialText)
+            inlineEditInput.setSelection(target.initialText.length)
+            inlineEditBar.visibility = View.VISIBLE
+
+            val keepScrollY = scrollView.scrollY
+            renderRowsFn()
+            scrollView.post {
+                val visiblePos = visibleEntries.indexOfFirst { it.first == fullRowIndex }
+                if (visiblePos >= 0) {
+                    rowViews.getOrNull(visiblePos)?.let { rowView ->
+                        val vpH = scrollView.height
+                        if (vpH > 0 && (rowView.top < scrollView.scrollY || rowView.bottom > scrollView.scrollY + vpH)) {
+                            scrollView.smoothScrollTo(0, max(0, rowView.top - vpH / 3))
+                        } else {
+                            scrollView.scrollTo(0, keepScrollY)
+                        }
+                    }
+                }
+                updateMinimapViewport()
+                inlineEditInput.requestFocus()
+                imm?.showSoftInput(inlineEditInput, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+
+        fun applyInlineEdit() {
+            val side = editingSide ?: return
+            val rowIdx = editingRowIndex
+            val keepScrollY = scrollView.scrollY
+            val applied = session.editLine(rowIdx, side, inlineEditInput.text.toString())
+            closeInlineEditor(rerender = false)
+            if (applied) {
+                onLiveBufferChanged?.invoke(session.leftDirty, session.rightDirty)
+                Toast.makeText(context, context.getString(R.string.diff_toast_line_applied), Toast.LENGTH_SHORT).show()
+            }
+            renderRowsFn()
+            scrollView.post {
+                scrollView.scrollTo(0, keepScrollY)
+                updateMinimapViewport()
+            }
+        }
+
+        val btnInlineApply = makeActionBtn(context.getString(R.string.diff_inline_btn_apply), "#0284C7", "#FFFFFF") {
+            applyInlineEdit()
+        }
+        val btnInlineCancel = makeActionBtn(context.getString(R.string.diff_inline_btn_cancel), "#FFFFFF", "#334155") {
+            closeInlineEditor()
+        }
+        inlineInputRow.addView(inlineEditInput)
+        inlineInputRow.addView(btnInlineApply)
+        inlineInputRow.addView(btnInlineCancel)
+
+        inlineEditInput.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_DONE ||
+                (event != null && event.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            ) {
+                applyInlineEdit()
+                true
+            } else {
+                false
+            }
+        }
+
         fun renderRows() {
             rowsContainer.removeAllViews()
             rowViews.clear()
             updateSummary()
 
-            val filtered = if (onlyDiffMode) {
-                currentResult.rows.filter { it.type != RowType.EQUAL && it.type != RowType.IGNORED }
+            val allEntries = session.currentResult.rows.mapIndexed { idx, row -> idx to row }
+            val filteredEntries = if (onlyDiffMode) {
+                allEntries.filter { (_, row) -> row.type != RowType.EQUAL && row.type != RowType.IGNORED }
             } else {
-                currentResult.rows
+                allEntries
             }
-            visibleRows = filtered
-            minimapView.setDiffData(visibleRows, activeBlockIdx)
+            visibleEntries = filteredEntries
+            minimapView.setDiffData(filteredEntries.map { it.second }, session.activeBlockIdx)
 
-            if (currentResult.rows.isEmpty() || (currentResult.blockStartRowIndices.isEmpty() && onlyDiffMode)) {
+            if (session.currentResult.rows.isEmpty() || (session.currentResult.blockStartRowIndices.isEmpty() && onlyDiffMode)) {
                 rowsContainer.addView(TextView(context).apply {
                     text = context.getString(R.string.diff_files_identical)
                     textSize = 14f
@@ -981,8 +1368,70 @@ object DiffEngine {
             var renderedFirstRowOfActiveBlock = false
             val useCenterMinimapGap = !isNarrowScreen && minimapPosition == EditorSettings.DIFF_MINIMAP_CENTER
 
-            for (row in visibleRows) {
-                val isSelectedBlock = (row.blockId >= 0 && row.blockId == activeBlockIdx)
+            fun buildEditableCell(
+                fullRowIndex: Int,
+                side: DiffSide,
+                bgColor: Int,
+                textColor: Int,
+                displayText: CharSequence,
+                isSelectedBlock: Boolean,
+                isEditable: Boolean
+            ): LinearLayout {
+                val isActiveEdit = (fullRowIndex == editingRowIndex && side == editingSide)
+                val cellWrap = LinearLayout(context).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    isFocusable = false
+                    if (isActiveEdit) {
+                        background = GradientDrawable().apply {
+                            setColor(bgColor)
+                            setStroke(max(2, (2f * density).toInt()), Color.parseColor("#0284C7"))
+                        }
+                    } else {
+                        setBackgroundColor(bgColor)
+                    }
+                    layoutParams = if (isNarrowScreen) {
+                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                    } else {
+                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+                    }
+                    setOnClickListener { openInlineEditor(fullRowIndex, side) }
+                    setOnLongClickListener {
+                        openInlineEditor(fullRowIndex, side)
+                        true
+                    }
+                }
+                val textTv = TextView(context).apply {
+                    typeface = if (isSelectedBlock) {
+                        Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                    } else {
+                        Typeface.MONOSPACE
+                    }
+                    textSize = 11.5f
+                    setPadding(8, 7, 4, 7)
+                    setTextColor(textColor)
+                    text = displayText
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                cellWrap.addView(textTv)
+                if (isEditable) {
+                    val editIcon = TextView(context).apply {
+                        text = "\u270E"
+                        textSize = 11f
+                        gravity = Gravity.CENTER
+                        setTextColor(if (isActiveEdit) Color.parseColor("#0284C7") else Color.parseColor("#64748B"))
+                        setPadding((6 * density).toInt(), (4 * density).toInt(), (8 * density).toInt(), (4 * density).toInt())
+                        contentDescription = context.getString(R.string.diff_edit_line_desc)
+                        isFocusable = false
+                        setOnClickListener { openInlineEditor(fullRowIndex, side) }
+                    }
+                    cellWrap.addView(editIcon)
+                }
+                return cellWrap
+            }
+
+            for ((fullRowIndex, row) in visibleEntries) {
+                val isSelectedBlock = (row.blockId >= 0 && row.blockId == session.activeBlockIdx)
                 val isFirstOfSelected = isSelectedBlock && !renderedFirstRowOfActiveBlock
                 if (isFirstOfSelected) renderedFirstRowOfActiveBlock = true
 
@@ -999,8 +1448,8 @@ object DiffEngine {
                     }
                     if (row.blockId >= 0) {
                         setOnClickListener {
-                            activeBlockIdx = row.blockId
-                            renderRows()
+                            session.activeBlockIdx = row.blockId
+                            renderRowsFn()
                         }
                     }
                 }
@@ -1009,7 +1458,7 @@ object DiffEngine {
                     val activeBanner = TextView(context).apply {
                         text = context.getString(
                             R.string.diff_active_block_banner,
-                            activeBlockIdx + 1,
+                            session.activeBlockIdx + 1,
                             getActiveBlockLineRangeText()
                         )
                         textSize = 11f
@@ -1086,20 +1535,15 @@ object DiffEngine {
                     buildInlineHighlight(row.rightText, row.leftText, inlineHighlightColor)
                 } else row.rightText
 
-                val leftCell = TextView(context).apply {
-                    typeface = Typeface.MONOSPACE
-                    textSize = 11.5f
-                    if (isSelectedBlock) typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setPadding(8, 7, 8, 7)
-                    setBackgroundColor(leftBg)
-                    setTextColor(leftTextColor)
-                    text = TextUtils.concat("$marker$lNum ", leftContent)
-                    layoutParams = if (isNarrowScreen) {
-                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    } else {
-                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-                    }
-                }
+                val leftCell = buildEditableCell(
+                    fullRowIndex = fullRowIndex,
+                    side = DiffSide.LEFT,
+                    bgColor = leftBg,
+                    textColor = leftTextColor,
+                    displayText = TextUtils.concat("$marker$lNum ", leftContent),
+                    isSelectedBlock = isSelectedBlock,
+                    isEditable = true
+                )
 
                 val centerDivider = View(context).apply {
                     setBackgroundColor(
@@ -1119,20 +1563,15 @@ object DiffEngine {
                     }
                 }
 
-                val rightCell = TextView(context).apply {
-                    typeface = Typeface.MONOSPACE
-                    textSize = 11.5f
-                    if (isSelectedBlock) typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                    setPadding(8, 7, 8, 7)
-                    setBackgroundColor(rightBg)
-                    setTextColor(rightTextColor)
-                    text = TextUtils.concat("$marker$rNum ", rightContent)
-                    layoutParams = if (isNarrowScreen) {
-                        LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                    } else {
-                        LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
-                    }
-                }
+                val rightCell = buildEditableCell(
+                    fullRowIndex = fullRowIndex,
+                    side = DiffSide.RIGHT,
+                    bgColor = rightBg,
+                    textColor = rightTextColor,
+                    displayText = TextUtils.concat("$marker$rNum ", rightContent),
+                    isSelectedBlock = isSelectedBlock,
+                    isEditable = session.canEditRight
+                )
 
                 rowLayout.addView(leftCell)
                 rowLayout.addView(centerDivider)
@@ -1144,6 +1583,7 @@ object DiffEngine {
 
             scrollView.post { updateMinimapViewport() }
         }
+        renderRowsFn = ::renderRows
 
         var scrubSelectionChanged = false
         minimapView.onScrubRow = { visibleIdx, isFinished ->
@@ -1156,17 +1596,17 @@ object DiffEngine {
                 scrollView.scrollTo(0, targetY)
                 updateMinimapViewport()
             }
-            val hitRow = visibleRows.getOrNull(visibleIdx)
-            if (hitRow != null && hitRow.blockId >= 0 && hitRow.blockId != activeBlockIdx) {
-                activeBlockIdx = hitRow.blockId
+            val hitRow = visibleEntries.getOrNull(visibleIdx)?.second
+            if (hitRow != null && hitRow.blockId >= 0 && hitRow.blockId != session.activeBlockIdx) {
+                session.activeBlockIdx = hitRow.blockId
                 scrubSelectionChanged = true
-                minimapView.setActiveBlock(activeBlockIdx)
+                minimapView.setActiveBlock(session.activeBlockIdx)
                 updateSummary()
             }
             if (isFinished && scrubSelectionChanged) {
                 scrubSelectionChanged = false
                 val keepScrollY = scrollView.scrollY
-                renderRows()
+                renderRowsFn()
                 scrollView.post {
                     scrollView.scrollTo(0, keepScrollY)
                     updateMinimapViewport()
@@ -1175,11 +1615,11 @@ object DiffEngine {
         }
 
         fun scrollToActiveBlock() {
-            if (activeBlockIdx < 0 || activeBlockIdx >= currentResult.blockStartRowIndices.size) return
-            val targetRow = currentResult.blockStartRowIndices[activeBlockIdx]
+            if (session.activeBlockIdx < 0 || session.activeBlockIdx >= session.currentResult.blockStartRowIndices.size) return
+            val targetRow = session.currentResult.blockStartRowIndices[session.activeBlockIdx]
             scrollView.post {
                 val childIdx = if (onlyDiffMode) {
-                    currentResult.rows.take(targetRow).count { it.type != RowType.EQUAL && it.type != RowType.IGNORED }
+                    session.currentResult.rows.take(targetRow).count { it.type != RowType.EQUAL && it.type != RowType.IGNORED }
                 } else targetRow
                 rowViews.getOrNull(childIdx)?.let { view ->
                     val viewportH = scrollView.height
@@ -1193,127 +1633,61 @@ object DiffEngine {
         }
 
         fun recomputeForOptions() {
-            currentResult = compare(leftSourceLines, rightSourceLines ?: emptyList(), options = currentOptions())
-            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) {
-                -1
-            } else {
-                activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
-            }
-            renderRows()
+            closeInlineEditor(rerender = false)
+            session.updateOptions(currentOptions())
+            renderRowsFn()
             scrollToActiveBlock()
         }
 
         fun jumpToBlock(delta: Int) {
-            val totalBlocks = currentResult.blockStartRowIndices.size
+            val totalBlocks = session.currentResult.blockStartRowIndices.size
             if (totalBlocks == 0) return
-            activeBlockIdx = (activeBlockIdx + delta + totalBlocks) % totalBlocks
-            renderRows()
+            session.activeBlockIdx = (session.activeBlockIdx + delta + totalBlocks) % totalBlocks
+            renderRowsFn()
             scrollToActiveBlock()
         }
 
         fun undoMerge(): Boolean {
-            val snap = mergeUndoStack.removeLastOrNull() ?: run {
+            closeInlineEditor(rerender = false)
+            if (!session.undo()) {
                 Toast.makeText(context, context.getString(R.string.diff_toast_no_undo), Toast.LENGTH_SHORT).show()
                 return false
             }
-            mergeRedoStack.addLast(
-                MergeSnapshot(
-                    leftLines = leftSourceLines.toList(),
-                    rightLines = rightSourceLines?.toList(),
-                    activeBlockIdx = activeBlockIdx,
-                    leftDirty = leftDirty,
-                    rightDirty = rightDirty
-                )
-            )
-            leftSourceLines.clear()
-            leftSourceLines.addAll(snap.leftLines)
-            if (rightSourceLines != null && snap.rightLines != null) {
-                rightSourceLines.clear()
-                rightSourceLines.addAll(snap.rightLines)
-            }
-            leftDirty = snap.leftDirty
-            rightDirty = snap.rightDirty
-            currentResult = compare(leftSourceLines, rightSourceLines ?: emptyList(), options = currentOptions())
-            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
-            else snap.activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
-            renderRows()
+            onLiveBufferChanged?.invoke(session.leftDirty, session.rightDirty)
+            renderRowsFn()
             scrollToActiveBlock()
             Toast.makeText(context, context.getString(R.string.diff_toast_undone), Toast.LENGTH_SHORT).show()
             return true
         }
 
         fun redoMerge(): Boolean {
-            val snap = mergeRedoStack.removeLastOrNull() ?: run {
+            closeInlineEditor(rerender = false)
+            if (!session.redo()) {
                 Toast.makeText(context, context.getString(R.string.diff_toast_no_redo), Toast.LENGTH_SHORT).show()
                 return false
             }
-            mergeUndoStack.addLast(
-                MergeSnapshot(
-                    leftLines = leftSourceLines.toList(),
-                    rightLines = rightSourceLines?.toList(),
-                    activeBlockIdx = activeBlockIdx,
-                    leftDirty = leftDirty,
-                    rightDirty = rightDirty
-                )
-            )
-            leftSourceLines.clear()
-            leftSourceLines.addAll(snap.leftLines)
-            if (rightSourceLines != null && snap.rightLines != null) {
-                rightSourceLines.clear()
-                rightSourceLines.addAll(snap.rightLines)
-            }
-            leftDirty = snap.leftDirty
-            rightDirty = snap.rightDirty
-            currentResult = compare(leftSourceLines, rightSourceLines ?: emptyList(), options = currentOptions())
-            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
-            else snap.activeBlockIdx.coerceIn(0, currentResult.blockStartRowIndices.size - 1)
-            renderRows()
+            onLiveBufferChanged?.invoke(session.leftDirty, session.rightDirty)
+            renderRowsFn()
             scrollToActiveBlock()
             Toast.makeText(context, context.getString(R.string.diff_toast_redone), Toast.LENGTH_SHORT).show()
             return true
         }
 
         fun mergeActiveBlock(copyRightToLeft: Boolean) {
-            if (activeBlockIdx < 0 || activeBlockIdx >= currentResult.blockStartRowIndices.size) return
-            if (!copyRightToLeft && rightSourceLines == null) {
+            closeInlineEditor(rerender = false)
+            if (session.activeBlockIdx < 0 || session.activeBlockIdx >= session.currentResult.blockStartRowIndices.size) return
+            if (!copyRightToLeft && !session.canEditRight) {
                 Toast.makeText(context, context.getString(R.string.diff_toast_external_readonly), Toast.LENGTH_SHORT).show()
                 return
             }
-
-            val blocks = computeDiffBlocks(currentResult)
-            val activeBlock = blocks.getOrNull(activeBlockIdx) ?: return
-
-            if (mergeUndoStack.size >= 50) mergeUndoStack.removeFirst()
-            mergeUndoStack.addLast(
-                MergeSnapshot(
-                    leftLines = leftSourceLines.toList(),
-                    rightLines = rightSourceLines?.toList(),
-                    activeBlockIdx = activeBlockIdx,
-                    leftDirty = leftDirty,
-                    rightDirty = rightDirty
-                )
-            )
-            mergeRedoStack.clear()
-
-            if (copyRightToLeft) {
-                val mergedLeft = applyBlockToLeft(leftSourceLines, rightSourceLines ?: emptyList(), activeBlock)
-                leftSourceLines.clear()
-                leftSourceLines.addAll(mergedLeft.ifEmpty { listOf("") })
-                leftDirty = true
-                Toast.makeText(context, context.getString(R.string.diff_toast_merged_left), Toast.LENGTH_SHORT).show()
-            } else {
-                val targetRight = rightSourceLines!!
-                val mergedRight = applyBlockToRight(leftSourceLines, targetRight, activeBlock)
-                targetRight.clear()
-                targetRight.addAll(mergedRight.ifEmpty { listOf("") })
-                rightDirty = true
-                Toast.makeText(context, context.getString(R.string.diff_toast_merged_right), Toast.LENGTH_SHORT).show()
-            }
-
-            currentResult = compare(leftSourceLines, rightSourceLines ?: emptyList(), options = currentOptions())
-            activeBlockIdx = if (currentResult.blockStartRowIndices.isEmpty()) -1
-            else min(activeBlockIdx, currentResult.blockStartRowIndices.size - 1)
-            renderRows()
+            if (!session.mergeActiveBlock(copyRightToLeft)) return
+            onLiveBufferChanged?.invoke(session.leftDirty, session.rightDirty)
+            Toast.makeText(
+                context,
+                context.getString(if (copyRightToLeft) R.string.diff_toast_merged_left else R.string.diff_toast_merged_right),
+                Toast.LENGTH_SHORT
+            ).show()
+            renderRowsFn()
             scrollToActiveBlock()
         }
 
@@ -1433,6 +1807,7 @@ object DiffEngine {
         root.addView(summaryTv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(headerBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(bodyContainer)
+        root.addView(inlineEditBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         dialog.setContentView(root)
         dialog.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -1440,9 +1815,24 @@ object DiffEngine {
         dialog.setOnKeyListener { _, keyCode, event ->
             if (isDiffViewerCloseKey(keyCode)) {
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                    dialog.dismiss()
+                    if (keyCode == KeyEvent.KEYCODE_ESCAPE && inlineEditBar.visibility == View.VISIBLE) {
+                        closeInlineEditor()
+                    } else {
+                        dialog.dismiss()
+                    }
                 }
                 return@setOnKeyListener true
+            }
+
+            if (inlineEditInput.hasFocus()) {
+                if (event.action == KeyEvent.ACTION_DOWN &&
+                    (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) &&
+                    !event.isCtrlPressed && !event.isAltPressed && !event.isShiftPressed
+                ) {
+                    applyInlineEdit()
+                    return@setOnKeyListener true
+                }
+                return@setOnKeyListener false
             }
 
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
@@ -1480,8 +1870,9 @@ object DiffEngine {
         }
 
         dialog.setOnDismissListener {
-            if (leftDirty || rightDirty) {
-                onMerged(leftDirty, rightDirty)
+            imm?.hideSoftInputFromWindow(inlineEditInput.windowToken, 0)
+            if (session.leftDirty || session.rightDirty) {
+                onMerged(session.leftDirty, session.rightDirty)
             }
             onClosed()
         }

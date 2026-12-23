@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.5
+# TextEdit (T.E. / UnlimitedEditor) v1.8.6
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -27,12 +27,12 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Command Palette (`Ctrl+K`):** VS Code-style modal search with real-time keyword/shortcut filtering, `↑/↓` + `Enter` execution, and shortcut badges
 - **Interactive Status Bar:** Displays `[Ln/Col | Encoding | LF/CRLF | Syntax | Theme]` with click-to-configure popups and responsive compact mode on narrow screens
 - **Empty State Quick Launcher:** Clean theme-aware start screen when no tabs are open (New File, Open SAF, Open WebDAV, Recent Files)
-- **Collapsible 4-Mode File Explorer Sidebar (`Ctrl+B`):** Browse local SAF folders, WebDAV trees, GitHub repositories, and hierarchical Notion page trees with `[Open Account Settings]` CTA when unconfigured; side-by-side on DeX/tablets and overlay drawer on narrow screens
+- **Collapsible 4-Mode File Explorer Sidebar (`Ctrl+\`):** Browse local SAF folders, WebDAV trees, GitHub repositories, and hierarchical Notion page trees with `[Open Account Settings]` CTA when unconfigured; side-by-side on DeX/tablets and overlay drawer on narrow screens
 
 ### 3. Search & Diff
 - **Regex Search/Replace (`Ctrl+F` / `Ctrl+H`):** Supports `$1`/`$2` capture group replacement
 - **Line Filtering & Extract to New Tab (`Ctrl+Shift+F`):** Filter matching lines into a new tab
-- **Side-by-Side Diff & Merge (`DiffEngine`):** `Ctrl+D` to compare with inline diff highlighting, similar-line alignment, Ignore Whitespace / Ignore Blank Lines toggles, vertical location minimap (`Center` / `Left` / `Hide`), `Up`/`Down` block navigation, `Alt+Left`/`Right` merge, `Ctrl+Z`/`Y` undo/redo
+- **Side-by-Side Diff & Merge (`DiffEngine`):** `Ctrl+D` to compare with inline diff highlighting, similar-line alignment, Ignore Whitespace / Ignore Blank Lines toggles, vertical location minimap (`Center` / `Left` / `Hide`), line-level inline editing (tap/`✎` to edit directly while viewing the opposite side, with unified Undo/Redo), `Up`/`Down` block navigation, `Alt+Left`/`Right` merge, `Ctrl+Z`/`Y` undo/redo
 
 ### 4. Files, Sessions, WebDAV & Publishing
 - **Notepad++-style Session Restoration:** Persistent open tabs, unsaved drafts (`session_drafts`), cursor, and scroll state
@@ -45,8 +45,8 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ### 5. Markdown, Security & DeX Shortcuts
 - **Markdown Smart Note-Taking & Lightweight Preview:**
-  - `Enter` smart list auto-continuation/exit (`- [ ] `, `- `, `* `, `1. `)
-  - Formatting shortcuts: `Ctrl+Shift+C` / `Ctrl+T` (checkbox toggle), `Ctrl+1`/`2`/`3` (headings), `Ctrl+Shift+K` (fenced code block)
+  - `Enter` smart list auto-continuation/exit (`- [ ] `, `- `, `* `, `1. `) and auto-expanding `[] ` / `[ ] ` → `- [ ] ` at start of line in Markdown mode
+  - Formatting & theme shortcuts: `Ctrl+Shift+C` (checkbox toggle), `Ctrl+1`/`2`/`3` (headings), `Ctrl+Shift+K` (fenced code block), `Ctrl+T` (cycle theme)
   - Built-in `WebView` preview (`Ctrl+Shift+P`): zero-dependency preview synced with the editor's Light/Dark theme
 - **Biometric / Device PIN App Lock (`BiometricPrompt`):**
   - Protects restored tabs and drafts on launch and resume with a lock overlay (toggleable in Settings)
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v1.8.5)
+## Version History (v1.0.0 ~ v1.8.6)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v1.8.6** | • **Diff Viewer Line-Level Inline Editing:** Tap any left/right line (or `✎`) to edit directly in a bottom inline editor while viewing the opposite side (safe insertion on blank padding rows, real-time diff/inline highlight/minimap recalculation, and unified `Ctrl+Z`/`Y` Undo/Redo with merges)<br>• **Markdown Checkbox Auto-Expand:** Typing `[] ` or `[ ] ` at the start of a line in `Lang.MARKDOWN` automatically expands to `- [ ] ` (preserves indentation, single-step Undo, Hangul IME safe, leaves `Lang.PLAIN` and other modes untouched)<br>• **GitHub (`[G]`) & Notion (`[N]`) Tab Reload (`Ctrl+R`/`F5`) & Notion Publish UX:** Extends reload routing to remote GitHub/Notion tabs, prevents duplicate Notion publishes during active requests, shows accurate progress status, auto-dismisses the dialog on success, and distinguishes updated vs. newly created pages via Toast<br>• **Localized & Formatted Release Notes (`UpdateChecker`):** Automatically selects the matching locale section (`KR`/`EN`, etc.) from GitHub Releases, renders Markdown headings/bold/code/lists via `Spannable`, and wraps notes in a `ScrollView`<br>• **Soft Material / Zen Round UI Polish & 4-Stage Modularization:** Adds theme-aware pill active tabs, rounded chips/inputs, and soft `1dp` dividers across all 6 themes, and extracts `EditorDialogs`, `RemoteStorageController`, `TabSessionManager`, and `MainChromeController` from `MainActivity.kt` (7,799 → 3,416 lines)<br>• **Unified 4-Tab External Accounts Dialog & Adaptive Launcher Icon:** Consolidates `WebDAV · GitHub · Notion · WordPress` configuration into one 4-tab dialog (deduplicating `Tools` menu and `Ctrl+K`), and replaces the app launcher icon with a pure VectorDrawable adaptive icon (Concept 3 Diff & Paper Card, including monochrome) |
 | **v1.8.5** | • **Zen Minimal 1-Line Unified Header & 4-Category Menu:** Merged top header and tab bar into a single line (left `≡` with DeX-only `8sp` `F10` caption underneath + full-width scrollable tab bar, removed duplicate right-side icons) and unified top-level menus into `File`, `Edit`, `Navigate`, and `Tools` (moved `Settings`, `Syntax Language`, and `Line Ending` into `Tools`, added `File Explorer` to `File`, added hover tooltips)<br>• **GitHub Releases Update Checker (`UpdateChecker`):** Added 24-hour automatic update check setting, skip-version option, and manual check button in About<br>• **`F1` Help Unification, `Ctrl+K` Palette Cleanup & Shortcut Fixes:** Unified `F1` dialog onto `R.string.shortcut_help_body` across 7 locales (explicit `\n` line breaks & bold section headers), cleaned up duplicate `Ctrl+K` entries (`webdav_open`, `find`/`replace`) and added 10 missing core commands, aligned `Ctrl+T` (cycle theme), `Ctrl+I / Ctrl+Shift+G` (stats), and `Ctrl+Shift+I` (Shift bitmask check), updated `F6`/`Shift+F6` focus cycling, and added a `Redo` button to the Diff viewer toolbar<br>• **DeX ↔ Phone Scale Fix & 7-Language Sync:** Added `reapplyDynamicBarMetrics()` to fix oversized `F10` caption (`8sp`) and status bar text (`12sp`/`11sp`) after switching modes, kept `syntaxText` visible on narrow portrait phones, synced all 7 `strings.xml` and HTML user guides, and added regression tests |
 | **v1.8.4** | • **Notion Code Block Languages, Hierarchy Tree & Live Sync:** Preserves `mermaid` and common language tags across upload (`mapNotionCodeLang`) and download, paginates `POST /v1/search` with 32-char hex ID normalization, unifies 4-space + `└ ` tree indentation (`formatNotionTreePrefix`, capped at 5 levels), and adds optimistic sidebar cache updates + `800ms` delayed re-fetch after save/publish/rename/delete<br>• **Tab Bar Storage Source Badges:** Displays `[W]` (WebDAV), `[N]` (Notion), and `[G]` (GitHub) prefixes alongside `●` without mutating raw `tab.title` or truncating badges under `TruncateAt.MIDDLE`<br>• **4-Mode Sidebar Remote File Ops & Cross-Storage Save:** Adds rename/delete (`⋮` / long-press) across `SAF`, `WebDAV`, `GitHub`, and `Notion`, plus bottom `[Save to Selected Storage]` with cross-storage confirmation<br>• **IME, Editing & UI Polish:** Prevents deleted Hangul/English composing characters from resurrecting and protects Hangul before symbols, adds `Shift+Tab` outdent, `Shift+Click` range selection, Markdown blockquote (`>`) continuation, keeps `.txt`/extensionless tabs as `PLAIN`, adopts `DESIGN.md` semantic `EditorTheme` tokens with DeX/phone responsive polish, and syncs 7-language strings/guides |
 | **v1.8.3** | • **4-Mode Sidebar Explorer (`Ctrl+B`):** Added `GitHub` and `Notion` remote browsing tabs alongside `SAF` (`Local`) and `WebDAV`, with top refresh (`↻`), `[Open Account Settings]` CTA when unconfigured, duplicate-tab prevention, and `Ctrl+S` origin binding<br>• **Two-Finger Pinch Zoom (`LargeTextEditorView`):** Added `ScaleGestureDetector`-based proportional font scaling (clamped to min/max bounds, `< 1px` jitter filtering, `EditorSettings` persistence, and full preservation of single-finger scroll, tap, and selection)<br>• **Slim Phone Touch `quickBar`:** Compacted phone horizontal padding/margins (`12sp`) with localized `contentDescription` on every button (Page 1 `[⌨]`: 11 slim action buttons; Page 2 `[⚡]`: `Home`, `End`, `←→↑↓` prioritized + `Tab`, `Esc`, `` ` ``, `#`, `-`)<br>• **Full 8-File i18n Extraction & 7-Language Sync:** Extracted all remaining hardcoded UI strings across 8 core Kotlin files (0 hardcoded Korean UI strings), synced **591 keys** across all 7 `strings.xml` locales and HTML user guides, cleaned up duplicate status bar refresh in `switchToTab()`, and added unit tests |
@@ -100,8 +101,8 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.5-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.5-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v1.8.6-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v1.8.6-release.apk`
 
 ---
 

@@ -89,7 +89,7 @@
     <string name="settings_webdav_url_hint">URL del servidor WebDAV (ej. https://dominio:5006/carpeta)</string>
     <string name="settings_webdav_user_hint">Usuario de WebDAV</string>
     <string name="settings_webdav_pass_hint">Contraseña de WebDAV</string>
-    <string name="settings_publish_accounts_btn">Cuentas de publicación externa (WordPress · GitHub · Notion)</string>
+    <string name="settings_publish_accounts_btn">Cuentas externas / Servidor</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">Nueva pestaña (Ctrl+N)</string>
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">Atajos de teclado de TextEdit</string>
-    <string name="shortcut_help_body">[Navegación y foco DeX]\nF1 : Mostrar atajos de teclado\nF6 / Shift + F6 : Ciclar foco entre regiones de UI\nF10 : Abrir / Cerrar menú unificado (≡)\nCtrl + K : Abrir paleta de comandos\nCtrl + \\ : Alternar barra lateral del explorador\nCtrl + , : Abrir Ajustes\n\n[Archivo, pestañas y nube]\nCtrl + N / O : Nueva pestaña / Abrir archivo\nCtrl + R / F5 : Recargar desde el disco\nCtrl + Shift + R : Archivos recientes\nCtrl + Shift + O : Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Guardar / Guardar como\nCtrl + Shift + U : Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publicar (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Vista previa Markdown / Código / Texto\nCtrl + W / Ctrl + Q : Cerrar pestaña / Salir\nCtrl + Tab / Ctrl + Shift + Tab : Pestaña siguiente / anterior\n\n[Edición, búsqueda y filtro]\nCtrl + Z / Ctrl + Y (o Ctrl+Shift+Z) : Deshacer / Rehacer\nCtrl + M : Alternar modo de selección\nCtrl + A / C / X / V : Seleccionar todo / Copiar / Cortar / Pegar\nCtrl + Shift + I : Insertar imagen (Selector de fotos)\nCtrl + F / Ctrl + H : Buscar y reemplazar (soporta Regex)\nCtrl + Shift + F : Filtro de líneas (extraer líneas coincidentes)\nCtrl + G : Ir a línea / columna\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Casilla / Encabezado / Bloque de código\n\n[Marcadores, Diff y herramientas]\nCtrl + B / Ctrl + Shift + B : Alternar marcador / Lista de marcadores\nF2 / Shift + F2 : Marcador siguiente / anterior\nCtrl + D : Comparación y combinación Diff (WinMerge)\nCtrl + I / Ctrl + Shift + G : Estadísticas del documento\nCtrl + E : Cambiar codificación (Charset)\nCtrl + T : Cambiar tema\nCtrl + L : Alternar números de línea\nCtrl + + / Ctrl + - / Ctrl + 0 : Aumentar / Reducir / Restablecer tamaño de fuente</string>
+    <string name="shortcut_help_body">[Navegación y foco DeX]\nF1 : Mostrar atajos de teclado\nF6 / Shift + F6 : Ciclar foco entre regiones de UI\nF10 : Abrir / Cerrar menú unificado (≡)\nCtrl + K : Abrir paleta de comandos\nCtrl + \\ : Alternar barra lateral del explorador\nCtrl + , : Abrir Ajustes\n\n[Archivo, pestañas y nube]\nCtrl + N / O : Nueva pestaña / Abrir archivo\nCtrl + R / F5 : Recargar desde el origen (Local / WebDAV / GitHub / Notion)\nCtrl + Shift + R : Archivos recientes\nCtrl + Shift + O : Abrir desde almacenamiento remoto (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Guardar / Guardar como\nCtrl + Shift + U : Guardar en otro almacenamiento (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publicar (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Vista previa Markdown / Código / Texto\nCtrl + W / Ctrl + Q : Cerrar pestaña / Salir\nCtrl + Tab / Ctrl + Shift + Tab : Pestaña siguiente / anterior\n\n[Edición, búsqueda y filtro]\nCtrl + Z / Ctrl + Y (o Ctrl+Shift+Z) : Deshacer / Rehacer\nCtrl + M : Alternar modo de selección\nCtrl + A / C / X / V : Seleccionar todo / Copiar / Cortar / Pegar\nCtrl + Shift + I : Insertar imagen (Selector de fotos)\nCtrl + F / Ctrl + H : Buscar y reemplazar (soporta Regex)\nCtrl + Shift + F : Filtro de líneas (extraer líneas coincidentes)\nCtrl + G : Ir a línea / columna\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Casilla / Encabezado / Bloque de código\n\n[Marcadores, Diff y herramientas]\nCtrl + B / Ctrl + Shift + B : Alternar marcador / Lista de marcadores\nF2 / Shift + F2 : Marcador siguiente / anterior\nCtrl + D : Comparación y combinación Diff (WinMerge)\nCtrl + I / Ctrl + Shift + G : Estadísticas del documento\nCtrl + E : Cambiar codificación (Charset)\nCtrl + T : Cambiar tema\nCtrl + L : Alternar números de línea\nCtrl + + / Ctrl + - / Ctrl + 0 : Aumentar / Reducir / Restablecer tamaño de fuente</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">Acerca de y soporte</string>
@@ -247,7 +247,6 @@
     <string name="cmd_save_as">Guardar como</string>
     <string name="cmd_recent_files">Archivos recientes</string>
     <string name="cmd_webdav_open">Abrir desde WebDAV</string>
-    <string name="cmd_webdav_config">Configuración WebDAV</string>
     <string name="cmd_compare">Comparar pestañas</string>
     <string name="cmd_find">Buscar</string>
     <string name="cmd_replace">Buscar y reemplazar</string>
@@ -329,12 +328,12 @@
     <string name="btn_reload_original">Recargar original</string>
     <string name="dialog_loading_file">Cargando %1$s…</string>
     <string name="toast_no_open_tab_to_upload">No hay ningún documento abierto para subir.</string>
-    <string name="menu_file_reload">Recargar desde el disco (Ctrl+R / F5)</string>
+    <string name="menu_file_reload">Recargar desde el origen (Ctrl+R / F5)</string>
     <string name="menu_edit_line_tools">Herramientas de línea</string>
-    <string name="cmd_reload_disk">Recargar desde el disco</string>
+    <string name="cmd_reload_disk">Recargar desde el origen</string>
     <string name="cmd_stats">Estadísticas del documento</string>
-    <string name="toast_reload_no_source">No hay archivo ni URL WebDAV vinculado para recargar.</string>
-    <string name="dialog_reload_confirm_title">Recargar desde el disco</string>
+    <string name="toast_reload_no_source">No hay ningún archivo vinculado ni origen remoto para recargar.</string>
+    <string name="dialog_reload_confirm_title">Recargar desde el origen</string>
     <string name="dialog_reload_confirm_msg">¿Descartar los cambios sin guardar en \"%1$s\" y recargar el original?</string>
     <string name="line_tool_sort_asc">Ordenar líneas ascendente (A-Z)</string>
     <string name="line_tool_sort_desc">Ordenar líneas descendente (Z-A)</string>
@@ -464,6 +463,17 @@
     <string name="diff_btn_merge_right">Aplicar der ▶</string>
     <string name="diff_header_left">Izquierda (Base): %1$s</string>
     <string name="diff_header_right">Derecha (Comparar): %1$s</string>
+    <string name="diff_edit_line_desc">Editar esta línea</string>
+    <string name="diff_inline_edit_hint">Editar contenido de la línea (Enter para aplicar)</string>
+    <string name="diff_inline_edit_input_desc">Editor de línea en vivo</string>
+    <string name="diff_inline_btn_apply">Aplicar</string>
+    <string name="diff_inline_btn_cancel">Cancelar</string>
+    <string name="diff_inline_edit_target_left">Editar izq. L%1$d</string>
+    <string name="diff_inline_edit_target_right">Editar der. L%1$d</string>
+    <string name="diff_inline_insert_target_left">Insertar izq. L%1$d</string>
+    <string name="diff_inline_insert_target_right">Insertar der. L%1$d</string>
+    <string name="diff_inline_opposite_preview">Otro lado: %1$s</string>
+    <string name="diff_toast_line_applied">Edición de línea aplicada.</string>
 
     <!-- PublishManager -->
     <string name="publish_target_wordpress">WordPress (Subida automática de imágenes)</string>
@@ -519,11 +529,21 @@
     <string name="err_remote_file_unavailable">El contenido del archivo no está disponible.</string>
 
     <!-- MainActivity UI & Dialogs -->
-    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
-    <string name="publish_sec_github">2. Blog GitHub (Jekyll / Hugo / Astro)</string>
-    <string name="publish_sec_notion">3. Notion (API de Notion)</string>
-    <string name="publish_accounts_title">Cuentas de publicación externa</string>
-    <string name="toast_publish_accounts_saved">Configuración de cuentas guardada.</string>
+    <string name="account_tab_webdav">WebDAV</string>
+    <string name="account_tab_github">GitHub</string>
+    <string name="account_tab_notion">Notion</string>
+    <string name="account_tab_wordpress">WordPress</string>
+    <string name="publish_sec_webdav">Servidor WebDAV (NAS / Nube)</string>
+    <string name="caption_webdav_guide">Introduce la URL WebDAV de tu NAS o nube (se recomienda HTTPS). Deja la contraseña vacía para conservar la contraseña cifrada guardada.</string>
+    <string name="webdav_btn_test_connection">Probar conexión WebDAV</string>
+    <string name="webdav_testing_connection">Probando conexión WebDAV…</string>
+    <string name="webdav_test_success">¡WebDAV conectado! (%1$d carpeta(s), %2$d archivo(s))</string>
+    <string name="webdav_url_required">Introduce la URL del servidor WebDAV.</string>
+    <string name="publish_sec_wordpress">WordPress (REST API)</string>
+    <string name="publish_sec_github">GitHub (Jekyll / Hugo / Astro / Notas)</string>
+    <string name="publish_sec_notion">Notion (API de Notion)</string>
+    <string name="publish_accounts_title">Cuentas externas / Servidor</string>
+    <string name="toast_publish_accounts_saved">Configuración de cuentas y servidor guardada.</string>
     <string name="publish_post_title_hint">Título de la publicación</string>
     <string name="publish_mode_draft">Borrador (Draft)</string>
     <string name="publish_mode_publish">Publicar ahora</string>
@@ -717,4 +737,8 @@
     <string name="update_btn_download">Abrir página de descarga</string>
     <string name="update_btn_skip">Omitir esta versión</string>
     <string name="update_btn_later">Más tarde</string>
+    <string name="toast_publish_notion_updated_copied">Página de Notion actualizada. URL copiada al portapapeles.</string>
+    <string name="toast_publish_notion_created_copied">Nueva página de Notion publicada. URL copiada al portapapeles.</string>
+    <string name="toast_reload_remote_success">Se recargó \"%1$s\".</string>
+    <string name="toast_reload_remote_failed">Error al recargar: %1$s</string>
 </resources>

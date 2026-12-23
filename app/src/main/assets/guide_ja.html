@@ -15,7 +15,7 @@
   <li><strong>SAF クラウド直接保存:</strong> Google Drive、OneDrive、NAS のファイルを直接開き、<kbd>Ctrl</kbd>+<kbd>S</kbd> で上書き保存できます。</li>
   <li><strong>統合リモート保存先 (WebDAV · GitHub · Notion):</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> でリモート保存先から開き、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> で別の保存先に保存します。</li>
   <li><strong>正規表現置換・行フィルタ:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> で検索・置換、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> で一致行を新規タブに抽出します。</li>
-  <li><strong>左右 Diff 比較＆文字コード切替:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd> で差分比較・マージ（行内インライン差分強調、類似行の自動整列、空白/空行無視トグル、縦型位置ミニマップ <code>中央/左端/非表示</code> 対応）、<kbd>Ctrl</kbd>+<kbd>E</kbd> で UTF-8/EUC-KR 等を切り替えます。</li>
+  <li><strong>左右 Diff 比較＆文字コード切替:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd> で差分比較・マージ（行単位インライン編集 タップ/<code>✎</code>、行内インライン差分強調、類似行の自動整列、空白/空行無視トグル、縦型位置ミニマップ <code>中央/左端/非表示</code> 対応）、<kbd>Ctrl</kbd>+<kbd>E</kbd> で UTF-8/EUC-KR 等を切り替えます。</li>
   <li><strong>Markdown・外部公開・バグ報告・アップデート:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> でプレビュー、<kbd>Ctrl</kbd>+<kbd>P</kbd> で公開。バグ報告や手動アップデート確認は<strong>≡ &gt; ツール &gt; アプリ情報とサポート</strong>から、1日1回の自動確認トグルは設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）から変更できます。</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新規タブ / 開く / 保存 / 名前を付けて保存</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>リモート保存先から開く (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>別の保存先に保存 (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>ディスクから再読み込み</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>元データから再読み込み (ローカル · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近のファイル</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>タブを閉じる / 終了 / 次のタブ（<code>Shift</code>: 前へ）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>元に戻す / やり直す（<code>Ctrl+Shift+Z</code> 対応）</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文書統計</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>文字コード切替</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>行番号表示切替</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown チェックボックス / 見出し (<code>#</code>/<code>##</code>/<code>###</code>) / コードブロック</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown チェックボックス (<code>[] </code>/<code>[ ] </code> 自動展開) / 見出し (<code>#</code>/<code>##</code>/<code>###</code>) / コードブロック</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / コード / テキストプレビュー</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部公開 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>文字サイズ拡大 / 縮小 / リセット</td></tr>
@@ -55,7 +55,8 @@
 
 <hr>
 
-<h2>3. 外部公開 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 設定ガイド</h2>
+<h2>3. 外部アカウント / サーバー設定と外部公開 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<p><strong>≡ &gt; ツール &gt; 外部アカウント / サーバー設定</strong>（または <kbd>Ctrl</kbd>+<kbd>K</kbd>）の 4 タブ統合ダイアログで <strong>WebDAV · GitHub · Notion · WordPress</strong> をまとめて管理できます。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>WordPress 管理画面の <strong>ユーザー &gt; プロフィール</strong> を開きます。</li>
@@ -71,7 +72,7 @@
 <ol>
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>）を開き、右側の青い <code>+ New connection</code> → <code>API token</code> を選択 → <code>Create connection</code> をクリックして、<strong>Read/Update/Insert</strong> 権限を確認のうえ <strong>Internal Integration Secret</strong>（<code>ntn_...</code> または <code>secret_...</code>）をコピーします。</li>
   <li><code>Developer tools</code> 画面を出て通常の Notion ページへ移動し、右上 <code>••• &gt; Connections</code> から作成した接続を追加します。（※ Samsung ブラウザでは<strong>「モバイル版」</strong>表示でタップする必要があります。Chrome はモバイル／デスクトップ両対応です。）</li>
-  <li>TextEdit の外部公開設定（<kbd>Ctrl</kbd>+<kbd>P</kbd>）へ戻ると（未保存時はクリップボードからトークンを自動入力）、<strong>[接続済みページを選択]</strong> でルート親ページを指定でき、必要に応じて <strong>[デフォルトフォルダを作成]</strong> で基本サブフォルダを一括作成できます。</li>
+  <li>TextEdit の <strong>外部アカウント / サーバー設定 &gt; Notion</strong> タブへ戻ると（未保存時はクリップボードからトークンを自動入力）、<strong>[接続済みページを選択]</strong> でルート親ページを指定でき、必要に応じて <strong>[デフォルトフォルダを作成]</strong> で基本サブフォルダを一括作成できます。</li>
   <li><strong>[Notion 接続テスト]</strong> で確認後、公開ダイアログ（<kbd>Ctrl</kbd>+<kbd>P</kbd>）の <strong>[親ページを選択]</strong> ドロップダウンからルートまたはサブフォルダを選んで直接公開できます。</li>
 </ol>
 

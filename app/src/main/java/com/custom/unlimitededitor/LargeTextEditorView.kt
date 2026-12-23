@@ -1337,6 +1337,25 @@ class LargeTextEditorView @JvmOverloads constructor(
         val before = current.substring(0, replaceStart)
         val after = current.substring(replaceEnd)
 
+        if (!effectiveIsComposing && rawText == " " && composingStart < 0) {
+            val expanded = tryAutoExpandMarkdownCheckboxOnSpace(current, replaceStart, detectedLang)
+            if (expanded != null) {
+                val (updated, nextCol) = expanded
+                lines[cursorLine] = updated
+                cursorCol = nextCol
+                imeHasUnflushedText = true
+                updateSingleLineWrap(cursorLine)
+                pushUndo(EditRecord(cursorLine, listOf(current), listOf(updated), prevLine, prevCol, cursorLine, cursorCol))
+                markModified()
+                if (prevLine == 0) refreshLanguageDetection()
+                ensureCursorVisible()
+                if (flushedHangulComposing) syncImeAfterComposingFlush() else syncImeSelection()
+                notifyStatus()
+                invalidate()
+                return
+            }
+        }
+
         if (!effectiveIsComposing && rawText.length == 1 && composingStart < 0 && rawText[0].code < 128) {
             val pairs = getAutoPairMap()
             if (pairs != null) {
@@ -3115,6 +3134,23 @@ class LargeTextEditorView @JvmOverloads constructor(
                     } else null
                 }
             }
+        }
+
+        fun tryAutoExpandMarkdownCheckboxOnSpace(
+            line: String,
+            cursorCol: Int,
+            lang: SyntaxHighlighter.Lang
+        ): Pair<String, Int>? {
+            if (lang != SyntaxHighlighter.Lang.MARKDOWN) return null
+            val safeCol = cursorCol.coerceIn(0, line.length)
+            val before = line.substring(0, safeCol)
+            val indentLen = before.takeWhile { it == ' ' || it == '\t' }.length
+            val tokenBeforeCursor = before.substring(indentLen)
+            if (tokenBeforeCursor != "[]" && tokenBeforeCursor != "[ ]") return null
+            val indent = before.substring(0, indentLen)
+            val after = line.substring(safeCol)
+            val replacedPrefix = "$indent- [ ] "
+            return (replacedPrefix + after) to replacedPrefix.length
         }
 
         fun applySmartEnterOnLines(

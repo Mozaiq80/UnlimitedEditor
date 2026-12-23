@@ -1,4 +1,4 @@
-# TextEdit (T.E. / UnlimitedEditor) v1.8.5
+# TextEdit (T.E. / UnlimitedEditor) v1.8.6
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -27,12 +27,12 @@
 - **통합 커맨드 팔레트 (`Ctrl+K`):** 한/영 키워드 및 단축키 실시간 검색, 방향키(`↑/↓`) 및 `Enter`로 즉시 실행
 - **인터랙티브 하단 상태바:** `[줄/열 | 인코딩 | LF/CRLF | 구문 언어 | 테마]` 표시 및 각 영역 클릭 시 즉시 설정 팝업 연결 (반창 자동 축약 지원)
 - **빈 화면(Empty State) 퀵 런처:** 열린 탭이 없을 때 새 파일, SAF 파일 열기, WebDAV 열기, 최근 파일 목록을 테마 색상으로 표시
-- **접이식 4모드 파일 탐색기 사이드바 (`Ctrl+B`):** 로컬 SAF 폴더, WebDAV 원격 트리, GitHub 저장소 디렉터리, Notion 계층형 페이지 트리 탐색 및 미설정 시 `[계정 설정 열기]` 버튼 지원 (DeX 전체화면 나란히/반창 오버레이 반응형)
+- **접이식 4모드 파일 탐색기 사이드바 (`Ctrl+\`):** 로컬 SAF 폴더, WebDAV 원격 트리, GitHub 저장소 디렉터리, Notion 계층형 페이지 트리 탐색 및 미설정 시 `[계정 설정 열기]` 버튼 지원 (DeX 전체화면 나란히/반창 오버레이 반응형)
 
 ### 3. 검색 및 Diff
 - **정규식 검색/치환 (`Ctrl+F` / `Ctrl+H`):** `$1`/`$2` 캡처 그룹 치환 지원
 - **줄 필터링 및 새 탭 추출 (`Ctrl+Shift+F`):** 조건에 맞는 줄만 필터링하여 새 탭으로 즉시 추출
-- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`로 실행, 줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵(`가운데`/`좌측`/`숨김` 전환), `↑`/`↓` 블록 이동, `Alt+←`/`→` 좌우 병합, `Ctrl+Z`/`Y` 실행 취소
+- **좌우 비교 및 병합 (`DiffEngine`):** `Ctrl+D`로 실행, 줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵(`가운데`/`좌측`/`숨김` 전환), 줄 단위 인라인 편집(`✎`/탭으로 반대쪽을 보며 즉시 수정 및 통합 Undo/Redo), `↑`/`↓` 블록 이동, `Alt+←`/`→` 좌우 병합, `Ctrl+Z`/`Y` 실행 취소
 
 ### 4. 파일, 세션, WebDAV 및 외부 발행
 - **Notepad++ 스타일 세션 복원:** 열린 탭, 미저장 초안(`session_drafts`), 커서 및 스크롤 위치 영구 보존
@@ -45,8 +45,8 @@
 
 ### 5. 마크다운, 보안 및 DeX 단축키
 - **마크다운 스마트 필기 & 초경량 미리보기:**
-  - `Enter` 스마트 리스트 자동 이어쓰기/탈출(`- [ ] `, `- `, `* `, `1. `)
-  - 서식 단축키: `Ctrl+Shift+C` / `Ctrl+T`(체크박스 토글), `Ctrl+1`/`2`/`3`(제목), `Ctrl+Shift+K`(코드 블록)
+  - `Enter` 스마트 리스트 자동 이어쓰기/탈출(`- [ ] `, `- `, `* `, `1. `) 및 마크다운 줄 맨 앞 `[] ` / `[ ] ` 입력 시 `- [ ] ` 자동 체크박스 치환
+  - 서식·테마 단축키: `Ctrl+Shift+C`(체크박스 토글), `Ctrl+1`/`2`/`3`(제목), `Ctrl+Shift+K`(코드 블록), `Ctrl+T`(테마 순환)
   - 내장 `WebView` 미리보기(`Ctrl+Shift+P`): 에디터 테마(다크/라이트)와 연동되는 0 KB 외부 의존성 미리보기
 - **생체인증 / 기기 PIN 앱 잠금 (`BiometricPrompt`):**
   - 앱 실행 및 백그라운드 복귀 시 잠금 화면 오버레이로 열린 탭과 초안 보호 (설정에서 On/Off 가능)
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.5)
+## 버전별 업데이트 이력 (v1.0.0 ~ v1.8.6)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v1.8.6** | • **Diff 뷰어 줄 단위 인라인 편집:** 좌/우 줄 탭(또는 `✎`)으로 반대쪽을 보며 하단 인라인 편집 바에서 즉시 수정(빈 패딩 줄 삽입 안전 처리, 차이·인라인 하이라이트·미니맵 실시간 재계산, 병합 작업과 통합된 `Ctrl+Z`/`Y` Undo/Redo)<br>• **마크다운 체크박스 자동 치환:** `Lang.MARKDOWN` 모드에서 줄 맨 앞 `[] ` / `[ ] ` 입력 시 `- [ ] `로 자동 치환(들여쓰기 보존, 단일 Undo, 한글 IME 조합 보호, `Lang.PLAIN` 등 타 언어 미개입)<br>• **GitHub(`[G]`) · Notion(`[N]`) 탭 새로고침(`Ctrl+R`/`F5`) 및 Notion 발행 UX 개선:** 원격 탭 원본 재로딩 분기 지원, Notion 발행(`Ctrl+P`) 버튼 연타 중복 방지·진행 문구 정확화·성공 시 다이얼로그 즉시 닫힘 및 업데이트/신규 발행 구분 토스트 표시<br>• **`UpdateChecker` 언어별 릴리즈 노트 & 마크다운 서식 렌더링:** 앱 언어별 섹션(`KR`/`EN` 등) 자동 추출, 헤더·굵게·인라인 코드·리스트 `Spannable` 변환 및 `ScrollView` 스크롤 지원<br>• **Soft Material / Zen Round UI 다듬기 & 4단계 모듈 분리:** 6종 테마 호환 알약형 활성 탭·둥근 칩/입력창·부드러운 `1dp` 구분선 적용 및 `MainActivity.kt`를 `EditorDialogs` · `RemoteStorageController` · `TabSessionManager` · `MainChromeController`로 분리(7,799줄 → 3,416줄)<br>• **외부 계정 / 서버 설정 4탭 통합 & 어댑티브 런처 아이콘:** `WebDAV · GitHub · Notion · WordPress` 계정을 단일 4탭 다이얼로그로 통합(`도구` 메뉴·`Ctrl+K` 중복 제거)하고, 순수 VectorDrawable 기반 어댑티브 런처 아이콘(시안 3 Diff & Paper Card, 모노크롬 포함) 적용 |
 | **v1.8.5** | • **Zen Minimal 1줄 통합 헤더 & 4분류 통합 메뉴:** 상단 헤더와 탭 바를 1줄로 병합(좌측 `≡` + DeX 전용 하단 초소형 `8sp` `F10` 캡션 + 중앙 가변 전체 폭 가로 스크롤 멀티탭 바, 우측 중복 아이콘 제거)하고 최상위 메뉴를 `파일`·`편집`·`탐색`·`도구` 4분류로 통일(`설정`·`구문 강조 언어`·`줄바꿈 변환`을 `도구`에 편입, `파일 탐색기`를 `파일`에 편입, 호버 툴팁 적용)<br>• **GitHub Releases 업데이트 확인 (`UpdateChecker`):** 24시간 주기 자동 업데이트 확인 설정·특정 버전 건너뛰기 및 앱 정보 내 수동 업데이트 확인 추가<br>• **`F1` 도움말 단일화·`Ctrl+K` 팔레트 정리·단축키 정합성 수정:** `F1` 다이얼로그를 7개 언어 `R.string.shortcut_help_body`(명시적 `\n` 줄바꿈·굵은 섹션 헤더)로 단일화, `Ctrl+K` 중복(`webdav_open`, `find`/`replace`) 정리 및 핵심 10종 추가, `Ctrl+T`(테마 순환)·`Ctrl+I / Ctrl+Shift+G`(문서 통계)·`Ctrl+Shift+I`(비트마스크 검사) 통일, `F6`/`Shift+F6` 포커스 순환 및 Diff 상단 툴바 `다시 실행(Redo)` 버튼 추가<br>• **DeX ↔ 폰 전환 스케일 버그 수정 & 7개 언어 동기화:** `reapplyDynamicBarMetrics()`로 모드 전환 시 `F10` 캡션(`8sp`)·하단 상태바(`12sp`/`11sp`) 글자 확대 버그 수정, 폰 세로 화면 상태바 `syntaxText` 상시 노출, 7개 언어 `strings.xml`·HTML 사용 설명서 동기화 및 회귀 테스트 보강 |
 | **v1.8.4** | • **Notion 코드 블록 언어 보존 & 계층 트리·실시간 동기화:** 업로드(`mapNotionCodeLang`)·다운로드 양방향 `mermaid`/주요 언어 태그 보존, `POST /v1/search` 전체 페이지네이션 및 32자리 Hex ID 정규화, 4칸 공백+`└ ` 계층 트리(`formatNotionTreePrefix`, 최대 5단계) 통일, 저장·발행·이름 변경·삭제 직후 사이드바 낙관적 캐시 즉시 반영 및 `800ms` 지연 재조회<br>• **상단 탭 바 저장소 출처 배지:** WebDAV(`[W]`), Notion(`[N]`), GitHub(`[G]`) 배지를 `tab.title` 원본 변경 없이 표시 전용 접두어로 렌더링(`TruncateAt.MIDDLE`에서도 배지·수정 표시 `●` 유지)<br>• **4모드 사이드바 원격 파일 관리 & 교차 저장소 저장:** `SAF`·`WebDAV`·`GitHub`·`Notion` 파일 이름 변경·삭제(`⋮`/롱클릭) 및 하단 `[현재 선택 저장소에 저장]`(교차 저장소 확인 다이얼로그) 지원<br>• **IME·편집·UI 완성도 개선:** 한글/영문 조합 삭제 후 재입력 부활 방지 및 특수기호 입력 보호, `Shift+Tab` 내어쓰기·`Shift+클릭` 범위 선택·마크다운 인용문(`>`) 자동 이어쓰기, `.txt`/무확장자 `PLAIN` 고정, `DESIGN.md` 기반 `EditorTheme` 시맨틱 컬러 토큰·DeX/폰 반응형 보정 및 7개 언어 리소스/가이드 동기화 |
 | **v1.8.3** | • **4모드 사이드바 탐색기 (`Ctrl+B`):** 기존 `SAF(로컬)` · `WebDAV`에 `GitHub` · `Notion` 원격 탐색 탭을 추가하고 새로고침(`↻`), 미설정 시 `[계정 설정 열기]` 안내 버튼, GitHub/Notion 중복 탭 열기 방지 및 `Ctrl+S` 출처 바인딩 연결<br>• **에디터 본문 두 손가락 핀치 줌 (`LargeTextEditorView`):** `ScaleGestureDetector` 기반 부드러운 글꼴 확대/축소(`1px` 미만 미세 떨림 무시, 최소/최대 크기 제한 및 `EditorSettings` 저장, 단일 손가락 터치·스크롤·선택 보존)<br>• **폰 터치 모드 하단 `quickBar` 슬림 배치:** 한 화면 폭에 맞추어 슬림 패딩/마진(`12sp`) 및 전체 명칭 `contentDescription` 적용 (1페이지 `[⌨]` 11개 액션 약어 버튼, 2페이지 `[⚡]` `Home`/`End`·`←→↑↓` 우선 배치)<br>• **전역 다국어(i18n) 리소스 전수 추출 및 7개 언어 동기화:** 8개 핵심 Kotlin 파일의 하드코딩 UI 문자열을 `strings.xml`로 일괄 치환(하드코딩 UI 한글 **0건**), 7개 언어 `strings.xml` **591개 키** 및 HTML 가이드 동기화, `switchToTab()` 정리 및 회귀 단위 테스트 추가 |
@@ -100,8 +101,8 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.5-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.5-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v1.8.6-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v1.8.6-release.apk`
 
 ---
 

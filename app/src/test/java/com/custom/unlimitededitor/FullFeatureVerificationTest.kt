@@ -3319,13 +3319,17 @@ class FullFeatureVerificationTest {
             projectRoot,
             "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
         ).readText(Charsets.UTF_8)
+        val chromeSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainChromeController.kt"
+        ).readText(Charsets.UTF_8)
 
-        assertFalse("Settings must not be standalone top-level menu item", mainSource.contains("popup.menu.add(2, 501"))
-        assertTrue("Settings must be inside toolsSub", mainSource.contains("toolsSub.add(4, 501"))
-        assertTrue("Line ending must be inside toolsSub", mainSource.contains("toolsSub.add(1, 416"))
-        assertTrue("Syntax language must be inside toolsSub", mainSource.contains("toolsSub.add(1, 417"))
-        assertTrue("File explorer toggle must be inside fileSub", mainSource.contains("fileSub.add(1, 112"))
-        assertFalse("menuBarButtons must be removed after header cleanup", mainSource.contains("menuBarButtons"))
+        assertFalse("Settings must not be standalone top-level menu item", mainSource.contains("popup.menu.add(2, 501") || chromeSource.contains("popup.menu.add(2, 501"))
+        assertTrue("Settings must be inside toolsSub", chromeSource.contains("toolsSub.add(4, 501"))
+        assertTrue("Line ending must be inside toolsSub", chromeSource.contains("toolsSub.add(1, 416"))
+        assertTrue("Syntax language must be inside toolsSub", chromeSource.contains("toolsSub.add(1, 417"))
+        assertTrue("File explorer toggle must be inside fileSub", chromeSource.contains("fileSub.add(1, 112"))
+        assertFalse("menuBarButtons must be removed after header cleanup", mainSource.contains("menuBarButtons") || chromeSource.contains("menuBarButtons"))
         assertTrue("showShortcutHelpDialog must render R.string.shortcut_help_body", mainSource.contains("getString(R.string.shortcut_help_body)"))
 
         // 2. Ctrl+T palette, keyboard, and menu behavior alignment + palette deduplication/additions
@@ -3349,7 +3353,7 @@ class FullFeatureVerificationTest {
             "zoom_reset",
             "wrap_code_block",
             "scrap_mode",
-            "publish_accounts",
+            "external_accounts",
             "about"
         )) {
             assertTrue("Missing command palette id: $cmdId", mainSource.contains("""CommandItem("$cmdId""""))
@@ -3421,10 +3425,14 @@ class FullFeatureVerificationTest {
             projectRoot,
             "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
         ).readText(Charsets.UTF_8)
+        val chromeSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainChromeController.kt"
+        ).readText(Charsets.UTF_8)
         assertTrue("onConfigurationChanged must call reapplyDynamicBarMetrics", mainSource.contains("reapplyDynamicBarMetrics(newConfig)"))
-        assertTrue("reapplyDynamicBarMetrics must reapply F10 sp size", mainSource.contains("hamburgerF10Caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.f10CaptionSp)"))
-        assertTrue("reapplyDynamicBarMetrics must reapply statusText sp size", mainSource.contains("statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusTextSp)"))
-        assertTrue("updateStatusBarCompactness must reapply chip sp size", mainSource.contains("chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusChipSp)"))
+        assertTrue("reapplyDynamicBarMetrics must reapply F10 sp size", chromeSource.contains("hamburgerF10Caption.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.f10CaptionSp)"))
+        assertTrue("reapplyDynamicBarMetrics must reapply statusText sp size", chromeSource.contains("statusText.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusTextSp)"))
+        assertTrue("updateStatusBarCompactness must reapply chip sp size", chromeSource.contains("chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, metrics.statusChipSp)"))
     }
 
     @Test
@@ -3513,5 +3521,635 @@ class FullFeatureVerificationTest {
             SyntaxHighlighter.Lang.MARKDOWN,
             MainActivity.resolvePreviewLanguage("readme.md", null, SyntaxHighlighter.Lang.PLAIN)
         )
+    }
+
+    @Test
+    fun updateCheckerLocalizedReleaseNotesAndMarkdownParsingWork() {
+        val bilingualBody = """
+            ## v1.8.6
+
+            ### 주요 변경 사항 (KR)
+            - **새 기능**: `UpdateChecker` 언어별 노트 표시
+            - **강조 내부 `인라인코드` 테스트**
+            - 긴 설명 텍스트가 포함됨
+
+            ---
+
+            ### What's New (EN)
+            - **New Feature**: `UpdateChecker` localized release notes
+            - **Bold with `inlineCode` test**
+            - Detailed English summary
+        """.trimIndent()
+
+        // Korean locale -> KR section only
+        val krExtracted = UpdateChecker.extractLocalizedReleaseBody(bilingualBody, java.util.Locale.KOREAN)
+        assertTrue(krExtracted.contains("주요 변경 사항"))
+        assertTrue(krExtracted.contains("언어별 노트 표시"))
+        assertFalse(krExtracted.contains("What's New"))
+        assertFalse(krExtracted.contains("localized release notes"))
+
+        val krFormatted = UpdateChecker.formatLocalizedReleaseNotes(bilingualBody, java.util.Locale.KOREAN)
+        assertFalse(krFormatted.plainText.contains("##"))
+        assertFalse(krFormatted.plainText.contains("###"))
+        assertFalse(krFormatted.plainText.contains("**"))
+        assertFalse(krFormatted.plainText.contains("`"))
+        assertFalse(krFormatted.plainText.lines().any { it.trimStart().startsWith("- ") })
+        assertTrue(krFormatted.plainText.contains("• "))
+        assertTrue(krFormatted.plainText.contains("주요 변경 사항 (KR)"))
+        assertFalse(krFormatted.plainText.contains("Detailed English summary"))
+
+        val krHeadings = krFormatted.spans.filterIsInstance<ReleaseNoteSpan.Heading>()
+        assertTrue(krHeadings.any { krFormatted.plainText.substring(it.start, it.end) == "주요 변경 사항 (KR)" && it.level == 3 })
+        val krBolds = krFormatted.spans.filterIsInstance<ReleaseNoteSpan.Bold>()
+        assertTrue(krBolds.any { krFormatted.plainText.substring(it.start, it.end) == "새 기능" })
+        assertTrue(krBolds.any { krFormatted.plainText.substring(it.start, it.end) == "강조 내부 인라인코드 테스트" })
+        val krCodes = krFormatted.spans.filterIsInstance<ReleaseNoteSpan.InlineCode>()
+        assertTrue(krCodes.any { krFormatted.plainText.substring(it.start, it.end) == "UpdateChecker" })
+        assertTrue(krCodes.any { krFormatted.plainText.substring(it.start, it.end) == "인라인코드" })
+
+        // English and other locales without dedicated section -> EN section only
+        val enFallbackLocales = listOf(
+            java.util.Locale.ENGLISH,
+            java.util.Locale.JAPANESE,
+            java.util.Locale.forLanguageTag("es"),
+            java.util.Locale.forLanguageTag("pt"),
+            java.util.Locale.forLanguageTag("zh-CN"),
+            java.util.Locale.forLanguageTag("zh-TW")
+        )
+        for (loc in enFallbackLocales) {
+            val formatted = UpdateChecker.formatLocalizedReleaseNotes(bilingualBody, loc)
+            assertTrue("Expected EN section for $loc", formatted.plainText.contains("What's New (EN)"))
+            assertTrue("Expected EN bullet for $loc", formatted.plainText.contains("• New Feature: UpdateChecker localized release notes"))
+            assertFalse("Must exclude KR text for $loc", formatted.plainText.contains("주요 변경 사항"))
+            assertFalse("Must strip ## for $loc", formatted.plainText.contains("##"))
+            assertFalse("Must strip ** for $loc", formatted.plainText.contains("**"))
+            assertFalse("Must strip backtick for $loc", formatted.plainText.contains("`"))
+            assertFalse("Must convert - bullet for $loc", formatted.plainText.lines().any { it.trimStart().startsWith("- ") })
+        }
+
+        // Dedicated JA, ES, ZH-CN, ZH-TW sections are selected when present; unlisted PT falls back to EN
+        val multiLangBody = """
+            ### What's New (EN)
+            - English entry
+
+            ### 主な変更点 (JA)
+            - 日本語の項目
+
+            ### Novedades (ES)
+            - Cambio en espanol
+
+            ### 更新内容 (ZH-CN)
+            - 简体条目
+
+            ### 更新內容 (ZH-TW)
+            - 繁體條目
+        """.trimIndent()
+        assertTrue(UpdateChecker.extractLocalizedReleaseBody(multiLangBody, java.util.Locale.JAPANESE).contains("日本語の項目"))
+        assertTrue(UpdateChecker.extractLocalizedReleaseBody(multiLangBody, java.util.Locale.forLanguageTag("es")).contains("Cambio en espanol"))
+        assertTrue(UpdateChecker.extractLocalizedReleaseBody(multiLangBody, java.util.Locale.forLanguageTag("zh-CN")).contains("简体条目"))
+        assertTrue(UpdateChecker.extractLocalizedReleaseBody(multiLangBody, java.util.Locale.forLanguageTag("zh-TW")).contains("繁體條目"))
+        val ptFallback = UpdateChecker.extractLocalizedReleaseBody(multiLangBody, java.util.Locale.forLanguageTag("pt"))
+        assertTrue(ptFallback.contains("English entry"))
+        assertFalse(ptFallback.contains("日本語の項目"))
+
+        // Empty KR section safely falls back to EN section
+        val emptyKrBody = """
+            ### 주요 변경 사항 (KR)
+
+            ---
+
+            ### What's New (EN)
+            - Fallback EN item
+        """.trimIndent()
+        val emptyKrFallback = UpdateChecker.extractLocalizedReleaseBody(emptyKrBody, java.util.Locale.KOREAN)
+        assertTrue(emptyKrFallback.contains("Fallback EN item"))
+
+        // Body without language delimiters safely returns full body
+        val plainBody = """
+            ## Release Highlights
+            - General item one
+            - General `line_wrap_cache` item two
+        """.trimIndent()
+        for (loc in listOf(java.util.Locale.KOREAN, java.util.Locale.ENGLISH)) {
+            val formatted = UpdateChecker.formatLocalizedReleaseNotes(plainBody, loc)
+            assertTrue(formatted.plainText.contains("Release Highlights"))
+            assertTrue(formatted.plainText.contains("• General item one"))
+            assertTrue(formatted.plainText.contains("• General line_wrap_cache item two"))
+            assertFalse(formatted.plainText.contains("##"))
+            assertFalse(formatted.plainText.contains("`"))
+        }
+
+        // Long release notes are NOT truncated and have no trailing ellipsis
+        val longItems = (1..40).joinToString("\n") { "- **Item $it**: Detailed description number $it with `code_sym_$it` " + "x".repeat(40) }
+        val longBody = "### What's New (EN)\n$longItems"
+        val longFormatted = UpdateChecker.formatLocalizedReleaseNotes(longBody, java.util.Locale.ENGLISH)
+        assertTrue(longFormatted.plainText.length > 2000)
+        assertTrue(longFormatted.plainText.contains("Item 40"))
+        assertFalse(longFormatted.plainText.endsWith("\u2026"))
+        assertFalse(longFormatted.plainText.endsWith("..."))
+    }
+
+    @Test
+    fun diffInlineLineEditUpdatesBuffersHighlightsAndUnifiedUndoRedo() {
+        // 1. Existing line inline edit on LEFT and RIGHT reflects live in buffers and updates inline highlights
+        val left = mutableListOf("alpha", "hello world", "omega")
+        val right = mutableListOf("alpha", "hello kotlin", "omega")
+        val session = DiffEngine.DiffEditSession(left, right)
+
+        val initialChangedIdx = session.currentResult.rows.indexOfFirst { it.type == DiffEngine.RowType.CHANGED }
+        assertTrue(initialChangedIdx >= 0)
+        val initialRow = session.currentResult.rows[initialChangedIdx]
+        val initLeftRange = DiffEngine.computeInlineDiffRange(initialRow.leftText, initialRow.rightText)
+        val initRightRange = DiffEngine.computeInlineDiffRange(initialRow.rightText, initialRow.leftText)
+        assertEquals("world", initialRow.leftText.substring(initLeftRange!!.start, initLeftRange.endExclusive))
+        assertEquals("kotlin", initialRow.rightText.substring(initRightRange!!.start, initRightRange.endExclusive))
+
+        // No-op edit returns false and does not pollute undo stack
+        assertFalse(session.editLine(initialChangedIdx, DiffEngine.DiffSide.LEFT, "hello world"))
+        assertFalse(session.canUndo())
+
+        // Edit LEFT row to match RIGHT
+        assertTrue(session.editLine(initialChangedIdx, DiffEngine.DiffSide.LEFT, "hello kotlin"))
+        assertEquals("hello kotlin", left[1])
+        assertTrue(session.leftDirty)
+        assertFalse(session.rightDirty)
+        assertEquals(0, session.currentResult.changedCount)
+        assertEquals(0, session.currentResult.blockStartRowIndices.size)
+        assertTrue(session.currentResult.rows.all { it.type == DiffEngine.RowType.EQUAL })
+        assertNull(DiffEngine.computeInlineDiffRange(left[1], right[1]))
+
+        // Edit RIGHT row 2 to create a new inline diff
+        assertTrue(session.editLine(2, DiffEngine.DiffSide.RIGHT, "omega-v2"))
+        assertEquals("omega-v2", right[2])
+        assertTrue(session.rightDirty)
+        assertEquals(1, session.currentResult.changedCount)
+        val updatedRow = session.currentResult.rows.first { it.type == DiffEngine.RowType.CHANGED }
+        val updatedRightRange = DiffEngine.computeInlineDiffRange(updatedRow.rightText, updatedRow.leftText)
+        assertNotNull(updatedRightRange)
+        assertEquals("-v2", updatedRow.rightText.substring(updatedRightRange!!.start, updatedRightRange.endExclusive))
+
+        // 2. Unified Undo/Redo restores buffers, dirty flags, and diff highlights step-by-step
+        assertTrue(session.undo())
+        assertEquals("omega", right[2])
+        assertFalse(session.rightDirty)
+        assertTrue(session.leftDirty)
+        assertEquals(0, session.currentResult.changedCount)
+
+        assertTrue(session.undo())
+        assertEquals("hello world", left[1])
+        assertFalse(session.leftDirty)
+        assertFalse(session.rightDirty)
+        assertEquals(1, session.currentResult.changedCount)
+        val revertedRow = session.currentResult.rows.first { it.type == DiffEngine.RowType.CHANGED }
+        val revertedRange = DiffEngine.computeInlineDiffRange(revertedRow.leftText, revertedRow.rightText)
+        assertEquals("world", revertedRow.leftText.substring(revertedRange!!.start, revertedRange.endExclusive))
+        assertFalse(session.undo())
+
+        // Redo reapplies both inline edits cleanly
+        assertTrue(session.redo())
+        assertEquals("hello kotlin", left[1])
+        assertTrue(session.leftDirty)
+        assertEquals(0, session.currentResult.changedCount)
+
+        assertTrue(session.redo())
+        assertEquals("omega-v2", right[2])
+        assertTrue(session.rightDirty)
+        assertEquals(1, session.currentResult.changedCount)
+        assertFalse(session.redo())
+
+        // Unified undo/redo interleaving inline edit + block merge
+        assertTrue(session.mergeActiveBlock(copyRightToLeft = true))
+        assertEquals("omega-v2", left[2])
+        assertEquals(0, session.currentResult.blockStartRowIndices.size)
+        assertTrue(session.undo())
+        assertEquals("omega", left[2])
+        assertEquals(1, session.currentResult.blockStartRowIndices.size)
+        assertTrue(session.redo())
+        assertEquals("omega-v2", left[2])
+        assertEquals(0, session.currentResult.blockStartRowIndices.size)
+
+        // 3. Padding rows (ADD / DEL) safely insert new lines instead of crashing
+        val padLeft = mutableListOf("header", "footer")
+        val padRight = mutableListOf("header", "inserted", "footer")
+        val padSession = DiffEngine.DiffEditSession(padLeft, padRight)
+        val addRowIdx = padSession.currentResult.rows.indexOfFirst { it.type == DiffEngine.RowType.ADD }
+        assertTrue(addRowIdx >= 0)
+        assertNull(padSession.currentResult.rows[addRowIdx].leftLineIdx)
+        val addTarget = padSession.resolveEditTarget(addRowIdx, DiffEngine.DiffSide.LEFT)
+        assertEquals(1, addTarget!!.insertIndex)
+        assertEquals("inserted", addTarget.oppositeText)
+
+        assertTrue(padSession.editLine(addRowIdx, DiffEngine.DiffSide.LEFT, "inserted"))
+        assertEquals(listOf("header", "inserted", "footer"), padLeft)
+        assertEquals(0, padSession.currentResult.addedCount)
+        assertEquals(0, padSession.currentResult.blockStartRowIndices.size)
+        assertTrue(padSession.undo())
+        assertEquals(listOf("header", "footer"), padLeft)
+        assertEquals(1, padSession.currentResult.addedCount)
+
+        val delLeft = mutableListOf("header", "only-left", "footer")
+        val delRight = mutableListOf("header", "footer")
+        val delSession = DiffEngine.DiffEditSession(delLeft, delRight)
+        val delRowIdx = delSession.currentResult.rows.indexOfFirst { it.type == DiffEngine.RowType.DEL }
+        assertTrue(delRowIdx >= 0)
+        assertNull(delSession.currentResult.rows[delRowIdx].rightLineIdx)
+        assertTrue(delSession.editLine(delRowIdx, DiffEngine.DiffSide.RIGHT, "only-left"))
+        assertEquals(listOf("header", "only-left", "footer"), delRight)
+        assertEquals(0, delSession.currentResult.deletedCount)
+        assertEquals(0, delSession.currentResult.blockStartRowIndices.size)
+
+        // 4. Read-only right buffer rejects RIGHT edits cleanly
+        val roRight = mutableListOf("header", "ext-line", "footer")
+        val roSession = DiffEngine.DiffEditSession(mutableListOf("header", "footer"), roRight, rightReadOnly = true)
+        assertFalse(roSession.canEditRight)
+        assertFalse(roSession.editLine(1, DiffEngine.DiffSide.RIGHT, "hacked"))
+        assertEquals(listOf("header", "ext-line", "footer"), roRight)
+        assertFalse(roSession.rightDirty)
+        assertFalse(roSession.canUndo())
+    }
+
+    @Test
+    fun markdownCheckboxAutoExpandOnSpaceWorksOnlyInMarkdownAndPreservesIndent() {
+        assertEquals(
+            "- [ ] " to 6,
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[]", 2, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertEquals(
+            "- [ ] " to 6,
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[ ]", 3, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertEquals(
+            "  - [ ] " to 8,
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("  []", 4, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertEquals(
+            "\t- [ ] " to 7,
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("\t[ ]", 4, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertEquals(
+            "  - [ ] task" to 8,
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("  []task", 4, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[]", 1, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("prefix []", 9, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("- [ ]", 5, SyntaxHighlighter.Lang.MARKDOWN)
+        )
+
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[]", 2, SyntaxHighlighter.Lang.PLAIN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[ ]", 3, SyntaxHighlighter.Lang.PLAIN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("  []", 4, SyntaxHighlighter.Lang.PLAIN)
+        )
+        assertNull(
+            LargeTextEditorView.tryAutoExpandMarkdownCheckboxOnSpace("[]", 2, SyntaxHighlighter.Lang.KOTLIN_JAVA)
+        )
+    }
+
+    @Test
+    fun reloadRouteSupportsGitHubAndNotionTabsAndPublishActionDistinguishesUpdateVsCreate() {
+        assertEquals(
+            MainActivity.Companion.TabReloadRoute.LOCAL_SAF,
+            MainActivity.resolveTabReloadRoute(hasLocalUri = true, webDavUrl = null, remoteGitHubPath = null, notionPageId = null)
+        )
+        assertEquals(
+            MainActivity.Companion.TabReloadRoute.WEBDAV,
+            MainActivity.resolveTabReloadRoute(hasLocalUri = false, webDavUrl = "https://nas/a.md", remoteGitHubPath = null, notionPageId = null)
+        )
+        assertEquals(
+            MainActivity.Companion.TabReloadRoute.GITHUB,
+            MainActivity.resolveTabReloadRoute(hasLocalUri = false, webDavUrl = null, remoteGitHubPath = "notes/a.md", notionPageId = null)
+        )
+        assertEquals(
+            MainActivity.Companion.TabReloadRoute.NOTION,
+            MainActivity.resolveTabReloadRoute(
+                hasLocalUri = false,
+                webDavUrl = null,
+                remoteGitHubPath = null,
+                notionPageId = "11111111222233334444555566667777"
+            )
+        )
+        assertEquals(
+            MainActivity.Companion.TabReloadRoute.NONE,
+            MainActivity.resolveTabReloadRoute(hasLocalUri = false, webDavUrl = " ", remoteGitHubPath = "", notionPageId = null)
+        )
+
+        val ghTab = TabSession(title = "post.md", remoteGitHubPath = "notes/post.md")
+        assertEquals(MainActivity.Companion.TabReloadRoute.GITHUB, MainActivity.resolveTabReloadRoute(ghTab))
+        val notionTab = TabSession(title = "note.md", notionPageId = "11111111222233334444555566667777")
+        assertEquals(MainActivity.Companion.TabReloadRoute.NOTION, MainActivity.resolveTabReloadRoute(notionTab))
+
+        val pageId = "aaaaaaaabbbbccccddddeeeeeeeeeeee"
+        val parentId = "11111111222233334444555566667777"
+
+        val updateOut = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "Existing",
+                rawMarkdown = "# Hi",
+                originalFileName = "note.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = pageId,
+                overwriteExistingNotionPage = true
+            ),
+            token = "ntn_test",
+            parentId = parentId,
+            onProgress = {}
+        ) { method, url, _ ->
+            when {
+                method == "PATCH" && url == "https://api.notion.com/v1/pages/$pageId" ->
+                    200 to """{"id":"$pageId","url":"https://notion.so/existing"}"""
+                method == "GET" && url.startsWith("https://api.notion.com/v1/blocks/$pageId/children") ->
+                    200 to """{"results":[],"has_more":false,"next_cursor":null}"""
+                method == "PATCH" && url == "https://api.notion.com/v1/blocks/$pageId/children" ->
+                    200 to "{}"
+                else -> 500 to "unexpected"
+            }
+        }
+        assertTrue(updateOut.success)
+        assertEquals(NotionPublishAction.UPDATED_EXISTING, updateOut.notionAction)
+        assertEquals("Existing Notion page updated!", updateOut.message)
+
+        val createOut = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "New",
+                rawMarkdown = "# New",
+                originalFileName = "new.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = null,
+                overwriteExistingNotionPage = false
+            ),
+            token = "ntn_test",
+            parentId = parentId,
+            onProgress = {}
+        ) { method, url, _ ->
+            if (method == "POST" && url == "https://api.notion.com/v1/pages") {
+                200 to """{"id":"$pageId","url":"https://notion.so/new"}"""
+            } else {
+                500 to "unexpected"
+            }
+        }
+        assertTrue(createOut.success)
+        assertEquals(NotionPublishAction.CREATED_NEW, createOut.notionAction)
+        assertEquals("New Notion page created!", createOut.message)
+
+        val fallbackOut = PublishManager.publishToNotionWithExecutor(
+            req = PublishRequest(
+                target = PublishTargetType.NOTION,
+                title = "Recreated",
+                rawMarkdown = "# Recreated",
+                originalFileName = "rec.md",
+                isDraft = false,
+                webDavFileUrl = null,
+                notionPageId = pageId,
+                overwriteExistingNotionPage = true
+            ),
+            token = "ntn_test",
+            parentId = parentId,
+            onProgress = {}
+        ) { method, url, _ ->
+            when {
+                method == "PATCH" && url == "https://api.notion.com/v1/pages/$pageId" ->
+                    404 to """{"message":"not found"}"""
+                method == "POST" && url == "https://api.notion.com/v1/pages" ->
+                    200 to """{"id":"99999999888877776666555544443333","url":"https://notion.so/recreated"}"""
+                else -> 500 to "unexpected"
+            }
+        }
+        assertTrue(fallbackOut.success)
+        assertEquals(NotionPublishAction.RECREATED_AFTER_404, fallbackOut.notionAction)
+    }
+
+    @Test
+    fun unifiedExternalAccountsDialogAndDeduplicatedToolsMenuWork() {
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+        val chromeSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainChromeController.kt"
+        ).readText(Charsets.UTF_8)
+        val mainSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
+        ).readText(Charsets.UTF_8)
+        val remoteSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/RemoteStorageController.kt"
+        ).readText(Charsets.UTF_8)
+
+        // 1. Tools menu has 17 items and does not duplicate WebDAV settings separately
+        val toolsAddCount = Regex("""toolsSub\.add\(""").findAll(chromeSource).count()
+        assertEquals("toolsSub should contain exactly 17 items after merging WebDAV", 17, toolsAddCount)
+        assertTrue(chromeSource.contains("toolsSub.add(4, 411, 12, activity.getString(R.string.settings_publish_accounts_btn))"))
+        assertFalse(chromeSource.contains("cmd_webdav_config"))
+        assertFalse(chromeSource.contains("412 -> activity.showWebDavConfigDialog()"))
+
+        // 2. CommandPalette deduplicates webdav_cfg and publish_accounts into external_accounts
+        assertTrue(mainSource.contains("""CommandItem("external_accounts""""))
+        assertFalse(mainSource.contains("""CommandItem("webdav_cfg""""))
+        assertFalse(mainSource.contains("""CommandItem("publish_accounts""""))
+
+        // 3. Unified dialog exposes all 4 service tabs and delegates showWebDavConfigDialog cleanly
+        assertEquals(
+            listOf(
+                RemoteStorageController.AccountConfigTab.WEBDAV,
+                RemoteStorageController.AccountConfigTab.GITHUB,
+                RemoteStorageController.AccountConfigTab.NOTION,
+                RemoteStorageController.AccountConfigTab.WORDPRESS
+            ),
+            RemoteStorageController.ACCOUNT_CONFIG_TABS
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.WORDPRESS,
+            RemoteStorageController.resolveInitialAccountTabForPublishTarget(PublishTargetType.WORDPRESS)
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.GITHUB,
+            RemoteStorageController.resolveInitialAccountTabForPublishTarget(PublishTargetType.GITHUB)
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.NOTION,
+            RemoteStorageController.resolveInitialAccountTabForPublishTarget(PublishTargetType.NOTION)
+        )
+        assertTrue(remoteSource.contains("showPublishAccountsDialog(onSaved = onSaved, initialTab = AccountConfigTab.WEBDAV)"))
+        assertTrue(remoteSource.contains("EditorSettings.resolveUpdatedSecret(\n                EditorSettings.webDavPassword,"))
+        assertTrue(remoteSource.contains("hasSavedWebDavPass"))
+        assertTrue(remoteSource.contains("WebDavClient.listDirectory(rawUrl, effectiveUser, effectivePass, activity)"))
+        assertTrue(remoteSource.contains("EditorSettings.webDavBaseUrl = webDavUrl.text.toString().trim()"))
+        assertTrue(remoteSource.contains("EditorSettings.wpSiteUrl = wpUrl.text.toString().trim()"))
+        assertTrue(remoteSource.contains("EditorSettings.ghOwnerRepo = ghRepo.text.toString().trim()"))
+        assertTrue(remoteSource.contains("EditorSettings.notionToken = EditorSettings.resolveUpdatedSecret("))
+
+        // 4. WebDAV secret retention keeps existing password on blank input and updates on non-blank input
+        assertEquals("dav_saved_secret", EditorSettings.resolveUpdatedSecret("dav_saved_secret", ""))
+        assertEquals("dav_saved_secret", EditorSettings.resolveUpdatedSecret("dav_saved_secret", "   "))
+        assertEquals("dav_new_secret", EditorSettings.resolveUpdatedSecret("dav_saved_secret", "  dav_new_secret  "))
+
+        // 5. All 7 locale strings.xml files include all unified account dialog keys
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        val requiredKeys = listOf(
+            "settings_publish_accounts_btn",
+            "publish_accounts_title",
+            "toast_publish_accounts_saved",
+            "account_tab_webdav",
+            "account_tab_github",
+            "account_tab_notion",
+            "account_tab_wordpress",
+            "publish_sec_webdav",
+            "publish_sec_github",
+            "publish_sec_notion",
+            "publish_sec_wordpress",
+            "caption_webdav_guide",
+            "webdav_btn_test_connection",
+            "webdav_testing_connection",
+            "webdav_test_success",
+            "webdav_url_required"
+        )
+        for (locale in locales) {
+            val xml = java.io.File(projectRoot, "app/src/main/res/$locale/strings.xml").readText(Charsets.UTF_8)
+            for (key in requiredKeys) {
+                assertTrue("$locale missing string key: $key", xml.contains("""name="$key""""))
+            }
+        }
+    }
+
+    @Test
+    fun adaptiveLauncherIconUsesPureGeometricDiffPaperCardVectors() {
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+
+        val backgroundFile = java.io.File(projectRoot, "app/src/main/res/drawable/ic_launcher_background.xml")
+        val foregroundFile = java.io.File(projectRoot, "app/src/main/res/drawable/ic_launcher_foreground.xml")
+        val monochromeFile = java.io.File(projectRoot, "app/src/main/res/drawable/ic_launcher_monochrome.xml")
+        val launcherFile = java.io.File(projectRoot, "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml")
+        val launcherRoundFile = java.io.File(projectRoot, "app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml")
+
+        val allFiles = listOf(backgroundFile, foregroundFile, monochromeFile, launcherFile, launcherRoundFile)
+        for (file in allFiles) {
+            assertTrue("Missing launcher icon resource: ${file.path}", file.isFile)
+        }
+
+        val backgroundXml = backgroundFile.readText(Charsets.UTF_8)
+        val foregroundXml = foregroundFile.readText(Charsets.UTF_8)
+        val monochromeXml = monochromeFile.readText(Charsets.UTF_8)
+        val launcherXml = launcherFile.readText(Charsets.UTF_8)
+        val launcherRoundXml = launcherRoundFile.readText(Charsets.UTF_8)
+
+        for ((name, xml) in listOf(
+            "ic_launcher_background.xml" to backgroundXml,
+            "ic_launcher_foreground.xml" to foregroundXml,
+            "ic_launcher_monochrome.xml" to monochromeXml
+        )) {
+            assertTrue("$name must define width 108dp", xml.contains("""android:width="108dp""""))
+            assertTrue("$name must define height 108dp", xml.contains("""android:height="108dp""""))
+            assertTrue("$name must define viewportWidth 108", xml.contains("""android:viewportWidth="108""""))
+            assertTrue("$name must define viewportHeight 108", xml.contains("""android:viewportHeight="108""""))
+            assertFalse("$name must not contain T.E. text badge", xml.contains("T.E."))
+            assertFalse("$name must not contain TextEdit text badge", xml.contains("TextEdit"))
+            assertFalse("$name must not contain <text element", xml.contains("<text"))
+        }
+
+        assertTrue(backgroundXml.contains("#1A1E24"))
+        assertTrue(foregroundXml.contains("#2B3440"))
+        assertTrue(foregroundXml.contains("#64748B"))
+        assertTrue(foregroundXml.contains("#56B6C2"))
+        assertTrue(foregroundXml.contains("#E2F1F4"))
+        assertTrue(monochromeXml.contains("#FFFFFF"))
+        assertTrue(monochromeXml.contains("""android:fillType="evenOdd""""))
+
+        for ((name, xml) in listOf(
+            "ic_launcher.xml" to launcherXml,
+            "ic_launcher_round.xml" to launcherRoundXml
+        )) {
+            assertTrue("$name must reference background", xml.contains("@drawable/ic_launcher_background"))
+            assertTrue("$name must reference foreground", xml.contains("@drawable/ic_launcher_foreground"))
+            assertTrue("$name must reference monochrome", xml.contains("@drawable/ic_launcher_monochrome"))
+        }
+    }
+
+    @Test
+    fun auditFixesV186StringsGuidesReadmeAndTabSessionManagerStayConsistent() {
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        val keyRegex = Regex("""<string name="([^"]+)">""")
+        val shortcutBodyRegex = Regex("""<string name="shortcut_help_body">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+        var baseKeyCount = -1
+        val expectedReloadSegments = mapOf(
+            "values" to "Ctrl + R / F5 : Reload from Source (Local / WebDAV / GitHub / Notion)",
+            "values-ko" to "Ctrl + R / F5 : 원본에서 다시 불러오기 (로컬 / WebDAV / GitHub / Notion)",
+            "values-es" to "Ctrl + R / F5 : Recargar desde el origen (Local / WebDAV / GitHub / Notion)",
+            "values-pt" to "Ctrl + R / F5 : Recarregar da origem (Local / WebDAV / GitHub / Notion)",
+            "values-ja" to "Ctrl + R / F5 : 元から再読み込み (ローカル / WebDAV / GitHub / Notion)",
+            "values-zh-rCN" to "Ctrl + R / F5 : 从源重新加载 (本地 / WebDAV / GitHub / Notion)",
+            "values-zh-rTW" to "Ctrl + R / F5 : 從來源重新載入 (本地 / WebDAV / GitHub / Notion)"
+        )
+        for (locale in locales) {
+            val xml = java.io.File(projectRoot, "app/src/main/res/$locale/strings.xml").readText(Charsets.UTF_8)
+            assertFalse("$locale must remove unused cmd_webdav_config", xml.contains("""name="cmd_webdav_config""""))
+            assertFalse("$locale must not keep stale 'Reload from Disk'", xml.contains("Reload from Disk"))
+            assertFalse("$locale must not keep stale '디스크에서 다시 불러오기'", xml.contains("디스크에서 다시 불러오기"))
+            val body = shortcutBodyRegex.find(xml)?.groupValues?.get(1)
+                ?: throw AssertionError("$locale missing shortcut_help_body")
+            assertFalse("$locale shortcut_help_body must stay single-line", body.contains('\n') || body.contains('\r'))
+            assertTrue("$locale shortcut_help_body must document unified reload source", body.contains(expectedReloadSegments.getValue(locale)))
+            val count = keyRegex.findAll(xml).count()
+            if (baseKeyCount == -1) baseKeyCount = count
+            else assertEquals("$locale strings.xml key count mismatch", baseKeyCount, count)
+        }
+
+        val guideChecks = mapOf(
+            "guide_en.html" to listOf("External Accounts / Server Settings &amp; Publishing", "WebDAV · GitHub · Notion · WordPress", "External Accounts / Server Settings &gt; Notion"),
+            "guide_ko.html" to listOf("외부 계정 / 서버 설정 및 외부 발행", "WebDAV · GitHub · Notion · WordPress", "외부 계정 / 서버 설정 &gt; Notion"),
+            "guide_es.html" to listOf("Cuentas externas / Servidor y publicación", "WebDAV · GitHub · Notion · WordPress", "Cuentas externas / Servidor &gt; Notion"),
+            "guide_pt.html" to listOf("Contas externas / Servidor e publicação", "WebDAV · GitHub · Notion · WordPress", "Contas externas / Servidor &gt; Notion"),
+            "guide_ja.html" to listOf("外部アカウント / サーバー設定と外部公開", "WebDAV · GitHub · Notion · WordPress", "外部アカウント / サーバー設定 &gt; Notion"),
+            "guide_zh_cn.html" to listOf("外部账号 / 服务器设置与外部发布", "WebDAV · GitHub · Notion · WordPress", "外部账号 / 服务器设置 &gt; Notion"),
+            "guide_zh_tw.html" to listOf("外部帳號 / 伺服器設定與外部發佈", "WebDAV · GitHub · Notion · WordPress", "外部帳號 / 伺服器設定 &gt; Notion")
+        )
+        for ((guideName, requiredSnippets) in guideChecks) {
+            val html = java.io.File(projectRoot, "app/src/main/assets/$guideName").readText(Charsets.UTF_8)
+            for (snippet in requiredSnippets) {
+                assertTrue("$guideName missing snippet: $snippet", html.contains(snippet))
+            }
+            assertFalse("$guideName must not reference stale Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>)", html.contains("Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>)"))
+            assertFalse("$guideName must not reference stale 발행 설정(<kbd>Ctrl</kbd>+<kbd>P</kbd>)", html.contains("발행 설정(<kbd>Ctrl</kbd>+<kbd>P</kbd>)"))
+        }
+
+        val readmeKo = java.io.File(projectRoot, "README.md").readText(Charsets.UTF_8)
+        val readmeEn = java.io.File(projectRoot, "README.en.md").readText(Charsets.UTF_8)
+        assertTrue(readmeKo.contains("접이식 4모드 파일 탐색기 사이드바 (`Ctrl+\\`)"))
+        assertFalse(readmeKo.contains("`Ctrl+T`(체크박스 토글)"))
+        assertTrue(readmeKo.contains("`Ctrl+T`(테마 순환)"))
+        assertTrue(readmeKo.contains("(7,799줄 → 3,416줄)"))
+        assertTrue(readmeKo.contains("외부 계정 / 서버 설정 4탭 통합 & 어댑티브 런처 아이콘"))
+        assertTrue(readmeEn.contains("Collapsible 4-Mode File Explorer Sidebar (`Ctrl+\\`)"))
+        assertFalse(readmeEn.contains("`Ctrl+T` (checkbox toggle)"))
+        assertTrue(readmeEn.contains("`Ctrl+T` (cycle theme)"))
+        assertTrue(readmeEn.contains("(7,799 → 3,416 lines)"))
+        assertTrue(readmeEn.contains("Unified 4-Tab External Accounts Dialog & Adaptive Launcher Icon"))
+
+        val tabSessionSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/TabSessionManager.kt"
+        ).readText(Charsets.UTF_8)
+        val forceCloseBlock = tabSessionSource.substringAfter("fun forceCloseTab(").substringBefore("fun showRenameTabDialog(")
+        val statusBarCalls = Regex("""activity\.updateInteractiveStatusBar\(\)""").findAll(forceCloseBlock).count()
+        assertEquals("forceCloseTab() must call updateInteractiveStatusBar() once", 1, statusBarCalls)
     }
 }

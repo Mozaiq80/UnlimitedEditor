@@ -15,7 +15,7 @@
   <li><strong>Direct SAF Cloud Save:</strong> Open files directly from Google Drive, OneDrive, or NAS via SAF and overwrite the original with <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
   <li><strong>Unified Remote Storage (WebDAV · GitHub · Notion):</strong> Open from remote storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> and save to another storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex Replace &amp; Line Filter:</strong> Run regex find/replace (<kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>) and extract matching lines to a new tab (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</li>
-  <li><strong>Side-by-Side Diff &amp; Encoding:</strong> Compare and merge two tabs (<kbd>Ctrl</kbd>+<kbd>D</kbd>) with inline diff highlights, similar-line alignment, Ignore Whitespace / Blank Lines toggles, and a vertical location minimap (<code>Center / Left / Hide</code>), and switch encodings like UTF-8/EUC-KR (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
+  <li><strong>Side-by-Side Diff &amp; Encoding:</strong> Compare and merge two tabs (<kbd>Ctrl</kbd>+<kbd>D</kbd>) with line-level inline editing (tap / <code>✎</code>), inline diff highlights, similar-line alignment, Ignore Whitespace / Blank Lines toggles, and a vertical location minimap (<code>Center / Left / Hide</code>), and switch encodings like UTF-8/EUC-KR (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
   <li><strong>Markdown, Publishing, Feedback &amp; Updates:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publish to WordPress/GitHub/Notion with <kbd>Ctrl</kbd>+<kbd>P</kbd>, report bugs or check for updates manually via <strong>≡ &gt; Tools &gt; About &amp; Support</strong>, and toggle automatic daily update checks in Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>New Tab / Open File / Save / Save As</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Open from Remote Storage (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>Save to Another Storage (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Reload from Disk</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Reload from Source (Local · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Recent Files</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>Close Tab / Exit / Next Tab (<code>Shift</code>: Previous)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>Undo / Redo (also <code>Ctrl+Shift+Z</code>)</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Document Statistics</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Switch Character Encoding</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Toggle Line Numbers</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown Checkbox / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown Checkbox (<code>[] </code>/<code>[ ] </code> auto-expand) / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code / Plain Preview</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom In / Zoom Out / Reset Font Size</td></tr>
@@ -55,13 +55,14 @@
 
 <hr>
 
-<h2>3. External Publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>) Setup Guide</h2>
+<h2>3. External Accounts / Server Settings &amp; Publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<p>Manage <strong>WebDAV · GitHub · Notion · WordPress</strong> together in the unified 4-tab dialog under <strong>≡ &gt; Tools &gt; External Accounts / Server Settings</strong> (or <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
 
 <h3>1. WordPress</h3>
 <ol>
   <li>Go to your WordPress Admin (<code>/wp-admin</code>) &gt; <strong>Users &gt; Profile</strong>.</li>
   <li>Scroll down to <strong>Application Passwords</strong>, enter a name (e.g., <code>TextEdit</code>), and click <strong>Add New Application Password</strong>.</li>
-  <li>Copy the generated password and enter it in TextEdit's <strong>Account Settings &gt; Password</strong> field (do not use your regular login password).</li>
+  <li>Copy the generated password and enter it in TextEdit's <strong>External Accounts / Server Settings &gt; WordPress</strong> tab (do not use your regular login password).</li>
 </ol>
 
 <h3>2. GitHub (Jekyll / Hugo / Notes)</h3>
@@ -76,7 +77,7 @@
 <ol>
   <li>Open <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), tap <code>+ New connection</code> → choose <code>API token</code> → <code>Create connection</code>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the <strong>Internal Integration Secret</strong> (<code>ntn_...</code> or <code>secret_...</code>).</li>
   <li>Leave <code>Developer tools</code>, open a regular Notion parent page, and add your connection via <code>••• &gt; Connections</code> at the top right. (Note: In Samsung Internet, switch to <strong>Mobile view</strong> to see the menu; Chrome works in both mobile and desktop modes.)</li>
-  <li>Return to TextEdit's Publish Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
+  <li>Return to TextEdit's <strong>External Accounts / Server Settings &gt; Notion</strong> tab — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
   <li>Tap <strong>[Test Notion Connection]</strong> to verify. When publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>), you can switch the <strong>Target Parent Page</strong> dropdown to publish directly under the root page or any subfolder.</li>
 </ol>
 

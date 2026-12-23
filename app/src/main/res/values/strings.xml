@@ -89,7 +89,7 @@
     <string name="settings_webdav_url_hint">WebDAV Server URL (e.g. https://domain:5006/folder)</string>
     <string name="settings_webdav_user_hint">WebDAV Username</string>
     <string name="settings_webdav_pass_hint">WebDAV Password</string>
-    <string name="settings_publish_accounts_btn">External Publish Accounts (WordPress · GitHub · Notion)</string>
+    <string name="settings_publish_accounts_btn">External Accounts / Server Settings</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">New Tab (Ctrl+N)</string>
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit Keyboard Shortcuts</string>
-    <string name="shortcut_help_body">[Navigation &amp; DeX Focus]\nF1 : Show keyboard shortcuts\nF6 / Shift + F6 : Cycle focus across UI regions\nF10 : Open / Close unified menu (≡)\nCtrl + K : Open Command Palette\nCtrl + \\ : Toggle File Explorer Sidebar\nCtrl + , : Open Settings\n\n[File, Tabs &amp; Cloud]\nCtrl + N / O : New Tab / Open File\nCtrl + R / F5 : Reload from Disk\nCtrl + Shift + R : Recent Files\nCtrl + Shift + O : Open from Remote Storage (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Save / Save As\nCtrl + Shift + U : Save to Another Storage (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publish (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / Code / Plain Preview\nCtrl + W / Ctrl + Q : Close Tab / Exit App\nCtrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab\n\n[Edit, Search &amp; Filter]\nCtrl + Z / Ctrl + Y (or Ctrl+Shift+Z) : Undo / Redo\nCtrl + M : Toggle selection mode\nCtrl + A / C / X / V : Select All / Copy / Cut / Paste\nCtrl + Shift + I : Insert image (Photo picker)\nCtrl + F / Ctrl + H : Find &amp; Replace (Regex supported)\nCtrl + Shift + F : Line Filter (Extract matching lines)\nCtrl + G : Go to Line / Column\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Checkbox / Heading / Code Block\n\n[Bookmarks, Diff &amp; Tools]\nCtrl + B / Ctrl + Shift + B : Toggle Bookmark / Bookmark List\nF2 / Shift + F2 : Next / Previous Bookmark\nCtrl + D : Side-by-side Diff &amp; Merge\nCtrl + I / Ctrl + Shift + G : Document Statistics\nCtrl + E : Switch Encoding\nCtrl + T : Cycle Theme\nCtrl + L : Toggle Line Numbers\nCtrl + + / Ctrl + - / Ctrl + 0 : Increase / Decrease / Reset Font Size</string>
+    <string name="shortcut_help_body">[Navigation &amp; DeX Focus]\nF1 : Show keyboard shortcuts\nF6 / Shift + F6 : Cycle focus across UI regions\nF10 : Open / Close unified menu (≡)\nCtrl + K : Open Command Palette\nCtrl + \\ : Toggle File Explorer Sidebar\nCtrl + , : Open Settings\n\n[File, Tabs &amp; Cloud]\nCtrl + N / O : New Tab / Open File\nCtrl + R / F5 : Reload from Source (Local / WebDAV / GitHub / Notion)\nCtrl + Shift + R : Recent Files\nCtrl + Shift + O : Open from Remote Storage (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Save / Save As\nCtrl + Shift + U : Save to Another Storage (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publish (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / Code / Plain Preview\nCtrl + W / Ctrl + Q : Close Tab / Exit App\nCtrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab\n\n[Edit, Search &amp; Filter]\nCtrl + Z / Ctrl + Y (or Ctrl+Shift+Z) : Undo / Redo\nCtrl + M : Toggle selection mode\nCtrl + A / C / X / V : Select All / Copy / Cut / Paste\nCtrl + Shift + I : Insert image (Photo picker)\nCtrl + F / Ctrl + H : Find &amp; Replace (Regex supported)\nCtrl + Shift + F : Line Filter (Extract matching lines)\nCtrl + G : Go to Line / Column\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Checkbox / Heading / Code Block\n\n[Bookmarks, Diff &amp; Tools]\nCtrl + B / Ctrl + Shift + B : Toggle Bookmark / Bookmark List\nF2 / Shift + F2 : Next / Previous Bookmark\nCtrl + D : Side-by-side Diff &amp; Merge\nCtrl + I / Ctrl + Shift + G : Document Statistics\nCtrl + E : Switch Encoding\nCtrl + T : Cycle Theme\nCtrl + L : Toggle Line Numbers\nCtrl + + / Ctrl + - / Ctrl + 0 : Increase / Decrease / Reset Font Size</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">About &amp; Support</string>
@@ -247,7 +247,6 @@
     <string name="cmd_save_as">Save As</string>
     <string name="cmd_recent_files">Recent Files</string>
     <string name="cmd_webdav_open">Open from WebDAV</string>
-    <string name="cmd_webdav_config">WebDAV Settings</string>
     <string name="cmd_compare">Compare Tabs</string>
     <string name="cmd_find">Find</string>
     <string name="cmd_replace">Find &amp; Replace</string>
@@ -329,12 +328,12 @@
     <string name="btn_reload_original">Reload Original</string>
     <string name="dialog_loading_file">Loading %1$s…</string>
     <string name="toast_no_open_tab_to_upload">No open document to upload.</string>
-    <string name="menu_file_reload">Reload from Disk (Ctrl+R / F5)</string>
+    <string name="menu_file_reload">Reload from Source (Ctrl+R / F5)</string>
     <string name="menu_edit_line_tools">Line Tools</string>
-    <string name="cmd_reload_disk">Reload from Disk</string>
+    <string name="cmd_reload_disk">Reload from Source</string>
     <string name="cmd_stats">Document Statistics</string>
-    <string name="toast_reload_no_source">No linked file or WebDAV URL to reload.</string>
-    <string name="dialog_reload_confirm_title">Reload from Disk</string>
+    <string name="toast_reload_no_source">No linked file or remote source to reload.</string>
+    <string name="dialog_reload_confirm_title">Reload from Source</string>
     <string name="dialog_reload_confirm_msg">Discard unsaved edits in \"%1$s\" and reload the original file?</string>
     <string name="line_tool_sort_asc">Sort Lines Ascending (A-Z)</string>
     <string name="line_tool_sort_desc">Sort Lines Descending (Z-A)</string>
@@ -464,6 +463,17 @@
     <string name="diff_btn_merge_right">Apply Right ▶</string>
     <string name="diff_header_left">Left (Base): %1$s</string>
     <string name="diff_header_right">Right (Compare): %1$s</string>
+    <string name="diff_edit_line_desc">Edit this line</string>
+    <string name="diff_inline_edit_hint">Edit line content (Enter to apply)</string>
+    <string name="diff_inline_edit_input_desc">Inline line editor</string>
+    <string name="diff_inline_btn_apply">Apply</string>
+    <string name="diff_inline_btn_cancel">Cancel</string>
+    <string name="diff_inline_edit_target_left">Edit Left Ln %1$d</string>
+    <string name="diff_inline_edit_target_right">Edit Right Ln %1$d</string>
+    <string name="diff_inline_insert_target_left">Insert Left Ln %1$d</string>
+    <string name="diff_inline_insert_target_right">Insert Right Ln %1$d</string>
+    <string name="diff_inline_opposite_preview">Other: %1$s</string>
+    <string name="diff_toast_line_applied">Line edit applied.</string>
 
     <!-- PublishManager -->
     <string name="publish_target_wordpress">WordPress (Auto image upload)</string>
@@ -519,11 +529,21 @@
     <string name="err_remote_file_unavailable">File content is unavailable.</string>
 
     <!-- MainActivity UI & Dialogs -->
-    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
-    <string name="publish_sec_github">2. GitHub Blog (Jekyll / Hugo / Astro)</string>
-    <string name="publish_sec_notion">3. Notion (Notion API)</string>
-    <string name="publish_accounts_title">External Publish Accounts</string>
-    <string name="toast_publish_accounts_saved">Publish account settings saved.</string>
+    <string name="account_tab_webdav">WebDAV</string>
+    <string name="account_tab_github">GitHub</string>
+    <string name="account_tab_notion">Notion</string>
+    <string name="account_tab_wordpress">WordPress</string>
+    <string name="publish_sec_webdav">WebDAV Server (NAS / Cloud)</string>
+    <string name="caption_webdav_guide">Enter your NAS or cloud WebDAV URL (HTTPS recommended). Leave password blank to keep the saved KeyStore-encrypted password.</string>
+    <string name="webdav_btn_test_connection">Test WebDAV Connection</string>
+    <string name="webdav_testing_connection">Testing WebDAV connection…</string>
+    <string name="webdav_test_success">WebDAV connected! (%1$d folder(s), %2$d file(s))</string>
+    <string name="webdav_url_required">Please enter a WebDAV server URL.</string>
+    <string name="publish_sec_wordpress">WordPress (REST API)</string>
+    <string name="publish_sec_github">GitHub (Jekyll / Hugo / Astro / Notes)</string>
+    <string name="publish_sec_notion">Notion (Notion API)</string>
+    <string name="publish_accounts_title">External Accounts / Server Settings</string>
+    <string name="toast_publish_accounts_saved">Account and server settings saved.</string>
     <string name="publish_post_title_hint">Post Title</string>
     <string name="publish_mode_draft">Draft</string>
     <string name="publish_mode_publish">Publish Now</string>
@@ -717,4 +737,8 @@
     <string name="update_btn_download">Open Download Page</string>
     <string name="update_btn_skip">Skip This Version</string>
     <string name="update_btn_later">Later</string>
+    <string name="toast_publish_notion_updated_copied">Existing Notion page updated! URL copied to clipboard.</string>
+    <string name="toast_publish_notion_created_copied">New Notion page published! URL copied to clipboard.</string>
+    <string name="toast_reload_remote_success">Reloaded \"%1$s\".</string>
+    <string name="toast_reload_remote_failed">Reload failed: %1$s</string>
 </resources>

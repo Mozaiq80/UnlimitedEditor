@@ -89,7 +89,7 @@
     <string name="settings_webdav_url_hint">WebDAV 伺服器網址 (例: https://domain:5006/folder)</string>
     <string name="settings_webdav_user_hint">WebDAV 使用者名稱</string>
     <string name="settings_webdav_pass_hint">WebDAV 密碼</string>
-    <string name="settings_publish_accounts_btn">外部發佈帳號 (WordPress · GitHub · Notion)</string>
+    <string name="settings_publish_accounts_btn">外部帳號 / 伺服器設定</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">新增分頁 (Ctrl+N)</string>
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit 鍵盤快速鍵</string>
-    <string name="shortcut_help_body">[導覽與 DeX 焦點]\nF1 : 顯示鍵盤快速鍵\nF6 / Shift + F6 : 在 UI 區域間循環切換焦點\nF10 : 開啟 / 關閉統一選單 (≡)\nCtrl + K : 開啟命令面板\nCtrl + \\ : 切換檔案總管側邊欄\nCtrl + , : 開啟設定\n\n[檔案、分頁與雲端]\nCtrl + N / O : 新增分頁 / 開啟檔案\nCtrl + R / F5 : 從磁碟重新載入\nCtrl + Shift + R : 最近檔案\nCtrl + Shift + O : 從遠端儲存空間開啟 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 儲存 / 另存新檔\nCtrl + Shift + U : 儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 發佈 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / 程式碼 / 原文預覽\nCtrl + W / Ctrl + Q : 關閉分頁 / 結束程式\nCtrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁\n\n[編輯、搜尋與過濾]\nCtrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 復原 / 重做\nCtrl + M : 切換選取模式\nCtrl + A / C / X / V : 全選 / 複製 / 剪下 / 貼上\nCtrl + Shift + I : 插入圖片 (相片選擇器)\nCtrl + F / Ctrl + H : 尋找與取代 (支援 Regex)\nCtrl + Shift + F : 行過濾 (擷取符合行)\nCtrl + G : 移至行 / 欄\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 核取方塊 / 標題 / 程式碼區塊\n\n[書籤、Diff 與工具]\nCtrl + B / Ctrl + Shift + B : 切換書籤 / 書籤清單\nF2 / Shift + F2 : 下一個 / 上一個書籤\nCtrl + D : 並排 Diff 比對與合併 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文件統計\nCtrl + E : 切換字元編碼\nCtrl + T : 切換佈景主題\nCtrl + L : 切換行號顯示\nCtrl + + / Ctrl + - / Ctrl + 0 : 放大 / 縮小 / 重設字體</string>
+    <string name="shortcut_help_body">[導覽與 DeX 焦點]\nF1 : 顯示鍵盤快速鍵\nF6 / Shift + F6 : 在 UI 區域間循環切換焦點\nF10 : 開啟 / 關閉統一選單 (≡)\nCtrl + K : 開啟命令面板\nCtrl + \\ : 切換檔案總管側邊欄\nCtrl + , : 開啟設定\n\n[檔案、分頁與雲端]\nCtrl + N / O : 新增分頁 / 開啟檔案\nCtrl + R / F5 : 從來源重新載入 (本地 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近檔案\nCtrl + Shift + O : 從遠端儲存空間開啟 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 儲存 / 另存新檔\nCtrl + Shift + U : 儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 發佈 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / 程式碼 / 原文預覽\nCtrl + W / Ctrl + Q : 關閉分頁 / 結束程式\nCtrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁\n\n[編輯、搜尋與過濾]\nCtrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 復原 / 重做\nCtrl + M : 切換選取模式\nCtrl + A / C / X / V : 全選 / 複製 / 剪下 / 貼上\nCtrl + Shift + I : 插入圖片 (相片選擇器)\nCtrl + F / Ctrl + H : 尋找與取代 (支援 Regex)\nCtrl + Shift + F : 行過濾 (擷取符合行)\nCtrl + G : 移至行 / 欄\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 核取方塊 / 標題 / 程式碼區塊\n\n[書籤、Diff 與工具]\nCtrl + B / Ctrl + Shift + B : 切換書籤 / 書籤清單\nF2 / Shift + F2 : 下一個 / 上一個書籤\nCtrl + D : 並排 Diff 比對與合併 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文件統計\nCtrl + E : 切換字元編碼\nCtrl + T : 切換佈景主題\nCtrl + L : 切換行號顯示\nCtrl + + / Ctrl + - / Ctrl + 0 : 放大 / 縮小 / 重設字體</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">關於與贊助</string>
@@ -247,7 +247,6 @@
     <string name="cmd_save_as">另存新檔</string>
     <string name="cmd_recent_files">最近開啟的檔案</string>
     <string name="cmd_webdav_open">從 WebDAV 開啟</string>
-    <string name="cmd_webdav_config">WebDAV 設定</string>
     <string name="cmd_compare">比較分頁</string>
     <string name="cmd_find">尋找</string>
     <string name="cmd_replace">尋找與取代</string>
@@ -329,12 +328,12 @@
     <string name="btn_reload_original">重新載入原檔</string>
     <string name="dialog_loading_file">正在載入 %1$s…</string>
     <string name="toast_no_open_tab_to_upload">沒有可上傳的已開啟文件。</string>
-    <string name="menu_file_reload">從磁碟重新載入 (Ctrl+R / F5)</string>
+    <string name="menu_file_reload">從來源重新載入 (Ctrl+R / F5)</string>
     <string name="menu_edit_line_tools">行整理工具</string>
-    <string name="cmd_reload_disk">從磁碟重新載入</string>
+    <string name="cmd_reload_disk">從來源重新載入</string>
     <string name="cmd_stats">文件統計</string>
-    <string name="toast_reload_no_source">沒有可重新載入的關聯檔案或 WebDAV 位址。</string>
-    <string name="dialog_reload_confirm_title">從磁碟重新載入</string>
+    <string name="toast_reload_no_source">沒有可重新載入的關聯檔案或遠端路徑。</string>
+    <string name="dialog_reload_confirm_title">從來源重新載入</string>
     <string name="dialog_reload_confirm_msg">捨棄 \"%1$s\" 中未儲存的變更並重新載入原檔？</string>
     <string name="line_tool_sort_asc">依行升冪排序 (A-Z)</string>
     <string name="line_tool_sort_desc">依行降冪排序 (Z-A)</string>
@@ -464,6 +463,17 @@
     <string name="diff_btn_merge_right">套用至右側 ▶</string>
     <string name="diff_header_left">左側(基準): %1$s</string>
     <string name="diff_header_right">右側(比對): %1$s</string>
+    <string name="diff_edit_line_desc">編輯此行</string>
+    <string name="diff_inline_edit_hint">編輯行內容（按 Enter 套用）</string>
+    <string name="diff_inline_edit_input_desc">行內編輯輸入框</string>
+    <string name="diff_inline_btn_apply">套用</string>
+    <string name="diff_inline_btn_cancel">取消</string>
+    <string name="diff_inline_edit_target_left">編輯左側第 %1$d 行</string>
+    <string name="diff_inline_edit_target_right">編輯右側第 %1$d 行</string>
+    <string name="diff_inline_insert_target_left">在左側第 %1$d 行插入</string>
+    <string name="diff_inline_insert_target_right">在右側第 %1$d 行插入</string>
+    <string name="diff_inline_opposite_preview">另一側：%1$s</string>
+    <string name="diff_toast_line_applied">已套用行修改。</string>
 
     <!-- PublishManager -->
     <string name="publish_target_wordpress">WordPress (自動上傳圖片)</string>
@@ -519,11 +529,21 @@
     <string name="err_remote_file_unavailable">無法取得檔案內容。</string>
 
     <!-- MainActivity UI & Dialogs -->
-    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
-    <string name="publish_sec_github">2. GitHub 部落格 (Jekyll / Hugo / Astro)</string>
-    <string name="publish_sec_notion">3. Notion (Notion API)</string>
-    <string name="publish_accounts_title">外部發佈帳號設定</string>
-    <string name="toast_publish_accounts_saved">發佈帳號資訊已儲存。</string>
+    <string name="account_tab_webdav">WebDAV</string>
+    <string name="account_tab_github">GitHub</string>
+    <string name="account_tab_notion">Notion</string>
+    <string name="account_tab_wordpress">WordPress</string>
+    <string name="publish_sec_webdav">WebDAV 伺服器 (NAS / 雲端)</string>
+    <string name="caption_webdav_guide">請輸入 NAS 或雲端 WebDAV 網址（建議使用 HTTPS）。密碼留空將保留已儲存的加密密碼。</string>
+    <string name="webdav_btn_test_connection">測試 WebDAV 連線</string>
+    <string name="webdav_testing_connection">正在測試 WebDAV 連線…</string>
+    <string name="webdav_test_success">WebDAV 連線成功！（%1$d 個資料夾，%2$d 個檔案）</string>
+    <string name="webdav_url_required">請輸入 WebDAV 伺服器網址。</string>
+    <string name="publish_sec_wordpress">WordPress (REST API)</string>
+    <string name="publish_sec_github">GitHub (Jekyll / Hugo / Astro / 筆記)</string>
+    <string name="publish_sec_notion">Notion (Notion API)</string>
+    <string name="publish_accounts_title">外部帳號 / 伺服器設定</string>
+    <string name="toast_publish_accounts_saved">外部帳號與伺服器設定已儲存。</string>
     <string name="publish_post_title_hint">文章標題</string>
     <string name="publish_mode_draft">存為草稿 (Draft)</string>
     <string name="publish_mode_publish">立即發佈 (Publish)</string>
@@ -717,4 +737,8 @@
     <string name="update_btn_download">開啟下載頁面</string>
     <string name="update_btn_skip">略過此版本</string>
     <string name="update_btn_later">稍後</string>
+    <string name="toast_publish_notion_updated_copied">Notion 現有頁面已更新！URL 已複製到剪貼簿。</string>
+    <string name="toast_publish_notion_created_copied">Notion 新頁面已發佈！URL 已複製到剪貼簿。</string>
+    <string name="toast_reload_remote_success">已重新載入「%1$s」。</string>
+    <string name="toast_reload_remote_failed">重新載入失敗：%1$s</string>
 </resources>

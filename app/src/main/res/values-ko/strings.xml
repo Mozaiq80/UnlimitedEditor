@@ -89,7 +89,7 @@
     <string name="settings_webdav_url_hint">WebDAV 서버 주소 (예: https://도메인:5006/폴더)</string>
     <string name="settings_webdav_user_hint">WebDAV 아이디</string>
     <string name="settings_webdav_pass_hint">WebDAV 비밀번호</string>
-    <string name="settings_publish_accounts_btn">외부 발행 계정 설정 (워드프레스 · GitHub · Notion)</string>
+    <string name="settings_publish_accounts_btn">외부 계정 / 서버 설정</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">새 탭 (Ctrl+N)</string>
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit 전체 단축키 안내</string>
-    <string name="shortcut_help_body">[탐색 및 DeX 포커스]\nF1 : 단축키 일람 보기\nF6 / Shift + F6 : UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)\nF10 : 상단 통합 메뉴(≡) 열기 / 닫기\nCtrl + K : 커맨드 팔레트 열기\nCtrl + \\ : 파일 탐색기 사이드바 토글\nCtrl + , : 환경설정 열기\n\n[파일, 탭 및 클라우드]\nCtrl + N / O : 새 탭 / 파일 열기\nCtrl + R / F5 : 디스크에서 다시 불러오기\nCtrl + Shift + R : 최근 파일 목록\nCtrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장\nCtrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)\nCtrl + Shift + P : 마크다운 / 코드 / 원문 미리보기\nCtrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료\nCtrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환\n\n[편집, 검색 및 필터링]\nCtrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행\nCtrl + M : 범위 선택 모드 토글\nCtrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기\nCtrl + Shift + I : 이미지 삽입 (사진 선택기)\nCtrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)\nCtrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)\nCtrl + G : 줄 / 칸 번호 이동\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 체크박스 / 제목 / 코드 블록\n\n[북마크, 비교 및 도구]\nCtrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록\nF2 / Shift + F2 : 다음 / 이전 북마크 이동\nCtrl + D : 두 파일 비교 / 병합 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 문서 통계\nCtrl + E : 인코딩 전환\nCtrl + T : 테마 순환 변경\nCtrl + L : 줄번호 표시 전환\nCtrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
+    <string name="shortcut_help_body">[탐색 및 DeX 포커스]\nF1 : 단축키 일람 보기\nF6 / Shift + F6 : UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)\nF10 : 상단 통합 메뉴(≡) 열기 / 닫기\nCtrl + K : 커맨드 팔레트 열기\nCtrl + \\ : 파일 탐색기 사이드바 토글\nCtrl + , : 환경설정 열기\n\n[파일, 탭 및 클라우드]\nCtrl + N / O : 새 탭 / 파일 열기\nCtrl + R / F5 : 원본에서 다시 불러오기 (로컬 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 최근 파일 목록\nCtrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장\nCtrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)\nCtrl + Shift + P : 마크다운 / 코드 / 원문 미리보기\nCtrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료\nCtrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환\n\n[편집, 검색 및 필터링]\nCtrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행\nCtrl + M : 범위 선택 모드 토글\nCtrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기\nCtrl + Shift + I : 이미지 삽입 (사진 선택기)\nCtrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)\nCtrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)\nCtrl + G : 줄 / 칸 번호 이동\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 체크박스 / 제목 / 코드 블록\n\n[북마크, 비교 및 도구]\nCtrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록\nF2 / Shift + F2 : 다음 / 이전 북마크 이동\nCtrl + D : 두 파일 비교 / 병합 (WinMerge)\nCtrl + I / Ctrl + Shift + G : 문서 통계\nCtrl + E : 인코딩 전환\nCtrl + T : 테마 순환 변경\nCtrl + L : 줄번호 표시 전환\nCtrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">앱 정보 및 후원</string>
@@ -247,7 +247,6 @@
     <string name="cmd_save_as">다른 이름으로 저장</string>
     <string name="cmd_recent_files">최근 열린 파일</string>
     <string name="cmd_webdav_open">WebDAV 서버 열기</string>
-    <string name="cmd_webdav_config">WebDAV 서버 설정</string>
     <string name="cmd_compare">탭 비교</string>
     <string name="cmd_find">찾기</string>
     <string name="cmd_replace">찾기 및 바꾸기</string>
@@ -329,11 +328,11 @@
     <string name="btn_reload_original">저장 전 원본으로 다시 불러오기</string>
     <string name="dialog_loading_file">%1$s 불러오는 중…</string>
     <string name="toast_no_open_tab_to_upload">업로드할 열린 문서가 없습니다.</string>
-    <string name="menu_file_reload">디스크에서 다시 불러오기 (Ctrl+R / F5)</string>
+    <string name="menu_file_reload">원본에서 다시 불러오기 (Ctrl+R / F5)</string>
     <string name="menu_edit_line_tools">줄 정리 도구</string>
-    <string name="cmd_reload_disk">디스크에서 다시 불러오기</string>
+    <string name="cmd_reload_disk">원본에서 다시 불러오기</string>
     <string name="cmd_stats">문서 통계</string>
-    <string name="toast_reload_no_source">다시 불러올 원본 파일 또는 WebDAV 경로가 없습니다.</string>
+    <string name="toast_reload_no_source">다시 불러올 원본 파일 또는 원격 저장소 경로가 없습니다.</string>
     <string name="dialog_reload_confirm_title">원본에서 다시 불러오기</string>
     <string name="dialog_reload_confirm_msg">\"%1$s\"의 저장되지 않은 변경 내용을 버리고 원본으로 되돌릴까요?</string>
     <string name="line_tool_sort_asc">줄 오름차순 정렬 (A-Z)</string>
@@ -464,6 +463,17 @@
     <string name="diff_btn_merge_right">우측에 반영 ▶</string>
     <string name="diff_header_left">좌측(기준): %1$s</string>
     <string name="diff_header_right">우측(비교): %1$s</string>
+    <string name="diff_edit_line_desc">이 줄 편집</string>
+    <string name="diff_inline_edit_hint">줄 내용 수정 (Enter로 적용)</string>
+    <string name="diff_inline_edit_input_desc">줄 인라인 편집 입력창</string>
+    <string name="diff_inline_btn_apply">적용</string>
+    <string name="diff_inline_btn_cancel">취소</string>
+    <string name="diff_inline_edit_target_left">좌측 %1$d줄 편집</string>
+    <string name="diff_inline_edit_target_right">우측 %1$d줄 편집</string>
+    <string name="diff_inline_insert_target_left">좌측 %1$d줄 삽입</string>
+    <string name="diff_inline_insert_target_right">우측 %1$d줄 삽입</string>
+    <string name="diff_inline_opposite_preview">반대쪽: %1$s</string>
+    <string name="diff_toast_line_applied">줄 수정을 반영했습니다.</string>
 
     <!-- PublishManager -->
     <string name="publish_target_wordpress">워드프레스 (WordPress - 이미지 자동 업로드)</string>
@@ -519,11 +529,21 @@
     <string name="err_remote_file_unavailable">파일 내용을 불러올 수 없습니다.</string>
 
     <!-- MainActivity UI & Dialogs -->
-    <string name="publish_sec_wordpress">1. 워드프레스 (WordPress REST API)</string>
-    <string name="publish_sec_github">2. GitHub 블로그 (Jekyll / Hugo / Astro)</string>
-    <string name="publish_sec_notion">3. Notion (노션 API)</string>
-    <string name="publish_accounts_title">외부 발행 계정 설정</string>
-    <string name="toast_publish_accounts_saved">발행 계정 정보가 저장되었습니다.</string>
+    <string name="account_tab_webdav">WebDAV</string>
+    <string name="account_tab_github">GitHub</string>
+    <string name="account_tab_notion">Notion</string>
+    <string name="account_tab_wordpress">WordPress</string>
+    <string name="publish_sec_webdav">WebDAV 서버 (NAS / 클라우드)</string>
+    <string name="caption_webdav_guide">NAS 또는 클라우드 WebDAV 주소를 입력하세요 (HTTPS 권장). 비밀번호를 비워 두면 저장된 암호화 비밀번호가 유지됩니다.</string>
+    <string name="webdav_btn_test_connection">WebDAV 연결 테스트</string>
+    <string name="webdav_testing_connection">WebDAV 연결 테스트 중…</string>
+    <string name="webdav_test_success">WebDAV 연결 성공! (폴더 %1$d개, 파일 %2$d개)</string>
+    <string name="webdav_url_required">WebDAV 서버 주소를 입력해 주세요.</string>
+    <string name="publish_sec_wordpress">워드프레스 (WordPress REST API)</string>
+    <string name="publish_sec_github">GitHub (Jekyll / Hugo / Astro / 메모)</string>
+    <string name="publish_sec_notion">Notion (노션 API)</string>
+    <string name="publish_accounts_title">외부 계정 / 서버 설정</string>
+    <string name="toast_publish_accounts_saved">외부 계정 및 서버 설정이 저장되었습니다.</string>
     <string name="publish_post_title_hint">게시글 제목</string>
     <string name="publish_mode_draft">임시저장 (Draft)</string>
     <string name="publish_mode_publish">즉시발행 (Publish)</string>
@@ -717,4 +737,8 @@
     <string name="update_btn_download">다운로드 페이지 열기</string>
     <string name="update_btn_skip">이 버전 건너뛰기</string>
     <string name="update_btn_later">나중에</string>
+    <string name="toast_publish_notion_updated_copied">Notion 기존 페이지 업데이트 완료! URL이 클립보드에 복사되었습니다.</string>
+    <string name="toast_publish_notion_created_copied">Notion 새 페이지 발행 완료! URL이 클립보드에 복사되었습니다.</string>
+    <string name="toast_reload_remote_success">\"%1$s\" 문서를 다시 불러왔습니다.</string>
+    <string name="toast_reload_remote_failed">다시 불러오기 실패: %1$s</string>
 </resources>

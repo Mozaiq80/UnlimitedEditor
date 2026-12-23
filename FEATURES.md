@@ -1,19 +1,20 @@
 # UnlimitedEditor (TextEdit) — Regression Baseline (`FEATURES.md`)
 
-> 목적: `UnlimitedEditor` (`TextEdit`) **`v1.8.5`** (`T.E.-v1.8.5-release.apk`)의 현재 구현된 기능, UI 구조, 키보드 단축키를 고정하는 **내부 회귀 방지 기준선(Baseline)**입니다.  
+> 목적: `UnlimitedEditor` (`TextEdit`) **`v1.8.6`** (`T.E.-v1.8.6-release.apk`)의 현재 구현된 기능, UI 구조, 키보드 단축키를 고정하는 **내부 회귀 방지 기준선(Baseline)**입니다.  
 > 수정 작업 전후로 기존 항목이 삭제·변형되거나 지시 외 기능이 임의 추가되지 않았는지 대조하는 용도로만 사용합니다.
 
 ---
 
 ## 1. 핵심 아키텍처 및 모듈
 
-- **`LargeTextEditorView.kt`**: 커스텀 `Canvas` 렌더링, $O(1)$ 라인 래핑 가상화(`lineWrapCache`, `prefixCounts`), 두 손가락 핀치 줌(`ScaleGestureDetector`, 최소 `14px`), 커서/선택, Undo/Redo, 마크다운 스마트 리스트·인용문(`>`) 자동 이어쓰기, 오토-페어(`PLAIN` 비활성 / `MARKDOWN` `*` 제외 / 코드 언어 활성)
-- **`MainActivity.kt`**: 멀티탭 및 세션 복원, 상단 메뉴/탭 바, `quickBar`, Command Palette(`Ctrl+K`), 검색/치환, 줄 필터/정리, 북마크, Diff 비교, 설정, 생체인증 앱 잠금, 드래그 앤 드롭, DeX 포커스/단축키(`dispatchKeyEvent`)
+- **`LargeTextEditorView.kt`**: 커스텀 `Canvas` 렌더링, $O(1)$ 라인 래핑 가상화(`lineWrapCache`, `prefixCounts`), 두 손가락 핀치 줌(`ScaleGestureDetector`, 최소 `14px`), 커서/선택, Undo/Redo, 마크다운 스마트 리스트·인용문(`>`) 자동 이어쓰기, 마크다운 `[] `/`[ ] ` → `- [ ] ` 자동 치환, 오토-페어(`PLAIN` 비활성 / `MARKDOWN` `*` 제외 / 코드 언어 활성)
+- **`MainActivity.kt`**: 멀티탭 진입점, 단축키(`dispatchKeyEvent`), Diff/미리보기/잠금/드래그 앤 드롭 조정 (4개 모듈로 분리: `EditorDialogs.kt`, `RemoteStorageController.kt`, `TabSessionManager.kt`, `MainChromeController.kt`)
 - **`EditorSettings.kt`**: `SharedPreferences` 설정 영속화 + Android `KeyStore`(`AES/GCM/NoPadding`) 토큰/비밀번호 암호화
 - **`EditorModels.kt`**: 탭(`TabSession`), 북마크, 최근 파일 모델
 - **`SyntaxHighlighter.kt`**: 뷰포트 전용 구문 강조 (`Kotlin/Java`, `Python`, `JS/TS`, `C/C++/C#`, `HTML/XML/SVG`, `JSON`, `SQL`, `Shell/PowerShell/Batch`, `Lua`, `Markdown`; `.txt`/무확장자는 `PLAIN` 고정)
 - **`CharsetDetector.kt`**: 다중 인코딩 자동 감지 및 변환 (`UTF-8`, `UTF-16LE/BE`, `UTF-32LE/BE`, `EUC-KR`, `MS949`, `Shift_JIS`, `GBK`, `Big5`, `Windows-1252`, `ISO-8859-1`, `LF/CRLF`)
-- **`DiffEngine.kt`**: WinMerge 스타일 라인 비교 및 양방향 병합, 줄 내부 인라인 강조, 공백/빈 줄 무시, 유사 줄 정렬, 세로 미니맵(`DiffLocationMinimapView`: `가운데`/`좌측`/`숨김`)
+- **`DiffEngine.kt`**: WinMerge 스타일 라인 비교 및 양방향 병합, 줄 단위 인라인 편집 및 통합 Undo/Redo, 줄 내부 인라인 강조, 공백/빈 줄 무시, 유사 줄 정렬, 세로 미니맵(`DiffLocationMinimapView`: `가운데`/`좌측`/`숨김`)
+- **`UpdateChecker.kt`**: GitHub Releases 업데이트 확인, 언어별 릴리즈 노트 자동 분기 및 마크다운 서식 렌더링(`ScrollView`)
 - **`WebDavClient.kt`**: WebDAV 탐색, 열기, 저장, `MOVE`/`DELETE`
 - **`MarkdownConverter.kt`**: 확장자별 WebView 미리보기 (`.md` GFM 표·취소선·체크박스·콜아웃·YAML Frontmatter·Mermaid·LaTeX / `.txt` 원문 / 코드 `<pre><code>`)
 - **`PublishManager.kt`**: WordPress, GitHub(고유 파일명 누적/업데이트), Notion(전체 페이지네이션, 계층 트리, `language` 보존, 낙관적 캐시+`800ms` 재조회), HTML 내보내기
@@ -24,7 +25,7 @@
 
 ## 2. UI 구성 체크리스트
 
-- **상단 1줄 통합 헤더 & 탭 바**: 좌측 삼선(`≡`) 통합 메뉴(`File`/`Edit`/`Navigate`/`Tools` 4분류, `Tools` 내 설정·언어 선택·줄바꿈 포함, `File` 내 탐색기 토글 포함) + 중앙 가변 전체 폭 가로 스크롤 멀티탭 바(우측 중복 아이콘 제거, 비저장 세션 자동 유지/복원, 활성 탭 하단 `2dp` 언더라인, 저장소 출처 배지(`[W]`, `[N]`, `[G]`) 표시 전용 접두어 — `tab.title` 불변, `TruncateAt.MIDDLE` 유지)
+- **상단 1줄 통합 헤더 & 탭 바**: 좌측 삼선(`≡`) 통합 메뉴(`File`/`Edit`/`Navigate`/`Tools` 4분류, `Tools` 내 설정·언어 선택·줄바꿈 포함, `File` 내 탐색기 토글 포함) + 중앙 가변 전체 폭 가로 스크롤 멀티탭 바(우측 중복 아이콘 제거, 비저장 세션 자동 유지/복원, 알약형 활성 탭·둥근 칩/버튼 Soft Material / Zen Round 적용(6종 테마 호환), 저장소 출처 배지(`[W]`, `[N]`, `[G]`) 표시 전용 접두어 — `tab.title` 불변, `TruncateAt.MIDDLE` 유지)
 - **사이드바 (`Ctrl+\`)**: `SAF` / `WebDAV` / `GitHub` / `Notion` 4개 탭 및 북마크 패널
 - **빠른 실행 바 (`quickBar`)**:
   - **폰 터치 모드**: 1줄 2페이지 토글 (`[⌨]` 핵심 편집 액션 ↔ `[⚡]` 정밀 커서키·기호)
@@ -52,7 +53,7 @@
 | `Ctrl + N` | 새 빈 탭 |
 | `Ctrl + O` | 로컬/SAF 파일 열기 |
 | `Ctrl + Shift + O` | 원격 저장소(WebDAV · GitHub · Notion) 불러오기 |
-| `Ctrl + R` / `F5` | 디스크에서 다시 불러오기 (Reload) |
+| `Ctrl + R` / `F5` | 원본에서 다시 불러오기 (로컬 · WebDAV · GitHub · Notion) |
 | `Ctrl + Shift + R` | 최근 파일 목록 |
 | `Ctrl + S` | 통합 저장 (`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`) |
 | `Ctrl + Shift + S` | 다른 이름으로 저장 |

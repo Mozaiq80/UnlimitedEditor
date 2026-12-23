@@ -15,7 +15,7 @@
   <li><strong>Guardado directo SAF:</strong> Abre archivos de Google Drive, OneDrive o NAS y sobrescribe con <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
   <li><strong>Almacenamiento remoto unificado (WebDAV · GitHub · Notion):</strong> Abre desde almacenamiento remoto con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> y guarda en otro almacenamiento con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex y filtro de líneas:</strong> Busca/reemplaza con <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> y extrae líneas con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.</li>
-  <li><strong>Diff y codificación:</strong> Compara y fusiona pestañas con <kbd>Ctrl</kbd>+<kbd>D</kbd> (resaltado en línea, alineación de líneas similares, ignorar espacios/líneas vacías y minimapa vertical <code>Centro/Izquierda/Ocultar</code>), y cambia la codificación con <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
+  <li><strong>Diff y codificación:</strong> Compara y fusiona pestañas con <kbd>Ctrl</kbd>+<kbd>D</kbd> (edición en línea por fila al tocar / <code>✎</code>, resaltado en línea, alineación de líneas similares, ignorar espacios/líneas vacías y minimapa vertical <code>Centro/Izquierda/Ocultar</code>), y cambia la codificación con <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
   <li><strong>Markdown, publicación, comentarios y actualizaciones:</strong> Vista previa <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publica con <kbd>Ctrl</kbd>+<kbd>P</kbd>, reporta errores o busca actualizaciones manualmente en <strong>≡ &gt; Herramientas &gt; Acerca de y soporte</strong>, y activa/desactiva la comprobación automática diaria en Ajustes (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>Nueva pestaña / Abrir / Guardar / Guardar como</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Abrir desde almacenamiento remoto (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>Guardar en otro almacenamiento (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recargar desde el disco</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recargar desde el origen (Local · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Archivos recientes</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>Cerrar pestaña / Salir / Siguiente pestaña (<code>Shift</code>: Anterior)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>Deshacer / Rehacer (también <code>Ctrl+Shift+Z</code>)</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Estadísticas del documento</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Cambiar codificación de caracteres</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Alternar números de línea</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Casilla Markdown / Encabezado (<code>#</code>/<code>##</code>/<code>###</code>) / Bloque de código</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Casilla Markdown (expansión <code>[] </code>/<code>[ ] </code>) / Encabezado (<code>#</code>/<code>##</code>/<code>###</code>) / Bloque de código</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Vista previa Markdown / Código / Texto</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Aumentar / Reducir / Restablecer tamaño de fuente</td></tr>
@@ -55,7 +55,8 @@
 
 <hr>
 
-<h2>3. Guía de publicación externa (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<h2>3. Cuentas externas / Servidor y publicación (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<p>Administra <strong>WebDAV · GitHub · Notion · WordPress</strong> desde el diálogo unificado de 4 pestañas en <strong>≡ &gt; Herramientas &gt; Cuentas externas / Servidor</strong> (o <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>Ve a <strong>Usuarios &gt; Perfil</strong> en tu panel de WordPress.</li>
@@ -71,7 +72,7 @@
 <ol>
   <li>Abre <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), pulsa <code>+ New connection</code> → elige <code>API token</code> → <code>Create connection</code>, verifica los permisos <strong>Read/Update/Insert</strong> y copia el <strong>Internal Integration Secret</strong> (<code>ntn_...</code> o <code>secret_...</code>).</li>
   <li>Sal de <code>Developer tools</code>, abre una página normal de Notion y agrega tu conexión en <code>••• &gt; Connections</code> en la esquina superior derecha. (Nota: en Samsung Internet cambia a <strong>vista móvil</strong> para ver el menú; en Chrome funciona en modo móvil y escritorio.)</li>
-  <li>Vuelve a la configuración de publicación de TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — si aún no hay token guardado, se rellena desde el portapapeles — y pulsa <strong>[Seleccionar página conectada]</strong> para elegir tu página raíz (también puedes crear subcarpetas con <strong>[Crear carpetas predeterminadas]</strong>).</li>
+  <li>Vuelve a la pestaña <strong>Cuentas externas / Servidor &gt; Notion</strong> de TextEdit — si aún no hay token guardado, se rellena desde el portapapeles — y pulsa <strong>[Seleccionar página conectada]</strong> para elegir tu página raíz (también puedes crear subcarpetas con <strong>[Crear carpetas predeterminadas]</strong>).</li>
   <li>Pulsa <strong>[Probar conexión Notion]</strong> para verificar. Al publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), puedes elegir la página raíz o cualquier subcarpeta desde el desplegable <strong>Página principal de destino</strong>.</li>
 </ol>
 

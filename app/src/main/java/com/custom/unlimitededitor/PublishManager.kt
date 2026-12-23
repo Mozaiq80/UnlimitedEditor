@@ -45,11 +45,18 @@ data class PublishRequest(
     val notionParentPageIdOverride: String? = null
 )
 
+enum class NotionPublishAction {
+    CREATED_NEW,
+    UPDATED_EXISTING,
+    RECREATED_AFTER_404
+}
+
 data class PublishOutcome(
     val success: Boolean,
     val message: String,
     val publishedUrl: String? = null,
-    val notionPageId: String? = null
+    val notionPageId: String? = null,
+    val notionAction: NotionPublishAction? = null
 )
 
 data class GitHubContentItem(
@@ -823,7 +830,12 @@ object PublishManager {
                 success = true,
                 message = msg,
                 publishedUrl = pageUrl.ifEmpty { null },
-                notionPageId = createdId.ifEmpty { null }
+                notionPageId = createdId.ifEmpty { null },
+                notionAction = if (isFallbackAfter404) {
+                    NotionPublishAction.RECREATED_AFTER_404
+                } else {
+                    NotionPublishAction.CREATED_NEW
+                }
             )
         }
 
@@ -923,7 +935,8 @@ object PublishManager {
             success = true,
             message = tr(context, R.string.publish_notion_updated, "Existing Notion page updated!"),
             publishedUrl = pageUrl.ifEmpty { null },
-            notionPageId = updatedPageId
+            notionPageId = updatedPageId,
+            notionAction = NotionPublishAction.UPDATED_EXISTING
         )
     }
 

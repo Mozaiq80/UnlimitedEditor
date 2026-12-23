@@ -15,7 +15,7 @@
   <li><strong>SAF 云端直连保存：</strong>直接打开 Google Drive、OneDrive 或 NAS 文件，并用 <kbd>Ctrl</kbd>+<kbd>S</kbd> 覆盖保存原文件。</li>
   <li><strong>统一远程存储 (WebDAV · GitHub · Notion)：</strong>通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 从远程存储打开，通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 保存到其他存储。</li>
   <li><strong>正则替换与行过滤：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正则查找替换，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 提取匹配行到新标签页。</li>
-  <li><strong>左右 Diff 对比与编码切换：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 并排对比合并（支持行内差异高亮、相似行自动对齐、忽略空格/空行切换及纵向差异缩略图 <code>居中/左侧/隐藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切换 UTF-8/EUC-KR 等编码。</li>
+  <li><strong>左右 Diff 对比与编码切换：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 并排对比合并（支持点击/<code>✎</code> 行内直接编辑、行内差异高亮、相似行自动对齐、忽略空格/空行切换及纵向差异缩略图 <code>居中/左侧/隐藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切换 UTF-8/EUC-KR 等编码。</li>
   <li><strong>Markdown、发布、反馈与更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 发布，可在<strong>≡ &gt; 工具 &gt; 关于与支持</strong>提交错误报告或手动检查更新，在设置（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中开关每日自动检查更新。</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新建 / 打开 / 保存 / 另存为</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>从远程存储打开 (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>保存到其他存储 (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>从磁盘重新加载</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>从源重新加载 (本地 · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>最近文件</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>关闭标签页 / 退出 / 下一标签页（<code>Shift</code>：上一个）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>撤销 / 重做（支持 <code>Ctrl+Shift+Z</code>）</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文档统计</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>切换字符编码</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>切换行号显示</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown 复选框 / 标题 (<code>#</code>/<code>##</code>/<code>###</code>) / 代码块</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown 复选框 (<code>[] </code>/<code>[ ] </code> 自动转换) / 标题 (<code>#</code>/<code>##</code>/<code>###</code>) / 代码块</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 代码 / 原文预览</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部发布 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>增大 / 减小 / 重置字号</td></tr>
@@ -55,7 +55,8 @@
 
 <hr>
 
-<h2>3. 外部发布 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 配置指南</h2>
+<h2>3. 外部账号 / 服务器设置与外部发布 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<p>可在 <strong>≡ &gt; 工具 &gt; 外部账号 / 服务器设置</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 标签页统一对话框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>进入 WordPress 后台 <strong>用户 &gt; 个人资料</strong>。</li>
@@ -71,7 +72,7 @@
 <ol>
   <li>打开 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），点击右侧蓝色 <code>+ New connection</code> → 选择 <code>API token</code> → 点击 <code>Create connection</code>，确认 <strong>Read/Update/Insert</strong> 权限后复制 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
   <li>退出 <code>Developer tools</code> 进入普通 Notion 页面，在右上角 <code>••• &gt; Connections</code> 中添加刚刚创建的连接。（提示：在三星浏览器中需切换为<strong>“移动版”</strong>界面才能看到列表；Chrome 在移动和桌面模式下均可使用。）</li>
-  <li>返回 TextEdit 的发布设置（<kbd>Ctrl</kbd>+<kbd>P</kbd>），尚未保存令牌时会自动从剪贴板填入，点击<strong>[选择已连接的页面]</strong>指定根上级页面（还可点击<strong>[创建默认文件夹]</strong>一键生成常用子文件夹）。</li>
+  <li>返回 TextEdit 的 <strong>外部账号 / 服务器设置 &gt; Notion</strong> 标签页，尚未保存令牌时会自动从剪贴板填入，点击<strong>[选择已连接的页面]</strong>指定根上级页面（还可点击<strong>[创建默认文件夹]</strong>一键生成常用子文件夹）。</li>
   <li>点击<strong>[测试 Notion 连接]</strong>确认后，实际发布（<kbd>Ctrl</kbd>+<kbd>P</kbd>）时可在<strong>[选择上级页面]</strong>下拉框中直接选择根页面或子文件夹发布。</li>
 </ol>
 

@@ -15,7 +15,7 @@
   <li><strong>Salvamento direto SAF:</strong> Abra arquivos do Google Drive, OneDrive ou NAS e sobrescreva com <kbd>Ctrl</kbd>+<kbd>S</kbd>.</li>
   <li><strong>Armazenamento remoto unificado (WebDAV · GitHub · Notion):</strong> Abra do armazenamento remoto com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> e salve em outro armazenamento com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex e filtro de linhas:</strong> Localize/substitua com <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> e extraia linhas com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>.</li>
-  <li><strong>Diff e codificação:</strong> Compare e mescle abas com <kbd>Ctrl</kbd>+<kbd>D</kbd> (realce em linha, alinhamento de linhas semelhantes, ignorar espaços/linhas vazias e minimapa vertical <code>Centro/Esquerda/Ocultar</code>), e altere a codificação com <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
+  <li><strong>Diff e codificação:</strong> Compare e mescle abas com <kbd>Ctrl</kbd>+<kbd>D</kbd> (edição inline por linha ao tocar / <code>✎</code>, realce em linha, alinhamento de linhas semelhantes, ignorar espaços/linhas vazias e minimapa vertical <code>Centro/Esquerda/Ocultar</code>), e altere a codificação com <kbd>Ctrl</kbd>+<kbd>E</kbd>.</li>
   <li><strong>Markdown, publicação, feedback e atualizações:</strong> Pré-visualize com <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publique com <kbd>Ctrl</kbd>+<kbd>P</kbd>, envie feedback ou verifique atualizações manualmente em <strong>≡ &gt; Ferramentas &gt; Sobre e suporte</strong>, e ative/desative a verificação automática diária em Configurações (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
@@ -32,7 +32,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>Nova aba / Abrir / Salvar / Salvar como</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Abrir do armazenamento remoto (WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>U</kbd></td><td>Salvar em outro armazenamento (WebDAV · GitHub · Notion · SAF)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recarregar do disco</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>R</kbd> / <kbd>F5</kbd></td><td>Recarregar da origem (Local · WebDAV · GitHub · Notion)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd></td><td>Arquivos recentes</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>W</kbd> / <kbd>Q</kbd> / <kbd>Ctrl</kbd> + <kbd>Tab</kbd></td><td>Fechar aba / Sair / Próxima aba (<code>Shift</code>: Anterior)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd> / <kbd>Y</kbd></td><td>Desfazer / Refazer (também <code>Ctrl+Shift+Z</code>)</td></tr>
@@ -43,7 +43,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Estatísticas do documento</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Alterar codificação de caracteres</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Alternar números de linha</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Caixa Markdown / Título (<code>#</code>/<code>##</code>/<code>###</code>) / Bloco de código</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Caixa Markdown (expansão <code>[] </code>/<code>[ ] </code>) / Título (<code>#</code>/<code>##</code>/<code>###</code>) / Bloco de código</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Pré-visualização Markdown / Código / Texto</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Aumentar / Diminuir / Redefinir tamanho da fonte</td></tr>
@@ -55,7 +55,8 @@
 
 <hr>
 
-<h2>3. Guia de publicação externa (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<h2>3. Contas externas / Servidor e publicação (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
+<p>Gerencie <strong>WebDAV · GitHub · Notion · WordPress</strong> no diálogo unificado de 4 abas em <strong>≡ &gt; Ferramentas &gt; Contas externas / Servidor</strong> (ou <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>Acesse <strong>Usuários &gt; Perfil</strong> no painel do WordPress.</li>
@@ -71,7 +72,7 @@
 <ol>
   <li>Abra <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), toque em <code>+ New connection</code> → escolha <code>API token</code> → <code>Create connection</code>, verifique as permissões <strong>Read/Update/Insert</strong> e copie o <strong>Internal Integration Secret</strong> (<code>ntn_...</code> ou <code>secret_...</code>).</li>
   <li>Saia de <code>Developer tools</code>, abra uma página comum do Notion e adicione a conexão em <code>••• &gt; Connections</code> no canto superior direito. (Obs.: no Samsung Internet mude para a <strong>visualização móvel</strong> para exibir o menu; no Chrome funciona nos modos móvel e desktop.)</li>
-  <li>Volte às configurações de publicação do TextEdit (<kbd>Ctrl</kbd>+<kbd>P</kbd>) — se ainda não houver token salvo, ele é preenchido pela área de transferência — e toque em <strong>[Selecionar página conectada]</strong> para definir a página raiz (você também pode usar <strong>[Criar pastas padrão]</strong> para criar subpastas iniciais).</li>
+  <li>Volte à aba <strong>Contas externas / Servidor &gt; Notion</strong> do TextEdit — se ainda não houver token salvo, ele é preenchido pela área de transferência — e toque em <strong>[Selecionar página conectada]</strong> para definir a página raiz (você também pode usar <strong>[Criar pastas padrão]</strong> para criar subpastas iniciais).</li>
   <li>Toque em <strong>[Testar conexão Notion]</strong> para confirmar. Ao publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), escolha a página raiz ou qualquer subpasta no menu suspenso <strong>Página pai de destino</strong>.</li>
 </ol>
 

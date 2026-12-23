@@ -89,7 +89,7 @@
     <string name="settings_webdav_url_hint">WebDAV サーバー URL (例: https://domain:5006/folder)</string>
     <string name="settings_webdav_user_hint">WebDAV ユーザー名</string>
     <string name="settings_webdav_pass_hint">WebDAV パスワード</string>
-    <string name="settings_publish_accounts_btn">外部公開アカウント (WordPress · GitHub · Notion)</string>
+    <string name="settings_publish_accounts_btn">外部アカウント / サーバー設定</string>
 
     <!-- File Menu Items -->
     <string name="menu_file_new">新規タブ (Ctrl+N)</string>
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">TextEdit キーボードショートカット</string>
-    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]\nF1 : キーボードショートカットを表示\nF6 / Shift + F6 : UI 領域間でフォーカス切替\nF10 : 統合メニュー (≡) を開く / 閉じる\nCtrl + K : コマンドパレットを開く\nCtrl + \\ : ファイルエクスプローラーサイドバー切替\nCtrl + , : 設定を開く\n\n[ファイル、タブとクラウド]\nCtrl + N / O : 新規タブ / ファイルを開く\nCtrl + R / F5 : ディスクから再読み込み\nCtrl + Shift + R : 最近のファイル\nCtrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存\nCtrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 公開 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / コード / テキストプレビュー\nCtrl + W / Ctrl + Q : タブを閉じる / アプリ終了\nCtrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ\n\n[編集、検索とフィルター]\nCtrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す\nCtrl + M : 選択モード切替\nCtrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け\nCtrl + Shift + I : 画像を挿入 (フォトピッカー)\nCtrl + F / Ctrl + H : 検索と置換 (正規表現対応)\nCtrl + Shift + F : 行フィルター (一致する行を抽出)\nCtrl + G : 行 / 列へ移動\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : チェックボックス / 見出し / コードブロック\n\n[ブックマーク、Diff とツール]\nCtrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧\nF2 / Shift + F2 : 次 / 前のブックマーク\nCtrl + D : 左右 Diff 比較とマージ (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文書統計\nCtrl + E : 文字コード切替\nCtrl + T : テーマ切替\nCtrl + L : 行番号表示切替\nCtrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
+    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]\nF1 : キーボードショートカットを表示\nF6 / Shift + F6 : UI 領域間でフォーカス切替\nF10 : 統合メニュー (≡) を開く / 閉じる\nCtrl + K : コマンドパレットを開く\nCtrl + \\ : ファイルエクスプローラーサイドバー切替\nCtrl + , : 設定を開く\n\n[ファイル、タブとクラウド]\nCtrl + N / O : 新規タブ / ファイルを開く\nCtrl + R / F5 : 元から再読み込み (ローカル / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近のファイル\nCtrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存\nCtrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 公開 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / コード / テキストプレビュー\nCtrl + W / Ctrl + Q : タブを閉じる / アプリ終了\nCtrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ\n\n[編集、検索とフィルター]\nCtrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す\nCtrl + M : 選択モード切替\nCtrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け\nCtrl + Shift + I : 画像を挿入 (フォトピッカー)\nCtrl + F / Ctrl + H : 検索と置換 (正規表現対応)\nCtrl + Shift + F : 行フィルター (一致する行を抽出)\nCtrl + G : 行 / 列へ移動\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : チェックボックス / 見出し / コードブロック\n\n[ブックマーク、Diff とツール]\nCtrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧\nF2 / Shift + F2 : 次 / 前のブックマーク\nCtrl + D : 左右 Diff 比較とマージ (WinMerge)\nCtrl + I / Ctrl + Shift + G : 文書統計\nCtrl + E : 文字コード切替\nCtrl + T : テーマ切替\nCtrl + L : 行番号表示切替\nCtrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">アプリ情報とサポート</string>
@@ -247,7 +247,6 @@
     <string name="cmd_save_as">名前を付けて保存</string>
     <string name="cmd_recent_files">最近開いたファイル</string>
     <string name="cmd_webdav_open">WebDAV から開く</string>
-    <string name="cmd_webdav_config">WebDAV 設定</string>
     <string name="cmd_compare">タブを比較</string>
     <string name="cmd_find">検索</string>
     <string name="cmd_replace">検索と置換</string>
@@ -329,12 +328,12 @@
     <string name="btn_reload_original">保存前の原本を再読み込み</string>
     <string name="dialog_loading_file">%1$s を読み込み中…</string>
     <string name="toast_no_open_tab_to_upload">アップロードする開かれたドキュメントがありません。</string>
-    <string name="menu_file_reload">ディスクから再読み込み (Ctrl+R / F5)</string>
+    <string name="menu_file_reload">元から再読み込み (Ctrl+R / F5)</string>
     <string name="menu_edit_line_tools">行整理ツール</string>
-    <string name="cmd_reload_disk">ディスクから再読み込み</string>
+    <string name="cmd_reload_disk">元から再読み込み</string>
     <string name="cmd_stats">ドキュメント統計</string>
-    <string name="toast_reload_no_source">再読み込みできる元ファイルまたは WebDAV URL がありません。</string>
-    <string name="dialog_reload_confirm_title">ディスクから再読み込み</string>
+    <string name="toast_reload_no_source">再読み込みできる元のファイルまたはリモートパスがありません。</string>
+    <string name="dialog_reload_confirm_title">元から再読み込み</string>
     <string name="dialog_reload_confirm_msg">\"%1$s\" の未保存の変更を破棄して元のファイルを再読み込みしますか？</string>
     <string name="line_tool_sort_asc">行を昇順に並べ替え (A-Z)</string>
     <string name="line_tool_sort_desc">行を降順に並べ替え (Z-A)</string>
@@ -464,6 +463,17 @@
     <string name="diff_btn_merge_right">右へ反映 ▶</string>
     <string name="diff_header_left">左(基準): %1$s</string>
     <string name="diff_header_right">右(比較): %1$s</string>
+    <string name="diff_edit_line_desc">この行を編集</string>
+    <string name="diff_inline_edit_hint">行の内容を編集（Enterで適用）</string>
+    <string name="diff_inline_edit_input_desc">インライン行編集入力欄</string>
+    <string name="diff_inline_btn_apply">適用</string>
+    <string name="diff_inline_btn_cancel">キャンセル</string>
+    <string name="diff_inline_edit_target_left">左 %1$d行を編集</string>
+    <string name="diff_inline_edit_target_right">右 %1$d行を編集</string>
+    <string name="diff_inline_insert_target_left">左 %1$d行に挿入</string>
+    <string name="diff_inline_insert_target_right">右 %1$d行に挿入</string>
+    <string name="diff_inline_opposite_preview">反対側: %1$s</string>
+    <string name="diff_toast_line_applied">行の編集を適用しました。</string>
 
     <!-- PublishManager -->
     <string name="publish_target_wordpress">WordPress (画像自動アップロード)</string>
@@ -519,11 +529,21 @@
     <string name="err_remote_file_unavailable">ファイル内容を取得できません。</string>
 
     <!-- MainActivity UI & Dialogs -->
-    <string name="publish_sec_wordpress">1. WordPress (REST API)</string>
-    <string name="publish_sec_github">2. GitHub ブログ (Jekyll / Hugo / Astro)</string>
-    <string name="publish_sec_notion">3. Notion (Notion API)</string>
-    <string name="publish_accounts_title">外部公開アカウント設定</string>
-    <string name="toast_publish_accounts_saved">公開アカウント情報を保存しました。</string>
+    <string name="account_tab_webdav">WebDAV</string>
+    <string name="account_tab_github">GitHub</string>
+    <string name="account_tab_notion">Notion</string>
+    <string name="account_tab_wordpress">WordPress</string>
+    <string name="publish_sec_webdav">WebDAV サーバー (NAS / クラウド)</string>
+    <string name="caption_webdav_guide">NAS やクラウドの WebDAV URL を入力してください (HTTPS 推奨)。パスワードを空欄にすると保存済みの暗号化パスワードが維持されます。</string>
+    <string name="webdav_btn_test_connection">WebDAV 接続テスト</string>
+    <string name="webdav_testing_connection">WebDAV 接続テスト中…</string>
+    <string name="webdav_test_success">WebDAV 接続成功! (フォルダ %1$d件、ファイル %2$d件)</string>
+    <string name="webdav_url_required">WebDAV サーバー URL を入力してください。</string>
+    <string name="publish_sec_wordpress">WordPress (REST API)</string>
+    <string name="publish_sec_github">GitHub (Jekyll / Hugo / Astro / メモ)</string>
+    <string name="publish_sec_notion">Notion (Notion API)</string>
+    <string name="publish_accounts_title">外部アカウント / サーバー設定</string>
+    <string name="toast_publish_accounts_saved">外部アカウント・サーバー設定を保存しました。</string>
     <string name="publish_post_title_hint">記事タイトル</string>
     <string name="publish_mode_draft">下書き保存 (Draft)</string>
     <string name="publish_mode_publish">今すぐ公開 (Publish)</string>
@@ -717,4 +737,8 @@
     <string name="update_btn_download">ダウンロードページを開く</string>
     <string name="update_btn_skip">このバージョンをスキップ</string>
     <string name="update_btn_later">後で</string>
+    <string name="toast_publish_notion_updated_copied">既存のNotionページを更新しました！URLをクリップボードにコピーしました。</string>
+    <string name="toast_publish_notion_created_copied">新しいNotionページを公開しました！URLをクリップボードにコピーしました。</string>
+    <string name="toast_reload_remote_success">「%1$s」を再読み込みしました。</string>
+    <string name="toast_reload_remote_failed">再読み込みに失敗しました: %1$s</string>
 </resources>

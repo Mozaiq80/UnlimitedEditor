@@ -99,7 +99,7 @@
     <string name="menu_file_save">保存 (Ctrl+S)</string>
     <string name="menu_file_save_as">名前を付けて保存 (Ctrl+Shift+S)</string>
     <string name="menu_file_upload_webdav">WebDAV へアップロード (Ctrl+Shift+U)</string>
-    <string name="menu_file_publish">公開 / エクスポート (Ctrl+P)</string>
+    <string name="menu_file_publish">印刷 / エクスポート / 公開 (Ctrl+P)</string>
     <string name="menu_file_close_tab">タブを閉じる (Ctrl+W)</string>
     <string name="menu_file_exit">終了 (Ctrl+Q)</string>
 
@@ -145,7 +145,7 @@
     <string name="welcome_line_4">3. リモート保存先 (WebDAV / GitHub / Notion): Ctrl+Shift+O で開き、Ctrl+Shift+U で別の保存先に保存</string>
     <string name="welcome_line_5">4. 正規表現置換・行フィルタ: 正規表現検索/置換 (Ctrl+F/H) ＆一致行の新規タブ抽出 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較＆文字コード: 差分比較・マージ (Ctrl+D) ＆ UTF-8/EUC-KR 切替 (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown・外部公開・バグ報告: プレビュー (Ctrl+Shift+P)、WP/GitHub/Notion 公開（Ctrl+P の公開設定でコピーしたインテグレーショントークンと 32 桁 Page ID を入力）、ツール &gt; アプリ情報から報告</string>
+    <string name="welcome_line_7">6. Markdown・印刷/公開・バグ報告: プレビュー (Ctrl+Shift+P)、印刷/PDF・WordPress・HTML コピー (Ctrl+P)、WebDAV/GitHub/Notion/WordPress は外部アカウント / サーバー設定で一括管理、ツール &gt; アプリ情報から報告</string>
     <string name="welcome_line_8">7. テーマ (Ctrl+T またはステータスバー): フレッシュライト、ミントペーパー、セピア、ダーク、電子ペーパー、コンソールクローム (Y2K)</string>
 
     <!-- Themes -->
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">U.E. キーボードショートカット</string>
-    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]\nF1 : キーボードショートカットを表示\nF6 / Shift + F6 : UI 領域間でフォーカス切替\nF10 : 統合メニュー (≡) を開く / 閉じる\nEsc : ポップアップ / ダイアログ / サイドバーを閉じる・選択解除\nCtrl + K : コマンドパレットを開く\nCtrl + \\ : ファイルエクスプローラーサイドバー切替\nCtrl + , : 設定を開く\n\n[ファイル、タブとクラウド]\nCtrl + N / O : 新規タブ / ファイルを開く\nCtrl + R / F5 : 元から再読み込み (ローカル / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近のファイル\nCtrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存\nCtrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 公開 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / コード / テキストプレビュー\nCtrl + W / Ctrl + Q : タブを閉じる / アプリ終了\nCtrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ\n\n[編集、検索とフィルター]\nCtrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す\nCtrl + M : 選択モード切替\nCtrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け\nTab / Shift + Tab : インデント / インデント解除\nCtrl + ← / → (+Shift) : 単語単位で移動 (Shift: 選択)\nCtrl + Backspace / Delete : 前 / 次の単語を削除\nCtrl + Home / End (+Shift) : 文書の先頭 / 末尾へ移動 (Shift: 選択)\nHome / End / PageUp / PageDown (+Shift) : 行 / ページ移動 (Shift: 選択)\nCtrl + Shift + I : 画像を挿入 (フォトピッカー)\nCtrl + F / Ctrl + H : 検索と置換 (正規表現対応)\nCtrl + Shift + F : 行フィルター (一致する行を抽出)\nCtrl + G : 行 / 列へ移動\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown チェックボックス / 見出し 1~3 / コードブロック\n/ : スラッシュコマンドポップアップ (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN では無効)\nVolume Up / Down : ページスクロール (設定有効時)\n\n[ブックマーク、Diff とツール]\nCtrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧\nF2 / Shift + F2 : 次 / 前のブックマーク\nCtrl + D : 左右 Diff 比較とマージ (WinMerge)\nDiff 内 : ↑/↓ 行 · Shift+↑/↓ (Alt/Ctrl+↑/↓) ブロック · Alt/Ctrl+←/→ マージ · Ctrl+Z/Y (Ctrl+Shift+Z) 元に戻す/やり直す · F6 パネル · Enter 編集 · Tab インデント · Esc/F8 閉じる · Ctrl+T テーマ\nCtrl + I / Ctrl + Shift + G : 文書統計\nCtrl + E : 文字コード切替\nCtrl + T : テーマ切替\nCtrl + L : 行番号表示切替\nCtrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
+    <string name="shortcut_help_body">[ナビゲーションと DeX フォーカス]\nF1 : キーボードショートカットを表示\nF6 / Shift + F6 : UI 領域間でフォーカス切替\nF10 : 統合メニュー (≡) を開く / 閉じる\nEsc : ポップアップ / ダイアログ / サイドバーを閉じる・選択解除\nCtrl + K : コマンドパレットを開く\nCtrl + \\ : ファイルエクスプローラーサイドバー切替\nCtrl + , : 設定を開く\n\n[ファイル、タブとクラウド]\nCtrl + N / O : 新規タブ / ファイルを開く\nCtrl + R / F5 : 元から再読み込み (ローカル / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近のファイル\nCtrl + Shift + O : リモート保存先から開く (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 保存 / 名前を付けて保存\nCtrl + Shift + U : 別の保存先に保存 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 印刷 / PDF 保存 / WordPress 公開 / HTML コピー\nCtrl + Shift + P : Markdown / コード / テキストプレビュー\nCtrl + W / Ctrl + Q : タブを閉じる / アプリ終了\nCtrl + Tab / Ctrl + Shift + Tab : 次 / 前のタブ\n\n[編集、検索とフィルター]\nCtrl + Z / Ctrl + Y (または Ctrl+Shift+Z) : 元に戻す / やり直す\nCtrl + M : 選択モード切替\nCtrl + A / C / X / V : 全選択 / コピー / 切り取り / 貼り付け\nTab / Shift + Tab : インデント / インデント解除\nCtrl + ← / → (+Shift) : 単語単位で移動 (Shift: 選択)\nCtrl + Backspace / Delete : 前 / 次の単語を削除\nCtrl + Home / End (+Shift) : 文書の先頭 / 末尾へ移動 (Shift: 選択)\nHome / End / PageUp / PageDown (+Shift) : 行 / ページ移動 (Shift: 選択)\nCtrl + Shift + I : 画像を挿入 (フォトピッカー)\nCtrl + F / Ctrl + H : 検索と置換 (正規表現対応)\nCtrl + Shift + F : 行フィルター (一致する行を抽出)\nCtrl + G : 行 / 列へ移動\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown チェックボックス / 見出し 1~3 / コードブロック\n/ : スラッシュコマンドポップアップ (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN では無効)\nVolume Up / Down : ページスクロール (設定有効時)\n\n[ブックマーク、Diff とツール]\nCtrl + B / Ctrl + Shift + B : ブックマーク切替 / 一覧\nF2 / Shift + F2 : 次 / 前のブックマーク\nCtrl + D : 左右 Diff 比較とマージ (WinMerge)\nDiff 内 : ↑/↓ 行 · Shift+↑/↓ (Alt/Ctrl+↑/↓) ブロック · Alt/Ctrl+←/→ マージ · Ctrl+Z/Y (Ctrl+Shift+Z) 元に戻す/やり直す · F6 パネル · Enter 編集 · Tab インデント · Esc/F8 閉じる · Ctrl+T テーマ\nCtrl + I / Ctrl + Shift + G : 文書統計\nCtrl + E : 文字コード切替\nCtrl + T : テーマ切替\nCtrl + L : 行番号表示切替\nCtrl + + / Ctrl + - / Ctrl + 0 : 文字サイズ拡大 / 縮小 / リセット</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">アプリ情報とサポート</string>
@@ -209,7 +209,7 @@
     <string name="sc_desc_md_smart_list">リストの自動継続 / 終了</string>
     <string name="sc_desc_diff">左右 Diff 比較</string>
     <string name="sc_desc_webdav">WebDAV ブラウザを開く</string>
-    <string name="sc_desc_publish">公開（WP / GitHub / Notion）</string>
+    <string name="sc_desc_publish">印刷 / PDF 保存 / WordPress / HTML コピー</string>
     <string name="sc_desc_bookmark_toggle">現在行のブックマーク切替</string>
     <string name="sc_desc_bookmark">次 / 前のブックマーク</string>
     <string name="sc_desc_focus_menu">統合メニュー (≡) を開く / 閉じる</string>
@@ -257,7 +257,7 @@
     <string name="cmd_change_encoding">エンコーディング変更</string>
     <string name="cmd_line_ending">改行コード変換</string>
     <string name="cmd_syntax_lang">構文言語を選択</string>
-    <string name="cmd_publish">外部公開 (WordPress / GitHub / Notion)</string>
+    <string name="cmd_publish">印刷 / エクスポート / 公開 (PDF · WordPress · HTML)</string>
     <string name="cmd_app_lock">アプリをロック</string>
     <string name="cmd_settings">設定</string>
     <string name="cmd_shortcuts">キーボードショートカット</string>
@@ -550,7 +550,7 @@
     <string name="publish_mode_publish">今すぐ公開 (Publish)</string>
     <string name="publish_detected_images">検出された Markdown 画像: %1$d枚 (公開時に自動アップロードしてパス置換)</string>
     <string name="publish_target_platform_label">公開先プラットフォーム</string>
-    <string name="publish_dialog_title">外部公開 / エクスポート (%1$s)</string>
+    <string name="publish_dialog_title">印刷 / エクスポート / 公開 (%1$s)</string>
     <string name="publish_btn_execute">公開を実行</string>
     <string name="publish_preparing">公開を準備中...</string>
     <string name="toast_publish_url_copied">公開完了！URL をクリップボードにコピーしました。</string>
@@ -713,7 +713,7 @@
     <string name="tooltip_menu">メニュー (F10)</string>
     <string name="tooltip_sidebar">ファイルエクスプローラー (Ctrl+\\)</string>
     <string name="tooltip_find">検索 (Ctrl+F)</string>
-    <string name="tooltip_publish">公開 (Ctrl+P)</string>
+    <string name="tooltip_publish">印刷 / エクスポート / 公開 (Ctrl+P)</string>
     <string name="tooltip_scrap">クリップボード収集モード</string>
     <string name="tooltip_key_tab">インデント (Tab)</string>
     <string name="tooltip_key_esc">キャンセル / 選択解除 (Esc)</string>
@@ -899,5 +899,13 @@
     <string name="btn_save_as_utf8">UTF-8 で保存</string>
     <string name="btn_save_anyway">このまま保存</string>
     <string name="publish_gh_conflict_error">競合が発生しました (HTTP %1$d): 開いた後にリモートの GitHub ファイルが変更されています。再読み込みしてから保存してください。</string>
+    <string name="publish_target_print_pdf">印刷 / PDF として保存</string>
+    <string name="publish_target_html_clipboard">HTML をクリップボードにコピー</string>
+    <string name="publish_btn_print_pdf">印刷 / PDF 保存</string>
+    <string name="publish_btn_copy_html">HTML コピー</string>
+    <string name="publish_print_pdf_info">Android 標準の印刷 / PDF 保存画面を開きます。拡張子ごとのプレビュー形式（.md 書式付き、.txt プレーンテキスト、コード等幅）が適用されます。</string>
+    <string name="publish_html_info_desc">現在の文書を書式付き HTML に変換してクリップボードにコピーします。ブログやエディタへそのまま貼り付けできます。</string>
+    <string name="toast_print_unavailable">この端末では印刷サービスを利用できません。</string>
+    <string name="toast_print_failed">印刷を開始できませんでした: %1$s</string>
     <string name="err_webdav_conflict_412">競合が発生しました (HTTP 412): リモートの WebDAV ファイルが他で変更されています。再読み込みしてから保存してください。</string>
 </resources>

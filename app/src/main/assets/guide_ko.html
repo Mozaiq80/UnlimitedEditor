@@ -16,7 +16,7 @@
   <li><strong>원격 저장소 통합 (WebDAV · GitHub · Notion):</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>로 원격 저장소에서 불러오고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>로 다른 저장소에 저장할 수 있습니다.</li>
   <li><strong>정규식 치환 · 줄 필터링:</strong> <kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>로 정규식 검색/치환을 수행하고, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>로 일치하는 줄만 새 탭으로 추출합니다.</li>
   <li><strong>WinMerge 좌우 Diff/병합 · 인코딩 전환:</strong> <kbd>Ctrl</kbd>+<kbd>D</kbd>로 두 탭을 나란히 비교·병합하며(줄 단위 인라인 편집 <code>✎</code>/탭, 줄 내부 인라인 차이 강조, 유사 줄 자동 정렬, 공백/빈 줄 무시 토글, 세로 차이 위치 미니맵 <code>가운데/좌측/숨김</code> 전환 지원), <kbd>Ctrl</kbd>+<kbd>E</kbd>로 UTF-8/EUC-KR 등 인코딩을 전환합니다.</li>
-  <li><strong>마크다운 · 외부 발행 · 버그 제보 · 업데이트:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 미리보기, <kbd>Ctrl</kbd>+<kbd>P</kbd>로 WordPress·GitHub·Notion에 발행하며, 버그 제보 및 수동 업데이트 확인은 <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>에서, 자동 업데이트 확인 토글은 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 이용할 수 있습니다.</li>
+  <li><strong>마크다운 · 인쇄/발행 · 버그 제보 · 업데이트:</strong> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>로 미리보기, <kbd>Ctrl</kbd>+<kbd>P</kbd>로 인쇄/PDF 저장·WordPress 발행·HTML 복사를 실행하며, 버그 제보 및 수동 업데이트 확인은 <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>에서, 자동 업데이트 확인 토글은 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 이용할 수 있습니다.</li>
 </ol>
 
 <hr>
@@ -52,7 +52,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>마크다운 체크박스 (줄 맨 앞 <code>[] </code>/<code>[ ] </code> 자동 치환) / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
     <tr><td><kbd>/</kbd></td><td>슬래시 명령 팝업 (<code>↑/↓</code> 선택, <code>Enter</code> 삽입, <code>Esc</code> 닫기; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · <code>MARKDOWN</code>·<code>KOTLIN_JAVA</code>·<code>JSON</code>·<code>HTML_XML</code> 4개 언어만 지원, 나머지 언어는 빈 목록 반환)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>마크다운 / 코드 / 원문 미리보기</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>외부 발행 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>인쇄 / PDF 저장 · WordPress 발행 · HTML 복사</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>글자 크기 확대 / 축소 / 초기화</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>테마 순환: 산뜻 · 민트 · 세피아 · 다크 · 전자잉크 · 콘솔 크롬 (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>환경설정 열기</td></tr>
@@ -65,8 +65,8 @@
 <hr>
 
 <h2>3. 외부 계정 / 서버 설정 및 외부 발행 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 가이드</h2>
-<p><strong>≡ &gt; 도구 &gt; 외부 계정 / 서버 설정</strong>(또는 <kbd>Ctrl</kbd>+<kbd>K</kbd>)에서 <strong>WebDAV · GitHub · Notion · WordPress</strong> 4개 탭을 한 화면에서 통합 관리할 수 있습니다.</p>
-<p><strong>4모드 통합 파일 탐색기 (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> 사이드바에서 <strong>SAF · WebDAV · GitHub · Notion</strong> 4개 저장소를 전환하며 파일 열기, 이름 변경·삭제(<code>⋮</code>/롱클릭), 현재 선택 저장소로 바로 저장을 수행할 수 있습니다.</p>
+<p><strong>≡ &gt; 도구 &gt; 외부 계정 / 서버 설정</strong>(또는 <kbd>Ctrl</kbd>+<kbd>K</kbd>)에서 <strong>WebDAV · GitHub · Notion · WordPress</strong> 4개 탭을 한 화면에서 통합 관리할 수 있습니다. 각 탭마다 연결 테스트 버튼이 제공되며, 비밀번호/토큰 칸을 비워 두고 저장하면 KeyStore 암호화 값이 유지됩니다.</p>
+<p><strong>4모드 통합 파일 탐색기 (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> 사이드바에서 <strong>SAF · WebDAV · GitHub · Notion</strong> 4개 저장소를 전환하며 파일 열기, 이름 변경·삭제(<code>⋮</code>/롱클릭), 현재 선택 저장소로 바로 저장을 수행할 수 있습니다. (GitHub·Notion 열기/저장은 <kbd>Ctrl</kbd>+<kbd>\</kbd>, <kbd>Ctrl</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>를 사용하세요.)</p>
 
 <h3>① WordPress (워드프레스)</h3>
 <ol>
@@ -88,7 +88,7 @@
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>(<code>Developer tools &gt; Developer connections</code>)에서 우측 파란색 <code>+ New connection</code> → <code>API token</code> 선택 → <code>Create connection</code>을 누르고, <strong>Read/Update/Insert</strong> 권한을 확인한 뒤 <strong>Internal Integration Secret</strong>(<code>ntn_...</code> 또는 <code>secret_...</code>)을 복사합니다.</li>
   <li><code>Developer tools</code> 화면을 닫고 노션의 일반 <strong>상위 페이지</strong>로 이동한 뒤, 우측 상단 <code>••• &gt; Connections(연결)</code>에서 방금 만든 연결을 추가합니다. (※ 삼성 브라우저에서는 <strong>'모바일 버전'</strong> 화면에서 터치해야 목록이 표시되며, 크롬은 모바일·데스크톱 모드 모두 가능합니다.)</li>
   <li>U.E.의 <strong>외부 계정 / 서버 설정 &gt; Notion</strong> 탭으로 복귀하면(토큰 미저장 시 클립보드 자동 입력) <strong>[연결된 페이지 선택]</strong>으로 기본 상위 페이지를 지정할 수 있으며, 필요 시 <strong>[기본 폴더 생성]</strong>으로 하위 카테고리 폴더를 한 번에 만들 수 있습니다.</li>
-  <li><strong>[Notion 연결 테스트]</strong>로 연결을 확인한 뒤, 실제 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>) 화면의 <strong>[상위 페이지 선택]</strong> 드롭다운에서 루트 또는 하위 폴더를 골라 바로 발행할 수 있습니다.</li>
+  <li>Notion 탭의 <strong>[Notion 연결 테스트]</strong>로 연결을 확인한 뒤, 사이드바(<kbd>Ctrl</kbd>+<kbd>\</kbd>), <kbd>Ctrl</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>로 Notion 문서를 직접 열고 저장할 수 있습니다. (<kbd>Ctrl</kbd>+<kbd>P</kbd>는 인쇄 / PDF 저장 · WordPress 발행 · HTML 복사에 전용으로 사용됩니다.)</li>
 </ol>
 
 <hr>

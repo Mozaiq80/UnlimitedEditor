@@ -16,7 +16,7 @@
   <li><strong>整合遠端儲存空間 (WebDAV · GitHub · Notion)：</strong>透過 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 從遠端儲存空間開啟，透過 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 儲存至其他儲存空間。</li>
   <li><strong>正則取代與行過濾：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正則尋找取代，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 擷取符合行至新分頁。</li>
   <li><strong>左右 Diff 比較與編碼切換：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 並排比較合併（支援點擊/<code>✎</code> 行內直接編輯、行內差異醒目提示、相似行自動對齊、忽略空白/空行切換及縱向差異縮略圖 <code>置中/左側/隱藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切換 UTF-8/EUC-KR 等編碼。</li>
-  <li><strong>Markdown、發佈、回饋與更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 預覽，<kbd>Ctrl</kbd>+<kbd>P</kbd> 發佈，可於<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>回報錯誤或手動檢查更新，在設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中開關每日自動檢查更新。</li>
+  <li><strong>Markdown、列印/發佈、回饋與更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 預覽，<kbd>Ctrl</kbd>+<kbd>P</kbd> 列印/另存為 PDF、WordPress 發佈或複製 HTML，可於<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>回報錯誤或手動檢查更新，在設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中開關每日自動檢查更新。</li>
 </ol>
 
 <hr>
@@ -52,7 +52,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown 核取方塊 (<code>[] </code>/<code>[ ] </code> 自動轉換) / 標題 (<code>#</code>/<code>##</code>/<code>###</code>) / 程式碼區塊</td></tr>
     <tr><td><kbd>/</kbd></td><td>斜線命令彈出視窗 (<code>↑/↓</code> 選擇, <code>Enter</code> 插入, <code>Esc</code> 關閉; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · 僅支援 <code>MARKDOWN</code>、<code>KOTLIN_JAVA</code>、<code>JSON</code>、<code>HTML_XML</code> 四種語言，其餘語言回傳空清單)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 程式碼 / 原文預覽</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部發佈 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>列印 / 另存為 PDF · WordPress 發佈 · 複製 HTML</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>放大 / 縮小 / 重設字體</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>切換主題：清新淺色 · 薄荷紙 · 復古棕 · 深色 · 電子墨水 · 主機鍍鉻 (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>開啟設定</td></tr>
@@ -65,8 +65,8 @@
 <hr>
 
 <h2>3. 外部帳號 / 伺服器設定與外部發佈 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
-<p>可在 <strong>≡ &gt; 工具 &gt; 外部帳號 / 伺服器設定</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 分頁整合對話框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。</p>
-<p><strong>四模式整合檔案總管 (<kbd>Ctrl</kbd>+<kbd>\</kbd>)：</strong>可在側邊欄切換 <strong>SAF · WebDAV · GitHub · Notion</strong> 四種儲存空間，直接瀏覽、開啟、重新命名/刪除（<code>⋮</code>/長按）並將目前分頁儲存至所選儲存空間。</p>
+<p>可在 <strong>≡ &gt; 工具 &gt; 外部帳號 / 伺服器設定</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 分頁整合對話框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。每個分頁皆內建連線測試按鈕，密碼／權杖留空儲存時會保留原 KeyStore 加密值。</p>
+<p><strong>四模式整合檔案總管 (<kbd>Ctrl</kbd>+<kbd>\</kbd>)：</strong>可在側邊欄切換 <strong>SAF · WebDAV · GitHub · Notion</strong> 四種儲存空間，直接瀏覽、開啟、重新命名/刪除（<code>⋮</code>/長按）並將目前分頁儲存至所選儲存空間（GitHub 與 Notion 讀寫請使用 <kbd>Ctrl</kbd>+<kbd>S</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>）。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>前往 WordPress 後台 <strong>使用者 &gt; 個人資料</strong>。</li>
@@ -83,7 +83,7 @@
   <li>開啟 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），點擊右側藍色 <code>+ New connection</code> → 選擇 <code>API token</code> → 點擊 <code>Create connection</code>，確認 <strong>Read/Update/Insert</strong> 權限後複製 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
   <li>離開 <code>Developer tools</code> 進入一般 Notion 頁面，在右上角 <code>••• &gt; Connections</code> 中新增剛建立的連線。（提示：在三星瀏覽器中需切換為<strong>「行動版」</strong>畫面才能看到清單；Chrome 在行動與桌面模式下皆可使用。）</li>
   <li>返回 U.E. 的 <strong>外部帳號 / 伺服器設定 &gt; Notion</strong> 分頁，尚未儲存權杖時會自動從剪貼簿填入，再點擊<strong>[選擇已連結的頁面]</strong>指定根上層頁面（亦可點擊<strong>[建立預設資料夾]</strong>一次建立常用子資料夾）。</li>
-  <li>點擊<strong>[測試 Notion 連線]</strong>確認後，實際發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時可在<strong>[選擇上層頁面]</strong>下拉選單直接挑選根頁面或子資料夾發佈。</li>
+  <li>在 Notion 分頁點擊<strong>[測試 Notion 連線]</strong>確認後，即可透過側邊欄（<kbd>Ctrl</kbd>+<kbd>\</kbd>）、<kbd>Ctrl</kbd>+<kbd>S</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 直接開啟並儲存 Notion 頁面（<kbd>Ctrl</kbd>+<kbd>P</kbd> 專用於列印 / PDF 儲存、WordPress 發佈與複製 HTML）。</li>
 </ol>
 
 <hr>

@@ -41,7 +41,7 @@ class FileExplorerSidebar(
     private val onOpenSafFile: (Uri, String) -> Unit,
     private val onOpenWebDavConfig: () -> Unit,
     private val onOpenWebDavFile: (String, String) -> Unit,
-    private val onOpenPublishAccounts: () -> Unit,
+    private val onOpenPublishAccounts: (Mode) -> Unit,
     private val onOpenGitHubFile: (GitHubContentItem) -> Unit,
     private val onOpenNotionPage: (NotionPageSummary) -> Unit,
     private val onRenameSafFile: (Uri, String) -> Unit,
@@ -417,7 +417,7 @@ class FileExplorerSidebar(
                 when (currentMode) {
                     Mode.SAF -> onPickSafFolder()
                     Mode.WEBDAV -> onOpenWebDavConfig()
-                    Mode.GITHUB, Mode.NOTION -> onOpenPublishAccounts()
+                    Mode.GITHUB, Mode.NOTION -> onOpenPublishAccounts(currentMode)
                 }
             }
         }
@@ -447,7 +447,7 @@ class FileExplorerSidebar(
                 when (currentMode) {
                     Mode.SAF -> onPickSafFolder()
                     Mode.WEBDAV -> onOpenWebDavConfig()
-                    Mode.GITHUB, Mode.NOTION -> onOpenPublishAccounts()
+                    Mode.GITHUB, Mode.NOTION -> onOpenPublishAccounts(currentMode)
                 }
             }
         }
@@ -462,7 +462,13 @@ class FileExplorerSidebar(
             layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
             }
-            setOnClickListener { onOpenPublishAccounts() }
+            setOnClickListener {
+                when (currentMode) {
+                    Mode.SAF -> onPickSafFolder()
+                    Mode.WEBDAV -> onOpenWebDavConfig()
+                    Mode.GITHUB, Mode.NOTION -> onOpenPublishAccounts(currentMode)
+                }
+            }
         }
 
         emptyContainer = LinearLayout(context).apply {
@@ -806,7 +812,7 @@ class FileExplorerSidebar(
             nodes.clear()
             adapter.notifyDataSetChanged()
             pathLabel.text = context.getString(R.string.explorer_no_webdav)
-            showEmptyState(context.getString(R.string.explorer_config_webdav_hint), showAccountBtn = false)
+            showEmptyState(context.getString(R.string.explorer_config_webdav_hint), showAccountBtn = true)
             return
         }
 

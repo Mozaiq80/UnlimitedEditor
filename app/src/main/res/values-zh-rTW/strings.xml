@@ -99,7 +99,7 @@
     <string name="menu_file_save">儲存 (Ctrl+S)</string>
     <string name="menu_file_save_as">另存新檔 (Ctrl+Shift+S)</string>
     <string name="menu_file_upload_webdav">上傳至 WebDAV (Ctrl+Shift+U)</string>
-    <string name="menu_file_publish">發佈 / 匯出 (Ctrl+P)</string>
+    <string name="menu_file_publish">列印 / 匯出 / 發佈 (Ctrl+P)</string>
     <string name="menu_file_close_tab">關閉分頁 (Ctrl+W)</string>
     <string name="menu_file_exit">結束 (Ctrl+Q)</string>
 
@@ -145,7 +145,7 @@
     <string name="welcome_line_4">3. 遠端儲存空間 (WebDAV / GitHub / Notion)：按 Ctrl+Shift+O 開啟，按 Ctrl+Shift+U 儲存至其他儲存空間</string>
     <string name="welcome_line_5">4. 正則取代與行過濾：正則尋找取代 (Ctrl+F/H) 及擷取符合行至新分頁 (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. 左右 Diff 比較與編碼：並排比較合併 (Ctrl+D) 及切換 UTF-8/EUC-KR (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown、發佈與回饋：預覽 (Ctrl+Shift+P)、發佈至 WP/GitHub/Notion（Ctrl+P 發佈設定中輸入複製的整合權杖與 32 位 Page ID）、工具 &gt; 關於回饋</string>
+    <string name="welcome_line_7">6. Markdown、列印/發佈與回饋：預覽 (Ctrl+Shift+P)、列印/PDF、WordPress 與複製 HTML (Ctrl+P)，在外部帳號 / 伺服器設定統一管理 WebDAV/GitHub/Notion/WordPress，工具 &gt; 關於回饋</string>
     <string name="welcome_line_8">7. 主題 (Ctrl+T 或狀態列)：清新淺色、薄荷紙、復古棕、深色、電子墨水、主機鍍鉻 (Y2K)</string>
 
     <!-- Themes -->
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">U.E. 鍵盤快速鍵</string>
-    <string name="shortcut_help_body">[導覽與 DeX 焦點]\nF1 : 顯示鍵盤快速鍵\nF6 / Shift + F6 : 在 UI 區域間循環切換焦點\nF10 : 開啟 / 關閉統一選單 (≡)\nEsc : 關閉彈出視窗 / 對話框 / 側邊欄或取消選取\nCtrl + K : 開啟命令面板\nCtrl + \\ : 切換檔案總管側邊欄\nCtrl + , : 開啟設定\n\n[檔案、分頁與雲端]\nCtrl + N / O : 新增分頁 / 開啟檔案\nCtrl + R / F5 : 從來源重新載入 (本地 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近檔案\nCtrl + Shift + O : 從遠端儲存空間開啟 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 儲存 / 另存新檔\nCtrl + Shift + U : 儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 發佈 (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / 程式碼 / 原文預覽\nCtrl + W / Ctrl + Q : 關閉分頁 / 結束程式\nCtrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁\n\n[編輯、搜尋與過濾]\nCtrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 復原 / 重做\nCtrl + M : 切換選取模式\nCtrl + A / C / X / V : 全選 / 複製 / 剪下 / 貼上\nTab / Shift + Tab : 縮排 / 取消縮排\nCtrl + ← / → (+Shift) : 依字詞移動 (Shift: 選取)\nCtrl + Backspace / Delete : 刪除上一個 / 下一個字詞\nCtrl + Home / End (+Shift) : 跳至文件開頭 / 結尾 (Shift: 選取)\nHome / End / PageUp / PageDown (+Shift) : 行 / 翻頁移動 (Shift: 選取)\nCtrl + Shift + I : 插入圖片 (相片選擇器)\nCtrl + F / Ctrl + H : 尋找與取代 (支援 Regex)\nCtrl + Shift + F : 行過濾 (擷取符合行)\nCtrl + G : 移至行 / 欄\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown 核取方塊 / 標題 1~3 / 程式碼區塊\n/ : 斜線命令彈出視窗 (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN 停用)\nVolume Up / Down : 翻頁捲動 (於設定中啟用時)\n\n[書籤、Diff 與工具]\nCtrl + B / Ctrl + Shift + B : 切換書籤 / 書籤清單\nF2 / Shift + F2 : 下一個 / 上一個書籤\nCtrl + D : 並排 Diff 比對與合併 (WinMerge)\nDiff 內 : ↑/↓ 行 · Shift+↑/↓ (Alt/Ctrl+↑/↓) 區塊 · Alt/Ctrl+←/→ 合併 · Ctrl+Z/Y (Ctrl+Shift+Z) 復原/重做 · F6 面板 · Enter 編輯 · Tab 縮排 · Esc/F8 關閉 · Ctrl+T 主題\nCtrl + I / Ctrl + Shift + G : 文件統計\nCtrl + E : 切換字元編碼\nCtrl + T : 切換佈景主題\nCtrl + L : 切換行號顯示\nCtrl + + / Ctrl + - / Ctrl + 0 : 放大 / 縮小 / 重設字體</string>
+    <string name="shortcut_help_body">[導覽與 DeX 焦點]\nF1 : 顯示鍵盤快速鍵\nF6 / Shift + F6 : 在 UI 區域間循環切換焦點\nF10 : 開啟 / 關閉統一選單 (≡)\nEsc : 關閉彈出視窗 / 對話框 / 側邊欄或取消選取\nCtrl + K : 開啟命令面板\nCtrl + \\ : 切換檔案總管側邊欄\nCtrl + , : 開啟設定\n\n[檔案、分頁與雲端]\nCtrl + N / O : 新增分頁 / 開啟檔案\nCtrl + R / F5 : 從來源重新載入 (本地 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 最近檔案\nCtrl + Shift + O : 從遠端儲存空間開啟 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 儲存 / 另存新檔\nCtrl + Shift + U : 儲存至其他儲存空間 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 列印 / 另存為 PDF / WordPress 發佈 / 複製 HTML\nCtrl + Shift + P : Markdown / 程式碼 / 原文預覽\nCtrl + W / Ctrl + Q : 關閉分頁 / 結束程式\nCtrl + Tab / Ctrl + Shift + Tab : 下一個 / 上一個分頁\n\n[編輯、搜尋與過濾]\nCtrl + Z / Ctrl + Y (或 Ctrl+Shift+Z) : 復原 / 重做\nCtrl + M : 切換選取模式\nCtrl + A / C / X / V : 全選 / 複製 / 剪下 / 貼上\nTab / Shift + Tab : 縮排 / 取消縮排\nCtrl + ← / → (+Shift) : 依字詞移動 (Shift: 選取)\nCtrl + Backspace / Delete : 刪除上一個 / 下一個字詞\nCtrl + Home / End (+Shift) : 跳至文件開頭 / 結尾 (Shift: 選取)\nHome / End / PageUp / PageDown (+Shift) : 行 / 翻頁移動 (Shift: 選取)\nCtrl + Shift + I : 插入圖片 (相片選擇器)\nCtrl + F / Ctrl + H : 尋找與取代 (支援 Regex)\nCtrl + Shift + F : 行過濾 (擷取符合行)\nCtrl + G : 移至行 / 欄\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown 核取方塊 / 標題 1~3 / 程式碼區塊\n/ : 斜線命令彈出視窗 (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN 停用)\nVolume Up / Down : 翻頁捲動 (於設定中啟用時)\n\n[書籤、Diff 與工具]\nCtrl + B / Ctrl + Shift + B : 切換書籤 / 書籤清單\nF2 / Shift + F2 : 下一個 / 上一個書籤\nCtrl + D : 並排 Diff 比對與合併 (WinMerge)\nDiff 內 : ↑/↓ 行 · Shift+↑/↓ (Alt/Ctrl+↑/↓) 區塊 · Alt/Ctrl+←/→ 合併 · Ctrl+Z/Y (Ctrl+Shift+Z) 復原/重做 · F6 面板 · Enter 編輯 · Tab 縮排 · Esc/F8 關閉 · Ctrl+T 主題\nCtrl + I / Ctrl + Shift + G : 文件統計\nCtrl + E : 切換字元編碼\nCtrl + T : 切換佈景主題\nCtrl + L : 切換行號顯示\nCtrl + + / Ctrl + - / Ctrl + 0 : 放大 / 縮小 / 重設字體</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">關於與贊助</string>
@@ -209,7 +209,7 @@
     <string name="sc_desc_md_smart_list">自動續寫或離開清單項目</string>
     <string name="sc_desc_diff">並排 Diff 比較</string>
     <string name="sc_desc_webdav">開啟 WebDAV 瀏覽器</string>
-    <string name="sc_desc_publish">發佈（WP / GitHub / Notion）</string>
+    <string name="sc_desc_publish">列印 / 另存為 PDF / WordPress / 複製 HTML</string>
     <string name="sc_desc_bookmark_toggle">切換目前行書籤</string>
     <string name="sc_desc_bookmark">下一個 / 上一個書籤</string>
     <string name="sc_desc_focus_menu">開啟 / 關閉統一選單 (≡)</string>
@@ -257,7 +257,7 @@
     <string name="cmd_change_encoding">變更編碼</string>
     <string name="cmd_line_ending">轉換換行符號</string>
     <string name="cmd_syntax_lang">選擇語法突顯語言</string>
-    <string name="cmd_publish">外部發佈 (WordPress / GitHub / Notion)</string>
+    <string name="cmd_publish">列印 / 匯出 / 發佈 (PDF · WordPress · HTML)</string>
     <string name="cmd_app_lock">鎖定應用程式</string>
     <string name="cmd_settings">設定</string>
     <string name="cmd_shortcuts">快捷鍵</string>
@@ -550,7 +550,7 @@
     <string name="publish_mode_publish">立即發佈 (Publish)</string>
     <string name="publish_detected_images">偵測到 Markdown 圖片：%1$d 張（發佈時自動上傳並取代路徑）</string>
     <string name="publish_target_platform_label">發佈目標平台</string>
-    <string name="publish_dialog_title">外部發佈 / 匯出 (%1$s)</string>
+    <string name="publish_dialog_title">列印 / 匯出 / 發佈 (%1$s)</string>
     <string name="publish_btn_execute">執行發佈</string>
     <string name="publish_preparing">正在準備發佈...</string>
     <string name="toast_publish_url_copied">發佈完成！URL 已複製到剪貼簿。</string>
@@ -713,7 +713,7 @@
     <string name="tooltip_menu">選單 (F10)</string>
     <string name="tooltip_sidebar">檔案總管 (Ctrl+\\)</string>
     <string name="tooltip_find">尋找 (Ctrl+F)</string>
-    <string name="tooltip_publish">發佈 (Ctrl+P)</string>
+    <string name="tooltip_publish">列印 / 匯出 / 發佈 (Ctrl+P)</string>
     <string name="tooltip_scrap">剪貼簿摘錄模式</string>
     <string name="tooltip_key_tab">縮排 (Tab)</string>
     <string name="tooltip_key_esc">取消 / 清除選取 (Esc)</string>
@@ -899,5 +899,13 @@
     <string name="btn_save_as_utf8">以 UTF-8 儲存</string>
     <string name="btn_save_anyway">仍要儲存</string>
     <string name="publish_gh_conflict_error">發生衝突 (HTTP %1$d)：開啟後遠端 GitHub 檔案已被修改。請重新載入後再儲存。</string>
+    <string name="publish_target_print_pdf">列印 / 另存為 PDF</string>
+    <string name="publish_target_html_clipboard">複製 HTML 到剪貼簿</string>
+    <string name="publish_btn_print_pdf">列印 / 儲存 PDF</string>
+    <string name="publish_btn_copy_html">複製 HTML</string>
+    <string name="publish_print_pdf_info">呼叫 Android 系統列印 / 另存為 PDF 視窗，沿用依副檔名區分的預覽樣式（.md 排版、.txt 純文字、程式碼等寬）。</string>
+    <string name="publish_html_info_desc">將目前文件轉換為含格式 HTML 並複製到剪貼簿，可直接貼上至部落格或編輯器。</string>
+    <string name="toast_print_unavailable">此裝置不支援列印服務。</string>
+    <string name="toast_print_failed">無法啟動列印：%1$s</string>
     <string name="err_webdav_conflict_412">發生衝突 (HTTP 412)：遠端 WebDAV 檔案已在別處被修改。請重新載入後再儲存。</string>
 </resources>

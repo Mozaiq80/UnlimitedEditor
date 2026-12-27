@@ -1,6 +1,6 @@
 # UnlimitedEditor (U.E.) — Regression Baseline (`FEATURES.md`)
 
-> 목적: `UnlimitedEditor` (`U.E.`) **`v2.0.1`** (`T.E.-v2.0.1-release.apk`)의 현재 구현된 기능, UI 구조, 키보드 단축키를 고정하는 **내부 회귀 방지 기준선(Baseline)**입니다.  
+> 목적: `UnlimitedEditor` (`U.E.`) **`v2.0.2`** (`T.E.-v2.0.2-release.apk`)의 현재 구현된 기능, UI 구조, 키보드 단축키를 고정하는 **내부 회귀 방지 기준선(Baseline)**입니다.  
 > 수정 작업 전후로 기존 항목이 삭제·변형되거나 지시 외 기능이 임의 추가되지 않았는지 대조하는 용도로만 사용합니다.
 
 ---
@@ -60,7 +60,7 @@
 | `Ctrl + S` | 통합 저장 (`SAF → WebDAV → GitHub → Notion → 다른 이름으로 저장`) |
 | `Ctrl + Shift + S` | 다른 이름으로 저장 |
 | `Ctrl + Shift + U` | 다른 원격 저장소에 저장/업로드 |
-| `Ctrl + P` | 외부 발행 (WordPress / GitHub / Notion / HTML) |
+| `Ctrl + P` | 인쇄 / PDF 저장 / WordPress 발행 / HTML 복사 |
 | `Ctrl + Shift + P` | 확장자별 미리보기 (WebView) |
 | `Ctrl + W` | 현재 탭 닫기 |
 | `Ctrl + Q` | 앱 종료 |

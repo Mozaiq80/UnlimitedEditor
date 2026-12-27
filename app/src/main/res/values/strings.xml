@@ -99,7 +99,7 @@
     <string name="menu_file_save">Save (Ctrl+S)</string>
     <string name="menu_file_save_as">Save As (Ctrl+Shift+S)</string>
     <string name="menu_file_upload_webdav">Upload to WebDAV (Ctrl+Shift+U)</string>
-    <string name="menu_file_publish">Publish / Export (Ctrl+P)</string>
+    <string name="menu_file_publish">Print / Export / Publish (Ctrl+P)</string>
     <string name="menu_file_close_tab">Close Tab (Ctrl+W)</string>
     <string name="menu_file_exit">Exit (Ctrl+Q)</string>
 
@@ -145,7 +145,7 @@
     <string name="welcome_line_4">3. Remote Storage (WebDAV / GitHub / Notion): Open with Ctrl+Shift+O and save to another storage with Ctrl+Shift+U</string>
     <string name="welcome_line_5">4. Regex Replace &amp; Line Filter: Regex find/replace (Ctrl+F/H) and extract matching lines (Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. Side-by-Side Diff &amp; Encoding: Compare/merge two tabs (Ctrl+D) and switch UTF-8/EUC-KR (Ctrl+E)</string>
-    <string name="welcome_line_7">6. Markdown, Publish &amp; Feedback: Preview (Ctrl+Shift+P), Publish to WP/GitHub/Notion (Ctrl+P; enter copied Integration Token &amp; 32-char Page ID for Notion), Feedback in Tools &gt; About</string>
+    <string name="welcome_line_7">6. Markdown, Print/Publish &amp; Feedback: Preview (Ctrl+Shift+P), Print/PDF, WordPress &amp; Copy HTML (Ctrl+P), manage WebDAV/GitHub/Notion/WordPress in External Accounts / Server Settings, Feedback in Tools &gt; About</string>
     <string name="welcome_line_8">7. Themes (Ctrl+T or status bar): Fresh Light, Mint Paper, Sepia, Dark, E-Ink, Console Chrome (Y2K)</string>
 
     <!-- Themes -->
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">U.E. Keyboard Shortcuts</string>
-    <string name="shortcut_help_body">[Navigation &amp; DeX Focus]\nF1 : Show keyboard shortcuts\nF6 / Shift + F6 : Cycle focus across UI regions\nF10 : Open / Close unified menu (≡)\nEsc : Close popup / dialog / sidebar or clear selection\nCtrl + K : Open Command Palette\nCtrl + \\ : Toggle File Explorer Sidebar\nCtrl + , : Open Settings\n\n[File, Tabs &amp; Cloud]\nCtrl + N / O : New Tab / Open File\nCtrl + R / F5 : Reload from Source (Local / WebDAV / GitHub / Notion)\nCtrl + Shift + R : Recent Files\nCtrl + Shift + O : Open from Remote Storage (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Save / Save As\nCtrl + Shift + U : Save to Another Storage (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Publish (WordPress / GitHub / Notion / HTML)\nCtrl + Shift + P : Markdown / Code / Plain Preview\nCtrl + W / Ctrl + Q : Close Tab / Exit App\nCtrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab\n\n[Edit, Search &amp; Filter]\nCtrl + Z / Ctrl + Y (or Ctrl+Shift+Z) : Undo / Redo\nCtrl + M : Toggle selection mode\nCtrl + A / C / X / V : Select All / Copy / Cut / Paste\nTab / Shift + Tab : Indent / Outdent\nCtrl + ← / → (+Shift) : Move by word (Shift: select)\nCtrl + Backspace / Delete : Delete previous / next word\nCtrl + Home / End (+Shift) : Document start / end (Shift: select)\nHome / End / PageUp / PageDown (+Shift) : Line / Page navigation (Shift: select)\nCtrl + Shift + I : Insert image (Photo picker)\nCtrl + F / Ctrl + H : Find &amp; Replace (Regex supported)\nCtrl + Shift + F : Line Filter (Extract matching lines)\nCtrl + G : Go to Line / Column\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown Checkbox / Heading 1~3 / Code Block\n/ : Slash command popup (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · Disabled in PLAIN)\nVolume Up / Down : Page scroll (when enabled in Settings)\n\n[Bookmarks, Diff &amp; Tools]\nCtrl + B / Ctrl + Shift + B : Toggle Bookmark / Bookmark List\nF2 / Shift + F2 : Next / Previous Bookmark\nCtrl + D : Side-by-side Diff &amp; Merge\nDiff Viewer : ↑/↓ Line · Shift+↑/↓ (Alt/Ctrl+↑/↓) Block · Alt/Ctrl+←/→ Merge · Ctrl+Z/Y (Ctrl+Shift+Z) Undo/Redo · F6 Panel · Enter Edit · Tab Indent · Esc/F8 Close · Ctrl+T Theme\nCtrl + I / Ctrl + Shift + G : Document Statistics\nCtrl + E : Switch Encoding\nCtrl + T : Cycle Theme\nCtrl + L : Toggle Line Numbers\nCtrl + + / Ctrl + - / Ctrl + 0 : Increase / Decrease / Reset Font Size</string>
+    <string name="shortcut_help_body">[Navigation &amp; DeX Focus]\nF1 : Show keyboard shortcuts\nF6 / Shift + F6 : Cycle focus across UI regions\nF10 : Open / Close unified menu (≡)\nEsc : Close popup / dialog / sidebar or clear selection\nCtrl + K : Open Command Palette\nCtrl + \\ : Toggle File Explorer Sidebar\nCtrl + , : Open Settings\n\n[File, Tabs &amp; Cloud]\nCtrl + N / O : New Tab / Open File\nCtrl + R / F5 : Reload from Source (Local / WebDAV / GitHub / Notion)\nCtrl + Shift + R : Recent Files\nCtrl + Shift + O : Open from Remote Storage (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : Save / Save As\nCtrl + Shift + U : Save to Another Storage (WebDAV / GitHub / Notion / SAF)\nCtrl + P : Print / Save as PDF / WordPress / Copy HTML\nCtrl + Shift + P : Markdown / Code / Plain Preview\nCtrl + W / Ctrl + Q : Close Tab / Exit App\nCtrl + Tab / Ctrl + Shift + Tab : Next / Previous Tab\n\n[Edit, Search &amp; Filter]\nCtrl + Z / Ctrl + Y (or Ctrl+Shift+Z) : Undo / Redo\nCtrl + M : Toggle selection mode\nCtrl + A / C / X / V : Select All / Copy / Cut / Paste\nTab / Shift + Tab : Indent / Outdent\nCtrl + ← / → (+Shift) : Move by word (Shift: select)\nCtrl + Backspace / Delete : Delete previous / next word\nCtrl + Home / End (+Shift) : Document start / end (Shift: select)\nHome / End / PageUp / PageDown (+Shift) : Line / Page navigation (Shift: select)\nCtrl + Shift + I : Insert image (Photo picker)\nCtrl + F / Ctrl + H : Find &amp; Replace (Regex supported)\nCtrl + Shift + F : Line Filter (Extract matching lines)\nCtrl + G : Go to Line / Column\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : Markdown Checkbox / Heading 1~3 / Code Block\n/ : Slash command popup (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · Disabled in PLAIN)\nVolume Up / Down : Page scroll (when enabled in Settings)\n\n[Bookmarks, Diff &amp; Tools]\nCtrl + B / Ctrl + Shift + B : Toggle Bookmark / Bookmark List\nF2 / Shift + F2 : Next / Previous Bookmark\nCtrl + D : Side-by-side Diff &amp; Merge\nDiff Viewer : ↑/↓ Line · Shift+↑/↓ (Alt/Ctrl+↑/↓) Block · Alt/Ctrl+←/→ Merge · Ctrl+Z/Y (Ctrl+Shift+Z) Undo/Redo · F6 Panel · Enter Edit · Tab Indent · Esc/F8 Close · Ctrl+T Theme\nCtrl + I / Ctrl + Shift + G : Document Statistics\nCtrl + E : Switch Encoding\nCtrl + T : Cycle Theme\nCtrl + L : Toggle Line Numbers\nCtrl + + / Ctrl + - / Ctrl + 0 : Increase / Decrease / Reset Font Size</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">About &amp; Support</string>
@@ -209,7 +209,7 @@
     <string name="sc_desc_md_smart_list">Auto-continue or exit list item</string>
     <string name="sc_desc_diff">Side-by-side Diff compare</string>
     <string name="sc_desc_webdav">Open WebDAV browser</string>
-    <string name="sc_desc_publish">Publish (WP / GitHub / Notion)</string>
+    <string name="sc_desc_publish">Print / Save as PDF / WordPress / Copy HTML</string>
     <string name="sc_desc_bookmark_toggle">Toggle bookmark on current line</string>
     <string name="sc_desc_bookmark">Next / Previous bookmark</string>
     <string name="sc_desc_focus_menu">Open / Close unified menu (≡)</string>
@@ -257,7 +257,7 @@
     <string name="cmd_change_encoding">Change Encoding</string>
     <string name="cmd_line_ending">Convert Line Endings</string>
     <string name="cmd_syntax_lang">Select Syntax Language</string>
-    <string name="cmd_publish">Publish (WordPress / GitHub / Notion)</string>
+    <string name="cmd_publish">Print / Export / Publish (PDF · WordPress · HTML)</string>
     <string name="cmd_app_lock">Lock App</string>
     <string name="cmd_settings">Settings</string>
     <string name="cmd_shortcuts">Keyboard Shortcuts</string>
@@ -550,7 +550,7 @@
     <string name="publish_mode_publish">Publish Now</string>
     <string name="publish_detected_images">Detected Markdown images: %1$d (auto-uploaded and replaced on publish)</string>
     <string name="publish_target_platform_label">Target Platform</string>
-    <string name="publish_dialog_title">Publish / Export (%1$s)</string>
+    <string name="publish_dialog_title">Print / Export / Publish (%1$s)</string>
     <string name="publish_btn_execute">Publish</string>
     <string name="publish_preparing">Preparing to publish...</string>
     <string name="toast_publish_url_copied">Published! URL copied to clipboard.</string>
@@ -713,7 +713,7 @@
     <string name="tooltip_menu">Menu (F10)</string>
     <string name="tooltip_sidebar">File Explorer (Ctrl+\\)</string>
     <string name="tooltip_find">Find (Ctrl+F)</string>
-    <string name="tooltip_publish">Publish (Ctrl+P)</string>
+    <string name="tooltip_publish">Print / Export / Publish (Ctrl+P)</string>
     <string name="tooltip_scrap">Clipboard Scrap Mode</string>
     <string name="tooltip_key_tab">Indent (Tab)</string>
     <string name="tooltip_key_esc">Cancel / Clear Selection (Esc)</string>
@@ -899,5 +899,13 @@
     <string name="btn_save_as_utf8">Save as UTF-8</string>
     <string name="btn_save_anyway">Save Anyway</string>
     <string name="publish_gh_conflict_error">Conflict (HTTP %1$d): the remote GitHub file changed since you opened it. Reload from source before saving.</string>
+    <string name="publish_target_print_pdf">Print / Save as PDF</string>
+    <string name="publish_target_html_clipboard">Copy Rich HTML to Clipboard</string>
+    <string name="publish_btn_print_pdf">Print / Save PDF</string>
+    <string name="publish_btn_copy_html">Copy HTML</string>
+    <string name="publish_print_pdf_info">Uses Android\'s built-in Print / Save as PDF dialog with the current file\'s preview layout (.md formatted, .txt plain text, code monospace).</string>
+    <string name="publish_html_info_desc">Converts the current document to formatted HTML and copies it to your clipboard for pasting into blogs or editors.</string>
+    <string name="toast_print_unavailable">Print service is not available on this device.</string>
+    <string name="toast_print_failed">Failed to start printing: %1$s</string>
     <string name="err_webdav_conflict_412">Conflict (HTTP 412): the remote WebDAV file was modified elsewhere. Reload before saving.</string>
 </resources>

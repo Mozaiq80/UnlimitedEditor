@@ -1,15 +1,21 @@
 package com.custom.unlimitededitor
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.DialogInterface
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.print.PrintAttributes
+import android.print.PrintManager
 import android.text.InputType
 import android.text.TextUtils
 import android.util.TypedValue
@@ -18,6 +24,9 @@ import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.Window
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.AdapterView
 import android.widget.Button
 import android.widget.EditText
@@ -34,6 +43,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
+import java.util.Locale
 
 class RemoteStorageController(private val activity: MainActivity) {
 
@@ -44,12 +54,94 @@ class RemoteStorageController(private val activity: MainActivity) {
         WORDPRESS
     }
 
+    enum class PublishDialogOption(val labelResId: Int) {
+        PRINT_PDF(R.string.publish_target_print_pdf),
+        WORDPRESS(R.string.publish_target_wordpress),
+        HTML_CLIPBOARD(R.string.publish_target_html_clipboard)
+    }
+
+    data class ResolvedAccountSecrets(
+        val webDavPassword: String,
+        val wpAppPassword: String,
+        val ghToken: String,
+        val notionToken: String
+    )
+
     companion object {
         val ACCOUNT_CONFIG_TABS: List<AccountConfigTab> = listOf(
             AccountConfigTab.WEBDAV,
             AccountConfigTab.GITHUB,
             AccountConfigTab.NOTION,
             AccountConfigTab.WORDPRESS
+        )
+
+        val CTRL_P_DIALOG_OPTIONS: List<PublishDialogOption> = listOf(
+            PublishDialogOption.PRINT_PDF,
+            PublishDialogOption.WORDPRESS,
+            PublishDialogOption.HTML_CLIPBOARD
+        )
+
+        const val PRINT_STANDARD_MARGIN_MILS = 591
+
+        private val LETTER_PAPER_COUNTRIES = setOf(
+            "US", "CA", "MX", "PH", "PR", "CO", "VE", "CL",
+            "GT", "CR", "PA", "DO", "NI", "SV", "HN", "BZ"
+        )
+
+        fun usesNorthAmericanLetter(countryCode: String): Boolean =
+            LETTER_PAPER_COUNTRIES.contains(countryCode.trim().uppercase(Locale.ROOT))
+
+        fun buildDefaultPrintAttributes(locale: Locale = Locale.getDefault()): PrintAttributes {
+            val mediaSize = if (usesNorthAmericanLetter(locale.country)) {
+                PrintAttributes.MediaSize.NA_LETTER
+            } else {
+                PrintAttributes.MediaSize.ISO_A4
+            }
+            val margins = PrintAttributes.Margins(
+                PRINT_STANDARD_MARGIN_MILS,
+                PRINT_STANDARD_MARGIN_MILS,
+                PRINT_STANDARD_MARGIN_MILS,
+                PRINT_STANDARD_MARGIN_MILS
+            )
+            return PrintAttributes.Builder()
+                .setMediaSize(mediaSize)
+                .setMinMargins(margins)
+                .setColorMode(PrintAttributes.COLOR_MODE_COLOR)
+                .build()
+        }
+
+        fun resolveActivity(context: Context?): Activity? {
+            var current = context
+            while (current is ContextWrapper) {
+                if (current is Activity) return current
+                current = current.baseContext
+            }
+            return current as? Activity
+        }
+
+        fun resolvePrintJobName(tabTitle: String, fallback: String = "Untitled"): String =
+            tabTitle.trim().ifEmpty { fallback }
+
+        fun resolveInitialAccountTabForExplorerMode(mode: FileExplorerSidebar.Mode): AccountConfigTab = when (mode) {
+            FileExplorerSidebar.Mode.SAF, FileExplorerSidebar.Mode.WEBDAV -> AccountConfigTab.WEBDAV
+            FileExplorerSidebar.Mode.GITHUB -> AccountConfigTab.GITHUB
+            FileExplorerSidebar.Mode.NOTION -> AccountConfigTab.NOTION
+        }
+
+        fun resolveAccountSecretsForSave(
+            existingWebDavPassword: String,
+            inputWebDavPassword: String,
+            existingWpAppPassword: String,
+            inputWpAppPassword: String,
+            existingGhToken: String,
+            inputGhToken: String,
+            existingNotionToken: String,
+            inputNotionToken: String
+        ): ResolvedAccountSecrets = ResolvedAccountSecrets(
+            webDavPassword = EditorSettings.resolveUpdatedSecret(existingWebDavPassword, inputWebDavPassword, trimInput = true),
+            wpAppPassword = EditorSettings.resolveUpdatedSecret(existingWpAppPassword, inputWpAppPassword, trimInput = true),
+            ghToken = EditorSettings.resolveUpdatedSecret(existingGhToken, inputGhToken, trimInput = true),
+            notionToken = EditorSettings.resolveUpdatedSecret(existingNotionToken, inputNotionToken, trimInput = true)
         )
 
         fun resolveInitialAccountTabForPublishTarget(target: PublishTargetType): AccountConfigTab = when (target) {
@@ -61,9 +153,114 @@ class RemoteStorageController(private val activity: MainActivity) {
 
     private var lastPublishTargetIdx = 0
     private var activeNotionClipboardSync: (() -> Unit)? = null
+    private var activePrintWebView: WebView? = null
 
     fun syncNotionClipboardIfActive() {
         activeNotionClipboardSync?.invoke()
+    }
+
+    fun destroyPrintWebView() {
+        val wv = activePrintWebView ?: return
+        activePrintWebView = null
+        try {
+            wv.stopLoading()
+            wv.webViewClient = WebViewClient()
+            wv.destroy()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun printTabDocument(tab: TabSession) {
+        val lang = MainActivity.resolvePreviewLanguage(
+            tabTitle = tab.title,
+            syntaxLangOverride = tab.syntaxLangOverride,
+            detectedLang = activity.editorView.getSyntaxLanguage()
+        )
+        if (lang == SyntaxHighlighter.Lang.MARKDOWN) {
+            activity.editorView.finalizeComposingAndSyncMarkdownTemplate()
+        }
+        activity.editorView.saveToActiveTab()
+        val rawText = tab.lines.joinToString("\n")
+        val html = MarkdownConverter.buildPrintHtmlForLanguage(rawText, lang)
+        val enableJs = (lang == SyntaxHighlighter.Lang.MARKDOWN) && MarkdownConverter.previewHtmlNeedsJavaScript(html)
+        val jobName = resolvePrintJobName(tab.title, activity.getString(R.string.doc_untitled_title))
+
+        val hostActivity = resolveActivity(activity)
+        if (hostActivity == null || hostActivity.isFinishing || hostActivity.isDestroyed) {
+            activity.showSmartNotification(
+                activity.getString(R.string.toast_print_unavailable),
+                isLongError = true
+            )
+            return
+        }
+
+        destroyPrintWebView()
+
+        val mainHandler = Handler(Looper.getMainLooper())
+        var printTriggered = false
+        try {
+            val webView = WebView(hostActivity).apply {
+                settings.javaScriptEnabled = enableJs
+                settings.allowFileAccess = false
+                settings.allowContentAccess = false
+                settings.domStorageEnabled = false
+                webViewClient = object : WebViewClient() {
+                    override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                        return true
+                    }
+
+                    override fun onPageFinished(view: WebView?, url: String?) {
+                        super.onPageFinished(view, url)
+                        if (printTriggered || view == null) return
+                        printTriggered = true
+                        mainHandler.post {
+                            if (hostActivity.isFinishing || hostActivity.isDestroyed || activePrintWebView !== view) {
+                                if (activePrintWebView === view) destroyPrintWebView()
+                                return@post
+                            }
+                            try {
+                                val printManager = hostActivity.getSystemService(Context.PRINT_SERVICE) as? PrintManager
+                                if (printManager == null) {
+                                    activity.showSmartNotification(
+                                        activity.getString(R.string.toast_print_unavailable),
+                                        isLongError = true
+                                    )
+                                    destroyPrintWebView()
+                                    return@post
+                                }
+                                val locale = activity.resources.configuration.locales.get(0) ?: Locale.getDefault()
+                                val attributes = buildDefaultPrintAttributes(locale)
+                                val adapter = view.createPrintDocumentAdapter(jobName)
+                                val printJob: Any? = printManager.print(jobName, adapter, attributes)
+                                if (printJob == null) {
+                                    activity.showSmartNotification(
+                                        activity.getString(R.string.toast_print_unavailable),
+                                        isLongError = true
+                                    )
+                                    destroyPrintWebView()
+                                }
+                            } catch (e: Exception) {
+                                val detail = e.message?.trim()?.takeIf { it.isNotEmpty() } ?: e.javaClass.simpleName
+                                activity.showSmartNotification(
+                                    activity.getString(R.string.toast_print_failed, detail),
+                                    isLongError = true
+                                )
+                                destroyPrintWebView()
+                            }
+                        }
+                    }
+                }
+            }
+            activePrintWebView = webView
+            webView.loadDataWithBaseURL("https://localhost/", html, "text/html", "UTF-8", null)
+        } catch (e: Exception) {
+            destroyPrintWebView()
+            val detail = e.message?.trim()?.takeIf { it.isNotEmpty() } ?: e.javaClass.simpleName
+            activity.showSmartNotification(
+                activity.getString(R.string.toast_print_failed, detail),
+                isLongError = true
+            )
+        }
     }
 
     private fun AlertDialog.Builder.showManaged(
@@ -162,7 +359,7 @@ class RemoteStorageController(private val activity: MainActivity) {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             activity.styleThemedInput(this, theme)
         }
-        val webDavTestStatusTv = TextView(activity).apply {
+        fun makeTestStatusBanner(): TextView = TextView(activity).apply {
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT
             setTextColor(theme.infoText)
@@ -181,6 +378,8 @@ class RemoteStorageController(private val activity: MainActivity) {
             }
             visibility = View.GONE
         }
+
+        val webDavTestStatusTv = makeTestStatusBanner()
         val btnTestWebDav = activity.makeThemedSecondaryButton(
             activity.getString(R.string.webdav_btn_test_connection),
             theme
@@ -274,6 +473,45 @@ class RemoteStorageController(private val activity: MainActivity) {
             setText(EditorSettings.ghImagesDir)
             activity.styleThemedInput(this, theme)
         }
+        val ghTestStatusTv = makeTestStatusBanner()
+        val btnTestGh = activity.makeThemedSecondaryButton(
+            activity.getString(R.string.publish_btn_test_github),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = activity.dpToPx(8)
+            }
+        }
+        btnTestGh.setOnClickListener {
+            val effectiveRepo = ghRepo.text.toString().trim()
+            val effectiveToken = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.ghToken,
+                ghToken.text.toString(),
+                trimInput = true
+            )
+            btnTestGh.isEnabled = false
+            btnTestGh.alpha = 0.5f
+            ghTestStatusTv.visibility = View.VISIBLE
+            ghTestStatusTv.setTextColor(theme.infoText)
+            ghTestStatusTv.text = activity.getString(R.string.publish_testing_github)
+            activity.lifecycleScope.launch(Dispatchers.IO) {
+                val res = PublishManager.testGitHubConnection(
+                    activity,
+                    repoOverride = effectiveRepo,
+                    tokenOverride = effectiveToken
+                )
+                withContext(Dispatchers.Main) {
+                    if (activity.isFinishing || activity.isDestroyed) return@withContext
+                    btnTestGh.isEnabled = true
+                    btnTestGh.alpha = 1f
+                    ghTestStatusTv.setTextColor(if (res.success) theme.successText else theme.errorText)
+                    ghTestStatusTv.text = res.message
+                }
+            }
+        }
         githubSection.addView(ghRepo)
         githubSection.addView(ghBranch)
         githubSection.addView(ghToken)
@@ -282,6 +520,8 @@ class RemoteStorageController(private val activity: MainActivity) {
         addCaption(githubSection, activity.getString(R.string.caption_gh_posts_dir))
         githubSection.addView(ghImagesDir)
         addCaption(githubSection, activity.getString(R.string.caption_gh_images_dir))
+        githubSection.addView(btnTestGh)
+        githubSection.addView(ghTestStatusTv)
 
         val notionSection = makeSection()
         addHeader(notionSection, activity.getString(R.string.publish_sec_notion), isFirst = true)
@@ -544,11 +784,59 @@ class RemoteStorageController(private val activity: MainActivity) {
             }
         }
 
+        val notionTestStatusTv = makeTestStatusBanner()
+        val btnTestNotion = activity.makeThemedSecondaryButton(
+            activity.getString(R.string.publish_btn_test_notion),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = activity.dpToPx(8)
+            }
+        }
+        btnTestNotion.setOnClickListener {
+            val effectiveToken = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.notionToken,
+                notionToken.text.toString(),
+                trimInput = true
+            )
+            val effectiveParentId = PublishManager.normalizeNotionPageId(notionPageId.text.toString())
+            btnTestNotion.isEnabled = false
+            btnTestNotion.alpha = 0.5f
+            notionTestStatusTv.visibility = View.VISIBLE
+            notionTestStatusTv.setTextColor(theme.infoText)
+            notionTestStatusTv.text = activity.getString(R.string.publish_testing_notion)
+            activity.lifecycleScope.launch(Dispatchers.IO) {
+                val res = PublishManager.testNotionConnection(
+                    activity,
+                    tokenOverride = effectiveToken,
+                    parentIdOverride = effectiveParentId
+                )
+                withContext(Dispatchers.Main) {
+                    if (activity.isFinishing || activity.isDestroyed) return@withContext
+                    btnTestNotion.isEnabled = true
+                    btnTestNotion.alpha = 1f
+                    notionTestStatusTv.setTextColor(if (res.success) theme.successText else theme.errorText)
+                    notionTestStatusTv.text = res.message
+                    if (!res.success && res.message.contains("HTTP 401")) {
+                        AlertDialog.Builder(activity)
+                            .setTitle(activity.getString(R.string.dialog_notion_auth_error_title))
+                            .setMessage(activity.getString(R.string.msg_notion_error_401))
+                            .setPositiveButton(activity.getString(R.string.btn_ok), null)
+                            .showManaged()
+                    }
+                }
+            }
+        }
         notionSection.addView(notionToken)
         notionSection.addView(notionBtnRow)
         notionSection.addView(notionPageId)
         notionSection.addView(notionSelectedPageTv)
         notionSection.addView(btnCreateDefaultFolders)
+        notionSection.addView(btnTestNotion)
+        notionSection.addView(notionTestStatusTv)
         addCaption(notionSection, activity.getString(R.string.caption_notion_guide))
 
         val wordpressSection = makeSection()
@@ -570,9 +858,52 @@ class RemoteStorageController(private val activity: MainActivity) {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             activity.styleThemedInput(this, theme)
         }
+        val wpTestStatusTv = makeTestStatusBanner()
+        val btnTestWp = activity.makeThemedSecondaryButton(
+            activity.getString(R.string.publish_btn_test_wp),
+            theme
+        ) {}.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = activity.dpToPx(8)
+            }
+        }
+        btnTestWp.setOnClickListener {
+            val effectiveUrl = wpUrl.text.toString().trim()
+            val effectiveUser = wpUser.text.toString().trim()
+            val effectivePass = EditorSettings.resolveUpdatedSecret(
+                EditorSettings.wpAppPassword,
+                wpPass.text.toString(),
+                trimInput = true
+            )
+            btnTestWp.isEnabled = false
+            btnTestWp.alpha = 0.5f
+            wpTestStatusTv.visibility = View.VISIBLE
+            wpTestStatusTv.setTextColor(theme.infoText)
+            wpTestStatusTv.text = activity.getString(R.string.publish_testing_wp)
+            activity.lifecycleScope.launch(Dispatchers.IO) {
+                val res = PublishManager.testWordPressConnection(
+                    activity,
+                    siteUrlOverride = effectiveUrl,
+                    usernameOverride = effectiveUser,
+                    appPasswordOverride = effectivePass
+                )
+                withContext(Dispatchers.Main) {
+                    if (activity.isFinishing || activity.isDestroyed) return@withContext
+                    btnTestWp.isEnabled = true
+                    btnTestWp.alpha = 1f
+                    wpTestStatusTv.setTextColor(if (res.success) theme.successText else theme.errorText)
+                    wpTestStatusTv.text = res.message
+                }
+            }
+        }
         wordpressSection.addView(wpUrl)
         wordpressSection.addView(wpUser)
         wordpressSection.addView(wpPass)
+        wordpressSection.addView(btnTestWp)
+        wordpressSection.addView(wpTestStatusTv)
 
         container.addView(webDavSection)
         container.addView(githubSection)
@@ -825,86 +1156,20 @@ class RemoteStorageController(private val activity: MainActivity) {
             }
         }
 
-        val targetOptions = PublishTargetType.values().map { activity.getString(it.labelResId) }
+        val targetOptions = CTRL_P_DIALOG_OPTIONS.map { activity.getString(it.labelResId) }
         val targetSpinner = Spinner(activity).apply {
             adapter = activity.makeThemedSpinnerAdapter(targetOptions, theme)
             activity.styleThemedSpinner(this, theme)
             setSelection(initialState.initialTargetIndex.coerceIn(0, targetOptions.lastIndex))
         }
 
+        val titleLabel = makeFieldLabel(activity.getString(R.string.publish_post_title_hint), topMarginDp = 8)
         val titleInput = EditText(activity).apply {
             hint = activity.getString(R.string.publish_post_title_hint)
             setText(defaultTitle)
             setSelection(text.length)
             activity.styleThemedInput(this, theme)
         }
-
-        val notionParentContainer = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-        }
-        val notionParentLabel = makeFieldLabel(activity.getString(R.string.publish_notion_parent_label), topMarginDp = 8)
-        val notionParentSpinner = Spinner(activity).apply {
-            activity.styleThemedSpinner(this, theme)
-        }
-        notionParentContainer.addView(notionParentLabel)
-        notionParentContainer.addView(notionParentSpinner)
-
-        var notionParentPages: List<NotionPageSummary> = emptyList()
-        var notionParentLoadedToken: String? = null
-        var selectedNotionParentId: String = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId)
-
-        fun populateNotionParentSpinner(pages: List<NotionPageSummary>, fallbackLabel: String? = null) {
-            val orderedPages = PublishManager.sortNotionPagesAsTree(pages)
-            notionParentPages = orderedPages
-            val items = if (orderedPages.isNotEmpty()) {
-                orderedPages.map { PublishManager.formatNotionPageTreeLabel(it, includeDate = false) }
-            } else {
-                listOf(
-                    fallbackLabel ?: if (selectedNotionParentId.isNotEmpty()) {
-                        activity.getString(R.string.publish_notion_parent_default, selectedNotionParentId.take(8))
-                    } else {
-                        activity.getString(R.string.publish_notion_parent_not_set)
-                    }
-                )
-            }
-            notionParentSpinner.adapter = activity.makeThemedSpinnerAdapter(items, theme)
-            if (orderedPages.isNotEmpty()) {
-                val matchIdx = orderedPages.indexOfFirst {
-                    PublishManager.normalizeNotionPageId(it.id) == selectedNotionParentId
-                }
-                val targetIdx = if (matchIdx >= 0) matchIdx else 0
-                notionParentSpinner.setSelection(targetIdx)
-                selectedNotionParentId = PublishManager.normalizeNotionPageId(orderedPages[targetIdx].id)
-            }
-        }
-
-        notionParentSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                notionParentPages.getOrNull(position)?.let { chosen ->
-                    selectedNotionParentId = PublishManager.normalizeNotionPageId(chosen.id)
-                }
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
-        }
-
-        val notionModeGroup = RadioGroup(activity).apply {
-            orientation = RadioGroup.VERTICAL
-            setPadding(0, activity.dpToPx(4), 0, activity.dpToPx(8))
-        }
-        val rbNotionUpdate = RadioButton(activity).apply {
-            id = View.generateViewId()
-            text = activity.getString(R.string.publish_notion_mode_update)
-            isChecked = true
-            activity.styleThemedRadioButton(this, theme)
-        }
-        val rbNotionCreateNew = RadioButton(activity).apply {
-            id = View.generateViewId()
-            text = activity.getString(R.string.publish_notion_mode_new)
-            activity.styleThemedRadioButton(this, theme)
-        }
-        notionModeGroup.addView(rbNotionUpdate)
-        notionModeGroup.addView(rbNotionCreateNew)
 
         val statusGroup = RadioGroup(activity).apply {
             orientation = RadioGroup.HORIZONTAL
@@ -927,11 +1192,12 @@ class RemoteStorageController(private val activity: MainActivity) {
 
         val imgCount = MarkdownConverter.extractImages(tab.lines.joinToString("\n")).size
         val infoTv = TextView(activity).apply {
-            text = activity.getString(R.string.publish_detected_images, imgCount)
+            text = activity.getString(R.string.publish_print_pdf_info)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.DEFAULT
             setTextColor(theme.infoText)
             setPadding(activity.dpToPx(12), activity.dpToPx(12), activity.dpToPx(12), activity.dpToPx(12))
+            setLineSpacing(0f, 1.25f)
             background = GradientDrawable().apply {
                 setColor(theme.surfaceBg)
                 cornerRadius = activity.dpToPx(8).toFloat()
@@ -964,7 +1230,7 @@ class RemoteStorageController(private val activity: MainActivity) {
             }
         }
         val btnAccountCfg = activity.makeThemedSecondaryButton(
-            activity.getString(R.string.publish_btn_account_token),
+            activity.getString(R.string.publish_btn_account_wp),
             theme
         ) {}.apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -998,10 +1264,8 @@ class RemoteStorageController(private val activity: MainActivity) {
 
         layout.addView(makeFieldLabel(activity.getString(R.string.publish_target_platform_label)))
         layout.addView(targetSpinner)
-        layout.addView(makeFieldLabel(activity.getString(R.string.publish_post_title_hint), topMarginDp = 8))
+        layout.addView(titleLabel)
         layout.addView(titleInput)
-        layout.addView(notionParentContainer)
-        layout.addView(notionModeGroup)
         layout.addView(statusGroup)
         layout.addView(infoTv)
         layout.addView(btnRow)
@@ -1011,7 +1275,7 @@ class RemoteStorageController(private val activity: MainActivity) {
             title = activity.getString(R.string.publish_dialog_title, tab.title),
             bodyView = scroll,
             negativeText = activity.getString(R.string.btn_close),
-            positiveText = activity.getString(R.string.publish_btn_execute),
+            positiveText = activity.getString(R.string.publish_btn_print_pdf),
             theme = theme
         )
         val dialog = Dialog(activity).apply {
@@ -1020,108 +1284,67 @@ class RemoteStorageController(private val activity: MainActivity) {
         }
         btnClose.setOnClickListener { dialog.dismiss() }
 
-        fun loadNotionParentPagesIfNeeded(force: Boolean = false) {
-            val token = EditorSettings.notionToken.trim()
-            if (token.isEmpty()) {
-                notionParentLoadedToken = null
-                populateNotionParentSpinner(emptyList(), activity.getString(R.string.publish_notion_parent_not_set))
-                return
-            }
-            if (!force && notionParentLoadedToken == token && notionParentPages.isNotEmpty()) {
-                return
-            }
-            populateNotionParentSpinner(emptyList(), activity.getString(R.string.msg_notion_loading_pages))
-            activity.lifecycleScope.launch(Dispatchers.IO) {
-                val res = PublishManager.listNotionPages(token, context = activity)
-                withContext(Dispatchers.Main) {
-                    if (activity.isFinishing || activity.isDestroyed) return@withContext
-                    if (res.success && !res.data.isNullOrEmpty()) {
-                        notionParentLoadedToken = token
-                        populateNotionParentSpinner(res.data)
-                    } else {
-                        populateNotionParentSpinner(emptyList())
-                    }
-                }
-            }
-        }
-
         btnAccountCfg.setOnClickListener {
-            val currentTarget = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition) ?: PublishTargetType.WORDPRESS
-            showPublishAccountsDialog(
-                initialTab = resolveInitialAccountTabForPublishTarget(currentTarget),
-                onSaved = {
-                    selectedNotionParentId = PublishManager.normalizeNotionPageId(EditorSettings.notionParentPageId)
-                    val refreshedTarget = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition)
-                    if (refreshedTarget == PublishTargetType.NOTION) {
-                        loadNotionParentPagesIfNeeded(force = true)
-                    }
-                }
-            )
+            showPublishAccountsDialog(initialTab = AccountConfigTab.WORDPRESS)
         }
 
-        fun updateActionButtonsForTarget(pos: Int) {
-            val targetType = PublishTargetType.values().getOrNull(pos) ?: PublishTargetType.WORDPRESS
-            statusGroup.visibility = if (targetType == PublishTargetType.WORDPRESS) View.VISIBLE else View.GONE
-            val showNotionMode = targetType == PublishTargetType.NOTION && !tab.notionPageId.isNullOrBlank()
-            notionModeGroup.visibility = if (showNotionMode) View.VISIBLE else View.GONE
-            notionParentContainer.visibility = if (targetType == PublishTargetType.NOTION) View.VISIBLE else View.GONE
-            if (targetType == PublishTargetType.NOTION) {
-                loadNotionParentPagesIfNeeded(force = false)
-            }
-            when (targetType) {
-                PublishTargetType.WORDPRESS -> {
+        fun updateUiForOption(pos: Int) {
+            val selected = CTRL_P_DIALOG_OPTIONS.getOrNull(pos) ?: PublishDialogOption.PRINT_PDF
+            when (selected) {
+                PublishDialogOption.PRINT_PDF -> {
+                    titleLabel.visibility = View.GONE
+                    titleInput.visibility = View.GONE
+                    statusGroup.visibility = View.GONE
+                    btnRow.visibility = View.GONE
+                    logScroll.visibility = View.GONE
+                    infoTv.text = activity.getString(R.string.publish_print_pdf_info)
+                    btnRun.text = activity.getString(R.string.publish_btn_print_pdf)
+                }
+                PublishDialogOption.WORDPRESS -> {
+                    titleLabel.visibility = View.VISIBLE
+                    titleInput.visibility = View.VISIBLE
+                    statusGroup.visibility = View.VISIBLE
+                    btnRow.visibility = View.VISIBLE
+                    logScroll.visibility = View.VISIBLE
                     btnAccountCfg.text = activity.getString(R.string.publish_btn_account_wp)
                     btnTestConn.text = activity.getString(R.string.publish_btn_test_wp)
+                    infoTv.text = activity.getString(R.string.publish_detected_images, imgCount)
+                    btnRun.text = activity.getString(R.string.publish_btn_execute)
                 }
-                PublishTargetType.GITHUB -> {
-                    btnAccountCfg.text = activity.getString(R.string.publish_btn_account_token)
-                    btnTestConn.text = activity.getString(R.string.publish_btn_test_github)
-                }
-                PublishTargetType.NOTION -> {
-                    btnAccountCfg.text = activity.getString(R.string.publish_btn_account_token)
-                    btnTestConn.text = activity.getString(R.string.publish_btn_test_notion)
+                PublishDialogOption.HTML_CLIPBOARD -> {
+                    titleLabel.visibility = View.VISIBLE
+                    titleInput.visibility = View.VISIBLE
+                    statusGroup.visibility = View.GONE
+                    btnRow.visibility = View.GONE
+                    logScroll.visibility = View.GONE
+                    infoTv.text = activity.getString(R.string.publish_html_info_desc)
+                    btnRun.text = activity.getString(R.string.publish_btn_copy_html)
                 }
             }
         }
-        updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
+        updateUiForOption(targetSpinner.selectedItemPosition)
         targetSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                updateActionButtonsForTarget(position)
+                updateUiForOption(position)
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
         btnTestConn.setOnClickListener {
-            val targetType = PublishTargetType.values().getOrNull(targetSpinner.selectedItemPosition) ?: PublishTargetType.WORDPRESS
             btnTestConn.isEnabled = false
             btnTestConn.alpha = 0.5f
             progressTv.setTextColor(theme.infoText)
-            progressTv.text = when (targetType) {
-                PublishTargetType.WORDPRESS -> activity.getString(R.string.publish_testing_wp)
-                PublishTargetType.GITHUB -> activity.getString(R.string.publish_testing_github)
-                PublishTargetType.NOTION -> activity.getString(R.string.publish_testing_notion)
-            }
+            progressTv.text = activity.getString(R.string.publish_testing_wp)
             activity.lifecycleScope.launch(Dispatchers.IO) {
-                val res = when (targetType) {
-                    PublishTargetType.WORDPRESS -> PublishManager.testWordPressConnection(activity)
-                    PublishTargetType.GITHUB -> PublishManager.testGitHubConnection(activity)
-                    PublishTargetType.NOTION -> PublishManager.testNotionConnection(activity)
-                }
+                val res = PublishManager.testWordPressConnection(activity)
                 withContext(Dispatchers.Main) {
+                    if (activity.isFinishing || activity.isDestroyed) return@withContext
                     btnTestConn.isEnabled = true
                     btnTestConn.alpha = 1f
                     progressTv.setTextColor(if (res.success) theme.successText else theme.errorText)
                     progressTv.text = res.message
-                    if (!res.success && !activity.isFinishing && !activity.isDestroyed) {
-                        if (targetType == PublishTargetType.NOTION && res.message.contains("HTTP 401")) {
-                            AlertDialog.Builder(activity)
-                                .setTitle(activity.getString(R.string.dialog_notion_auth_error_title))
-                                .setMessage(activity.getString(R.string.msg_notion_error_401))
-                                .setPositiveButton(activity.getString(R.string.btn_ok), null)
-                                .showManaged()
-                        } else {
-                            activity.showSmartNotification(res.message, isLongError = true)
-                        }
+                    if (!res.success) {
+                        activity.showSmartNotification(res.message, isLongError = true)
                     }
                 }
             }
@@ -1130,143 +1353,108 @@ class RemoteStorageController(private val activity: MainActivity) {
         var isPublishing = false
         btnRun.setOnClickListener {
             if (isPublishing) return@setOnClickListener
-            val targetType = PublishTargetType.values()[targetSpinner.selectedItemPosition]
-            lastPublishTargetIdx = targetSpinner.selectedItemPosition
-            val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
-            val isDraft = rbDraft.isChecked
-            val overwriteNotion = targetType == PublishTargetType.NOTION &&
-                !tab.notionPageId.isNullOrBlank() &&
-                rbNotionUpdate.isChecked
-            activity.editorView.saveToActiveTab()
-            val rawMd = tab.lines.joinToString("\n")
+            val selectedPos = targetSpinner.selectedItemPosition.coerceIn(0, CTRL_P_DIALOG_OPTIONS.lastIndex)
+            val selected = CTRL_P_DIALOG_OPTIONS[selectedPos]
+            lastPublishTargetIdx = selectedPos
 
-            isPublishing = true
-            btnRun.isEnabled = false
-            btnRun.isClickable = false
-            btnRun.alpha = 0.5f
-            progressTv.setTextColor(theme.infoText)
-            progressTv.text = when (targetType) {
-                PublishTargetType.NOTION -> {
-                    if (overwriteNotion) {
-                        activity.getString(R.string.publish_notion_updating_title)
-                    } else {
-                        activity.getString(R.string.publish_notion_creating_page)
-                    }
-                }
-                else -> activity.getString(R.string.publish_preparing)
-            }
-
-            val effectiveParentId = notionParentPages.getOrNull(notionParentSpinner.selectedItemPosition)
-                ?.let { PublishManager.normalizeNotionPageId(it.id) }
-                ?.ifEmpty { null }
-                ?: selectedNotionParentId.ifEmpty { null }
-
-            activity.lifecycleScope.launch(Dispatchers.IO) {
-                val outcome = PublishManager.publish(
-                    activity,
-                    PublishRequest(
-                        target = targetType,
-                        title = postTitle,
-                        rawMarkdown = rawMd,
-                        originalFileName = tab.title,
-                        isDraft = isDraft,
-                        webDavFileUrl = tab.webDavUrl,
-                        remoteGitHubPath = tab.remoteGitHubPath,
-                        notionPageId = tab.notionPageId,
-                        overwriteExistingNotionPage = overwriteNotion,
-                        notionParentPageIdOverride = effectiveParentId
-                    )
-                ) { msg ->
-                    activity.runOnUiThread {
-                        if (dialog.isShowing) {
-                            progressTv.text = msg
+            when (selected) {
+                PublishDialogOption.PRINT_PDF -> {
+                    dialog.dismiss()
+                    Handler(Looper.getMainLooper()).post {
+                        if (!activity.isFinishing && !activity.isDestroyed) {
+                            printTabDocument(tab)
                         }
                     }
+                    return@setOnClickListener
                 }
-
-                withContext(Dispatchers.Main) {
-                    if (activity.isFinishing || activity.isDestroyed) return@withContext
-                    if (outcome.success) {
-                        if (targetType == PublishTargetType.NOTION) {
-                            val currentLang = if (activity.tabs.getOrNull(activity.currentTabIndex) === tab) {
-                                activity.editorView.getSyntaxLanguage()
-                            } else {
-                                tab.syntaxLangOverride ?: SyntaxHighlighter.detectLanguage(tab.title, tab.lines.firstOrNull { it.isNotBlank() } ?: "")
-                            }
-                            MainActivity.applyPostNotionPublishMetadata(
-                                tab = tab,
-                                publishedPageId = outcome.notionPageId,
-                                publishedTitle = postTitle,
-                                currentLang = currentLang
-                            )
-                            if (tab.uri == null && tab.webDavUrl == null && tab.remoteGitHubPath == null) {
-                                tab.isModified = false
-                            }
-                            if (activity.tabs.getOrNull(activity.currentTabIndex) === tab) {
-                                activity.editorView.refreshLanguageDetection()
-                                activity.editorView.invalidate()
-                            }
-                            activity.rebuildTabBar()
-                            activity.updateInteractiveStatusBar()
-                            activity.saveOpenTabsState()
-                            dialogShell.findViewWithTag<TextView>("dialog_shell_title")?.text =
-                                activity.getString(R.string.publish_dialog_title, tab.title)
-                            rbNotionUpdate.isChecked = true
-                            notionParentLoadedToken = null
-                            updateActionButtonsForTarget(targetSpinner.selectedItemPosition)
-                            if (activity.isFileExplorerSidebarInitialized()) {
-                                val savedPageId = outcome.notionPageId ?: tab.notionPageId
-                                val savedParentId = if (outcome.notionAction == NotionPublishAction.UPDATED_EXISTING) {
-                                    null
-                                } else {
-                                    effectiveParentId ?: EditorSettings.notionParentPageId
-                                }
-                                if (!savedPageId.isNullOrBlank()) {
-                                    activity.fileExplorerSidebar.notifyNotionPageSaved(savedPageId, postTitle, savedParentId)
-                                } else {
-                                    activity.fileExplorerSidebar.scheduleNotionRefresh()
-                                }
-                            }
-                        }
-                        val hasPublishedUrl = !outcome.publishedUrl.isNullOrEmpty()
-                        if (hasPublishedUrl) {
+                PublishDialogOption.HTML_CLIPBOARD -> {
+                    val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
+                    activity.editorView.saveToActiveTab()
+                    val rawMd = tab.lines.joinToString("\n")
+                    isPublishing = true
+                    btnRun.isEnabled = false
+                    btnRun.alpha = 0.5f
+                    activity.lifecycleScope.launch(Dispatchers.IO) {
+                        val htmlBody = PublishManager.buildRichHtmlForClipboard(postTitle, rawMd)
+                        withContext(Dispatchers.Main) {
+                            if (activity.isFinishing || activity.isDestroyed) return@withContext
                             val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            cm.setPrimaryClip(ClipData.newPlainText("Published URL", outcome.publishedUrl))
-                        }
-                        isPublishing = false
-                        if (dialog.isShowing) {
-                            try {
-                                dialog.dismiss()
-                            } catch (_: Exception) {
-                            }
-                        }
-                        val toastMsg = if (targetType == PublishTargetType.NOTION) {
-                            if (hasPublishedUrl) {
-                                when (outcome.notionAction) {
-                                    NotionPublishAction.UPDATED_EXISTING ->
-                                        activity.getString(R.string.toast_publish_notion_updated_copied)
-                                    NotionPublishAction.CREATED_NEW ->
-                                        activity.getString(R.string.toast_publish_notion_created_copied)
-                                    NotionPublishAction.RECREATED_AFTER_404, null ->
-                                        outcome.message
+                            cm.setPrimaryClip(ClipData.newHtmlText(postTitle, rawMd, htmlBody))
+                            isPublishing = false
+                            if (dialog.isShowing) {
+                                try {
+                                    dialog.dismiss()
+                                } catch (_: Exception) {
                                 }
-                            } else {
-                                outcome.message
                             }
-                        } else if (hasPublishedUrl) {
-                            activity.getString(R.string.toast_publish_url_copied)
-                        } else {
-                            outcome.message
+                            Toast.makeText(activity, activity.getString(R.string.publish_html_copied), Toast.LENGTH_SHORT).show()
                         }
-                        Toast.makeText(activity, toastMsg, Toast.LENGTH_SHORT).show()
-                    } else {
-                        isPublishing = false
-                        btnRun.isEnabled = true
-                        btnRun.isClickable = true
-                        btnRun.alpha = 1f
-                        progressTv.setTextColor(theme.errorText)
-                        progressTv.text = outcome.message
-                        activity.showSmartNotification(outcome.message, isLongError = true)
+                    }
+                    return@setOnClickListener
+                }
+                PublishDialogOption.WORDPRESS -> {
+                    val postTitle = titleInput.text.toString().trim().ifEmpty { defaultTitle }
+                    val isDraft = rbDraft.isChecked
+                    activity.editorView.saveToActiveTab()
+                    val rawMd = tab.lines.joinToString("\n")
+
+                    isPublishing = true
+                    btnRun.isEnabled = false
+                    btnRun.isClickable = false
+                    btnRun.alpha = 0.5f
+                    progressTv.setTextColor(theme.infoText)
+                    progressTv.text = activity.getString(R.string.publish_preparing)
+
+                    activity.lifecycleScope.launch(Dispatchers.IO) {
+                        val outcome = PublishManager.publish(
+                            activity,
+                            PublishRequest(
+                                target = PublishTargetType.WORDPRESS,
+                                title = postTitle,
+                                rawMarkdown = rawMd,
+                                originalFileName = tab.title,
+                                isDraft = isDraft,
+                                webDavFileUrl = tab.webDavUrl
+                            )
+                        ) { msg ->
+                            activity.runOnUiThread {
+                                if (dialog.isShowing) {
+                                    progressTv.text = msg
+                                }
+                            }
+                        }
+
+                        withContext(Dispatchers.Main) {
+                            if (activity.isFinishing || activity.isDestroyed) return@withContext
+                            if (outcome.success) {
+                                val hasPublishedUrl = !outcome.publishedUrl.isNullOrEmpty()
+                                if (hasPublishedUrl) {
+                                    val cm = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                    cm.setPrimaryClip(ClipData.newPlainText("Published URL", outcome.publishedUrl))
+                                }
+                                isPublishing = false
+                                if (dialog.isShowing) {
+                                    try {
+                                        dialog.dismiss()
+                                    } catch (_: Exception) {
+                                    }
+                                }
+                                val toastMsg = if (hasPublishedUrl) {
+                                    activity.getString(R.string.toast_publish_url_copied)
+                                } else {
+                                    outcome.message
+                                }
+                                Toast.makeText(activity, toastMsg, Toast.LENGTH_SHORT).show()
+                            } else {
+                                isPublishing = false
+                                btnRun.isEnabled = true
+                                btnRun.isClickable = true
+                                btnRun.alpha = 1f
+                                progressTv.setTextColor(theme.errorText)
+                                progressTv.text = outcome.message
+                                activity.showSmartNotification(outcome.message, isLongError = true)
+                            }
+                        }
                     }
                 }
             }

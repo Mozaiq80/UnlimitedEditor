@@ -146,10 +146,15 @@ object PublishManager {
         return s.trimEnd('/')
     }
 
-    fun testWordPressConnection(context: Context): PublishOutcome {
-        val siteUrl = normalizeWordPressRoot(EditorSettings.wpSiteUrl)
-        val user = EditorSettings.wpUsername.trim()
-        val appPass = EditorSettings.wpAppPassword.trim()
+    fun testWordPressConnection(
+        context: Context,
+        siteUrlOverride: String? = null,
+        usernameOverride: String? = null,
+        appPasswordOverride: String? = null
+    ): PublishOutcome {
+        val siteUrl = normalizeWordPressRoot(siteUrlOverride ?: EditorSettings.wpSiteUrl)
+        val user = (usernameOverride ?: EditorSettings.wpUsername).trim()
+        val appPass = (appPasswordOverride ?: EditorSettings.wpAppPassword).trim()
         if (siteUrl.isEmpty() || user.isEmpty() || appPass.isEmpty()) {
             return PublishOutcome(false, context.getString(R.string.publish_wp_config_required))
         }
@@ -195,9 +200,13 @@ object PublishManager {
         }
     }
 
-    fun testGitHubConnection(context: Context): PublishOutcome {
-        val repo = EditorSettings.ghOwnerRepo.trim().removePrefix("https://github.com/").trim('/')
-        val token = EditorSettings.ghToken.trim()
+    fun testGitHubConnection(
+        context: Context,
+        repoOverride: String? = null,
+        tokenOverride: String? = null
+    ): PublishOutcome {
+        val repo = (repoOverride ?: EditorSettings.ghOwnerRepo).trim().removePrefix("https://github.com/").trim('/')
+        val token = (tokenOverride ?: EditorSettings.ghToken).trim()
         if (repo.isEmpty() || token.isEmpty()) {
             return PublishOutcome(false, context.getString(R.string.publish_gh_config_required))
         }
@@ -267,9 +276,13 @@ object PublishManager {
         return trimmed
     }
 
-    fun testNotionConnection(context: Context): PublishOutcome {
-        val token = EditorSettings.notionToken.trim()
-        val parentId = normalizeNotionPageId(EditorSettings.notionParentPageId)
+    fun testNotionConnection(
+        context: Context,
+        tokenOverride: String? = null,
+        parentIdOverride: String? = null
+    ): PublishOutcome {
+        val token = (tokenOverride ?: EditorSettings.notionToken).trim()
+        val parentId = normalizeNotionPageId(parentIdOverride ?: EditorSettings.notionParentPageId)
         if (token.isEmpty() || parentId.isEmpty()) {
             return PublishOutcome(false, context.getString(R.string.publish_notion_config_required))
         }
@@ -1079,13 +1092,17 @@ object PublishManager {
         }
     }
 
-    private fun copyAsRichHtml(
+    fun buildRichHtmlForClipboard(title: String, rawMarkdown: String): String {
+        return "<h1>${MarkdownConverter.escapeHtmlText(title)}</h1>\n" + MarkdownConverter.toHtml(rawMarkdown)
+    }
+
+    internal fun copyAsRichHtml(
         context: Context,
         req: PublishRequest,
         onProgress: (String) -> Unit
     ): PublishOutcome {
         onProgress(context.getString(R.string.publish_html_converting))
-        val htmlBody = "<h1>${req.title}</h1>\n" + MarkdownConverter.toHtml(req.rawMarkdown)
+        val htmlBody = buildRichHtmlForClipboard(req.title, req.rawMarkdown)
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         cm.setPrimaryClip(ClipData.newHtmlText(req.title, req.rawMarkdown, htmlBody))
         return PublishOutcome(true, context.getString(R.string.publish_html_copied))

@@ -99,7 +99,7 @@
     <string name="menu_file_save">저장 (Ctrl+S)</string>
     <string name="menu_file_save_as">다른 이름으로 저장 (Ctrl+Shift+S)</string>
     <string name="menu_file_upload_webdav">WebDAV에 업로드 (Ctrl+Shift+U)</string>
-    <string name="menu_file_publish">외부 발행 / 게시 (Ctrl+P)</string>
+    <string name="menu_file_publish">인쇄 / 내보내기 / 발행 (Ctrl+P)</string>
     <string name="menu_file_close_tab">현재 탭 닫기 (Ctrl+W)</string>
     <string name="menu_file_exit">종료 (Ctrl+Q)</string>
 
@@ -145,7 +145,7 @@
     <string name="welcome_line_4">3. 원격 저장소 통합 (WebDAV · GitHub · Notion): Ctrl+Shift+O로 불러오고, Ctrl+Shift+U로 다른 저장소에 저장</string>
     <string name="welcome_line_5">4. 정규식 치환·줄 필터링: 정규식 찾기/바꾸기(Ctrl+F/H) 및 일치하는 줄 새 탭 추출(Ctrl+Shift+F)</string>
     <string name="welcome_line_6">5. WinMerge 좌우 Diff/병합·인코딩 전환: 두 탭 비교/병합(Ctrl+D) 및 UTF-8/EUC-KR 전환(Ctrl+E)</string>
-    <string name="welcome_line_7">6. 마크다운·외부 발행·버그 제보: 미리보기(Ctrl+Shift+P), WP/GitHub/Notion 발행(Ctrl+P 발행 설정에서 복사한 통합 토큰과 32자리 Page ID 입력), 버그 제보(도구 &gt; 앱 정보)</string>
+    <string name="welcome_line_7">6. 마크다운·인쇄/발행·버그 제보: 미리보기(Ctrl+Shift+P), 인쇄/PDF·WordPress·HTML 복사(Ctrl+P), WebDAV/GitHub/Notion/WordPress 통합 관리는 외부 계정 / 서버 설정, 버그 제보(도구 &gt; 앱 정보)</string>
     <string name="welcome_line_8">7. 테마 (Ctrl+T 또는 상태바): 산뜻, 민트, 세피아, 다크, 전자잉크, 콘솔 크롬 (Y2K)</string>
 
     <!-- Themes -->
@@ -175,7 +175,7 @@
 
     <!-- Shortcut Help (F1) -->
     <string name="shortcut_help_title">U.E. 전체 단축키 안내</string>
-    <string name="shortcut_help_body">[탐색 및 DeX 포커스]\nF1 : 단축키 일람 보기\nF6 / Shift + F6 : UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)\nF10 : 상단 통합 메뉴(≡) 열기 / 닫기\nEsc : 팝업 / 다이얼로그 / 사이드바 닫기 또는 선택 해제\nCtrl + K : 커맨드 팔레트 열기\nCtrl + \\ : 파일 탐색기 사이드바 토글\nCtrl + , : 환경설정 열기\n\n[파일, 탭 및 클라우드]\nCtrl + N / O : 새 탭 / 파일 열기\nCtrl + R / F5 : 원본에서 다시 불러오기 (로컬 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 최근 파일 목록\nCtrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장\nCtrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 외부 발행 (워드프레스 / GitHub / Notion / HTML)\nCtrl + Shift + P : 마크다운 / 코드 / 원문 미리보기\nCtrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료\nCtrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환\n\n[편집, 검색 및 필터링]\nCtrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행\nCtrl + M : 범위 선택 모드 토글\nCtrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기\nTab / Shift + Tab : 들여쓰기 / 내어쓰기\nCtrl + ← / → (+Shift) : 단어 단위 이동 (Shift: 선택)\nCtrl + Backspace / Delete : 이전 / 다음 단어 삭제\nCtrl + Home / End (+Shift) : 문서 맨 처음 / 끝 이동 (Shift: 선택)\nHome / End / PageUp / PageDown (+Shift) : 줄 / 페이지 이동 (Shift: 선택)\nCtrl + Shift + I : 이미지 삽입 (사진 선택기)\nCtrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)\nCtrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)\nCtrl + G : 줄 / 칸 번호 이동\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 마크다운 체크박스 / 제목 1~3 / 코드 블록\n/ : 슬래시 명령 팝업 (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN 제외)\nVolume Up / Down : 페이지 스크롤 (설정 활성화 시)\n\n[북마크, 비교 및 도구]\nCtrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록\nF2 / Shift + F2 : 다음 / 이전 북마크 이동\nCtrl + D : 두 파일 비교 / 병합 (WinMerge)\nDiff 내부 : ↑/↓ 한 줄 · Shift+↑/↓ (Alt/Ctrl+↑/↓) 블록 · Alt/Ctrl+←/→ 병합 · Ctrl+Z/Y (Ctrl+Shift+Z) 실행 취소/다시 실행 · F6 패널 · Enter 편집 · Tab 들여쓰기 · Esc/F8 닫기 · Ctrl+T 테마\nCtrl + I / Ctrl + Shift + G : 문서 통계\nCtrl + E : 인코딩 전환\nCtrl + T : 테마 순환 변경\nCtrl + L : 줄번호 표시 전환\nCtrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
+    <string name="shortcut_help_body">[탐색 및 DeX 포커스]\nF1 : 단축키 일람 보기\nF6 / Shift + F6 : UI 영역 순환 포커스 (에디터 · 메뉴 · 탭 · 퀵 바)\nF10 : 상단 통합 메뉴(≡) 열기 / 닫기\nEsc : 팝업 / 다이얼로그 / 사이드바 닫기 또는 선택 해제\nCtrl + K : 커맨드 팔레트 열기\nCtrl + \\ : 파일 탐색기 사이드바 토글\nCtrl + , : 환경설정 열기\n\n[파일, 탭 및 클라우드]\nCtrl + N / O : 새 탭 / 파일 열기\nCtrl + R / F5 : 원본에서 다시 불러오기 (로컬 / WebDAV / GitHub / Notion)\nCtrl + Shift + R : 최근 파일 목록\nCtrl + Shift + O : 원격 저장소에서 불러오기 (WebDAV / GitHub / Notion)\nCtrl + S / Ctrl + Shift + S : 저장 / 다른 이름으로 저장\nCtrl + Shift + U : 다른 저장소에 저장 (WebDAV / GitHub / Notion / SAF)\nCtrl + P : 인쇄 / PDF 저장 / WordPress 발행 / HTML 복사\nCtrl + Shift + P : 마크다운 / 코드 / 원문 미리보기\nCtrl + W / Ctrl + Q : 현재 탭 닫기 / 프로그램 종료\nCtrl + Tab / Ctrl + Shift + Tab : 다음 / 이전 탭 전환\n\n[편집, 검색 및 필터링]\nCtrl + Z / Ctrl + Y (또는 Ctrl+Shift+Z) : 실행 취소 / 다시 실행\nCtrl + M : 범위 선택 모드 토글\nCtrl + A / C / X / V : 전체선택 / 복사 / 잘라내기 / 붙여넣기\nTab / Shift + Tab : 들여쓰기 / 내어쓰기\nCtrl + ← / → (+Shift) : 단어 단위 이동 (Shift: 선택)\nCtrl + Backspace / Delete : 이전 / 다음 단어 삭제\nCtrl + Home / End (+Shift) : 문서 맨 처음 / 끝 이동 (Shift: 선택)\nHome / End / PageUp / PageDown (+Shift) : 줄 / 페이지 이동 (Shift: 선택)\nCtrl + Shift + I : 이미지 삽입 (사진 선택기)\nCtrl + F / Ctrl + H : 찾기 및 바꾸기 (정규식 지원)\nCtrl + Shift + F : 줄 필터링 (패턴 일치 줄 추리기)\nCtrl + G : 줄 / 칸 번호 이동\nCtrl + Shift + C / Ctrl + 1·2·3 / Ctrl + Shift + K : 마크다운 체크박스 / 제목 1~3 / 코드 블록\n/ : 슬래시 명령 팝업 (Markdown: /h1~/h3, /todo, /note, /tip, /warn, /table, /code, /date · Kotlin/Java: /fun, /class, /if, /for, /try · JSON: /obj, /arr · HTML/XML: /div, /a, /img, /table · PLAIN 제외)\nVolume Up / Down : 페이지 스크롤 (설정 활성화 시)\n\n[북마크, 비교 및 도구]\nCtrl + B / Ctrl + Shift + B : 현재 줄 북마크 토글 / 목록\nF2 / Shift + F2 : 다음 / 이전 북마크 이동\nCtrl + D : 두 파일 비교 / 병합 (WinMerge)\nDiff 내부 : ↑/↓ 한 줄 · Shift+↑/↓ (Alt/Ctrl+↑/↓) 블록 · Alt/Ctrl+←/→ 병합 · Ctrl+Z/Y (Ctrl+Shift+Z) 실행 취소/다시 실행 · F6 패널 · Enter 편집 · Tab 들여쓰기 · Esc/F8 닫기 · Ctrl+T 테마\nCtrl + I / Ctrl + Shift + G : 문서 통계\nCtrl + E : 인코딩 전환\nCtrl + T : 테마 순환 변경\nCtrl + L : 줄번호 표시 전환\nCtrl + + / Ctrl + - / Ctrl + 0 : 글자 크기 확대 / 축소 / 초기화</string>
 
     <!-- About & Support Dialog -->
     <string name="about_title">앱 정보 및 후원</string>
@@ -209,7 +209,7 @@
     <string name="sc_desc_md_smart_list">스마트 리스트 자동 이어쓰기 / 탈출</string>
     <string name="sc_desc_diff">좌우 Diff 비교</string>
     <string name="sc_desc_webdav">WebDAV 원격 탐색기</string>
-    <string name="sc_desc_publish">외부 발행 (WP / GitHub / Notion)</string>
+    <string name="sc_desc_publish">인쇄 / PDF 저장 / WordPress / HTML 복사</string>
     <string name="sc_desc_bookmark_toggle">현재 줄 북마크 토글</string>
     <string name="sc_desc_bookmark">다음 / 이전 책갈피 이동</string>
     <string name="sc_desc_focus_menu">상단 통합 메뉴(≡) 열기 / 닫기</string>
@@ -257,7 +257,7 @@
     <string name="cmd_change_encoding">인코딩 변경</string>
     <string name="cmd_line_ending">줄바꿈 변환 (LF/CRLF)</string>
     <string name="cmd_syntax_lang">구문 강조 언어 선택</string>
-    <string name="cmd_publish">외부 발행 (WordPress / GitHub / Notion)</string>
+    <string name="cmd_publish">인쇄 / 내보내기 / 발행 (PDF · WordPress · HTML)</string>
     <string name="cmd_app_lock">앱 잠금</string>
     <string name="cmd_settings">설정</string>
     <string name="cmd_shortcuts">단축키 도움말</string>
@@ -550,7 +550,7 @@
     <string name="publish_mode_publish">즉시발행 (Publish)</string>
     <string name="publish_detected_images">감지된 마크다운 이미지: %1$d개 (발행 시 자동 업로드 및 경로 치환)</string>
     <string name="publish_target_platform_label">발행 대상 플랫폼</string>
-    <string name="publish_dialog_title">외부 발행 / 게시 (%1$s)</string>
+    <string name="publish_dialog_title">인쇄 / 내보내기 / 발행 (%1$s)</string>
     <string name="publish_btn_execute">발행 실행</string>
     <string name="publish_preparing">발행 준비 중...</string>
     <string name="toast_publish_url_copied">게시 완료! URL이 클립보드에 복사되었습니다.</string>
@@ -713,7 +713,7 @@
     <string name="tooltip_menu">메뉴 (F10)</string>
     <string name="tooltip_sidebar">파일 탐색기 (Ctrl+\\)</string>
     <string name="tooltip_find">찾기 (Ctrl+F)</string>
-    <string name="tooltip_publish">발행 (Ctrl+P)</string>
+    <string name="tooltip_publish">인쇄 / 내보내기 / 발행 (Ctrl+P)</string>
     <string name="tooltip_scrap">클립보드 스크랩 모드</string>
     <string name="tooltip_key_tab">들여쓰기 (Tab)</string>
     <string name="tooltip_key_esc">취소 / 선택 해제 (Esc)</string>
@@ -899,5 +899,13 @@
     <string name="btn_save_as_utf8">UTF-8로 저장</string>
     <string name="btn_save_anyway">그대로 저장</string>
     <string name="publish_gh_conflict_error">충돌 발생 (HTTP %1$d): 파일을 연 이후 원격 GitHub 파일이 변경되었습니다. 원본에서 다시 불러온 뒤 저장해 주세요.</string>
+    <string name="publish_target_print_pdf">인쇄 / PDF 저장</string>
+    <string name="publish_target_html_clipboard">HTML 클립보드 복사</string>
+    <string name="publish_btn_print_pdf">인쇄 / PDF 저장</string>
+    <string name="publish_btn_copy_html">HTML 복사</string>
+    <string name="publish_print_pdf_info">Android 기본 인쇄/PDF 저장 창을 호출합니다. 확장자별 미리보기 규칙(.md 서식, .txt 원문, 코드 고정폭)이 그대로 적용됩니다.</string>
+    <string name="publish_html_info_desc">현재 문서를 서식 포함 HTML로 변환해 클립보드에 복사합니다. 블로그나 에디터에 바로 붙여넣을 수 있습니다.</string>
+    <string name="toast_print_unavailable">이 기기에서 인쇄 서비스를 사용할 수 없습니다.</string>
+    <string name="toast_print_failed">인쇄를 시작할 수 없습니다: %1$s</string>
     <string name="err_webdav_conflict_412">충돌 발생 (HTTP 412): 원격 WebDAV 파일이 다른 곳에서 수정되었습니다. 다시 불러온 뒤 저장해 주세요.</string>
 </resources>

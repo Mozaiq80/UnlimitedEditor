@@ -16,7 +16,7 @@
   <li><strong>Unified Remote Storage (WebDAV · GitHub · Notion):</strong> Open from remote storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> and save to another storage with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>.</li>
   <li><strong>Regex Replace &amp; Line Filter:</strong> Run regex find/replace (<kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd>) and extract matching lines to a new tab (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</li>
   <li><strong>Side-by-Side Diff &amp; Encoding:</strong> Compare and merge two tabs (<kbd>Ctrl</kbd>+<kbd>D</kbd>) with line-level inline editing (tap / <code>✎</code>), inline diff highlights, similar-line alignment, Ignore Whitespace / Blank Lines toggles, and a vertical location minimap (<code>Center / Left / Hide</code>), and switch encodings like UTF-8/EUC-KR (<kbd>Ctrl</kbd>+<kbd>E</kbd>).</li>
-  <li><strong>Markdown, Publishing, Feedback &amp; Updates:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, publish to WordPress/GitHub/Notion with <kbd>Ctrl</kbd>+<kbd>P</kbd>, report bugs or check for updates manually via <strong>≡ &gt; Tools &gt; About &amp; Support</strong>, and toggle automatic daily update checks in Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
+  <li><strong>Markdown, Printing/Publishing, Feedback &amp; Updates:</strong> Preview with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd>, print/save as PDF, publish to WordPress, or copy rich HTML with <kbd>Ctrl</kbd>+<kbd>P</kbd>, report bugs or check for updates manually via <strong>≡ &gt; Tools &gt; About &amp; Support</strong>, and toggle automatic daily update checks in Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>).</li>
 </ol>
 
 <hr>
@@ -52,7 +52,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown Checkbox (<code>[] </code>/<code>[ ] </code> auto-expand) / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
     <tr><td><kbd>/</kbd></td><td>Slash command popup (<code>↑/↓</code> select, <code>Enter</code> insert, <code>Esc</code> close; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · Supported only in <code>MARKDOWN</code>, <code>KOTLIN_JAVA</code>, <code>JSON</code>, <code>HTML_XML</code>; other languages return empty)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code / Plain Preview</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Print / Save as PDF · WordPress · Copy HTML</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom In / Zoom Out / Reset Font Size</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Cycle Theme: Fresh Light · Mint Paper · Sepia · Dark · E-Ink · Console Chrome (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Settings</td></tr>
@@ -65,8 +65,8 @@
 <hr>
 
 <h2>3. External Accounts / Server Settings &amp; Publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
-<p>Manage <strong>WebDAV · GitHub · Notion · WordPress</strong> together in the unified 4-tab dialog under <strong>≡ &gt; Tools &gt; External Accounts / Server Settings</strong> (or <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
-<p><strong>4-Mode Unified File Explorer (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> Switch between <strong>SAF · WebDAV · GitHub · Notion</strong> in the sidebar to browse, open, rename/delete (<code>⋮</code>/long-press), and save the current tab directly to the selected storage.</p>
+<p>Manage <strong>WebDAV · GitHub · Notion · WordPress</strong> together in the unified 4-tab dialog under <strong>≡ &gt; Tools &gt; External Accounts / Server Settings</strong> (or <kbd>Ctrl</kbd>+<kbd>K</kbd>). Each tab provides its own connection test button and keeps saved KeyStore-encrypted secrets when left blank.</p>
+<p><strong>4-Mode Unified File Explorer (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> Switch between <strong>SAF · WebDAV · GitHub · Notion</strong> in the sidebar to browse, open, rename/delete (<code>⋮</code>/long-press), and save the current tab directly to the selected storage (use <kbd>Ctrl</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> for GitHub &amp; Notion sync).</p>
 
 <h3>1. WordPress</h3>
 <ol>
@@ -88,7 +88,7 @@
   <li>Open <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), tap <code>+ New connection</code> → choose <code>API token</code> → <code>Create connection</code>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the <strong>Internal Integration Secret</strong> (<code>ntn_...</code> or <code>secret_...</code>).</li>
   <li>Leave <code>Developer tools</code>, open a regular Notion parent page, and add your connection via <code>••• &gt; Connections</code> at the top right. (Note: In Samsung Internet, switch to <strong>Mobile view</strong> to see the menu; Chrome works in both mobile and desktop modes.)</li>
   <li>Return to U.E.'s <strong>External Accounts / Server Settings &gt; Notion</strong> tab — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
-  <li>Tap <strong>[Test Notion Connection]</strong> to verify. When publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>), you can switch the <strong>Target Parent Page</strong> dropdown to publish directly under the root page or any subfolder.</li>
+  <li>Tap <strong>[Test Notion Connection]</strong> inside the Notion tab to verify. Then open, edit, save, rename, or delete Notion pages directly via the sidebar (<kbd>Ctrl</kbd>+<kbd>\</kbd>), <kbd>Ctrl</kbd>+<kbd>S</kbd>, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>, or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>. (<kbd>Ctrl</kbd>+<kbd>P</kbd> is dedicated to Print / Save as PDF, WordPress publishing, and HTML clipboard copy.)</li>
 </ol>
 
 <hr>

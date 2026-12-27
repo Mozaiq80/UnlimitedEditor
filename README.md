@@ -1,4 +1,4 @@
-# U.E. (UnlimitedEditor) v2.0.1
+# U.E. (UnlimitedEditor) v2.0.2
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -38,7 +38,7 @@
 - **Notepad++ 스타일 세션 복원:** 열린 탭, 미저장 초안(`session_drafts`), 커서 및 스크롤 위치 영구 보존
 - **SAF 원본 파일 직접 열기 및 덮어쓰기:** 안드로이드 표준 SAF(`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)를 통해 Google Drive, OneDrive, NAS 등 클라우드 및 외부 저장소 원본 파일 직접 열기·덮어쓰기
 - **NAS WebDAV 동기화 (`Ctrl+Shift+O` / `U`):** 원격 디렉터리 탐색, 열기, 저장 및 업로드
-- **외부 발행 (`Ctrl+P`):** WordPress, GitHub, Notion 발행 및 HTML 클립보드 복사
+- **인쇄 / 내보내기 / 발행 (`Ctrl+P`):** Android 기본 인쇄 / PDF 저장, WordPress 발행 및 서식 포함 HTML 클립보드 복사
 - **외부 파일/공유 연결 & 스크랩:**
   - `ACTION_VIEW` / `ACTION_EDIT` / `ACTION_SEND` 수신 및 외부 공유 수신 시 타임스탬프 자동 기록 옵션
   - 클립보드 자동 수집 스크랩 모드 및 드래그 앤 드롭 텍스트 수신 지원
@@ -55,10 +55,11 @@
 
 ---
 
-## 버전별 업데이트 이력 (v1.0.0 ~ v2.0.1)
+## 버전별 업데이트 이력 (v1.0.0 ~ v2.0.2)
 
 | 버전 | 주요 변경 사항 |
 | :--- | :--- |
+| **v2.0.2** | • **`Ctrl+P` 인쇄 / PDF 저장 도입 & 다이얼로그 정비:** `PrintManager` + `WebView` 기반 인쇄/PDF 저장을 추가하고 `Print / Export / Publish` 메뉴를 3종(인쇄/PDF · WordPress · HTML 클립보드 복사)으로 정리<br>• **인쇄 무반응 및 `Can print only from an activity` 오류 수정:** Detached `WebView`의 `view.post` 미실행을 메인 `Looper` 게시(`Handler(Looper.getMainLooper()).post`)로 수정하고, 비시스템 언어(`createConfigurationContext`) 환경에서 `MainActivity.getSystemService(Context.PRINT_SERVICE)`를 원본 Activity 컨텍스트로 위임 및 `ContextWrapper` 언래핑(`resolveActivity`)·예외/미지원 원인 알림 추가<br>• **인쇄/PDF 잘림 방지 CSS & `PrintAttributes` 보강:** `@page { margin: 15mm; }`, `@media print` 흰 배경(`#ffffff`)/검은 글씨(`#111111`) 강제, 긴 코드·텍스트·URL 줄바꿈(`pre-wrap`, `overflow-wrap: anywhere`, `word-break: break-word`) 및 `table-layout: fixed`·이미지 `max-width: 100%` 적용, 표준 여백(`591 mils`) 및 로케일 기반 A4/Letter 자동 선택<br>• **4탭 외부 계정/서버 설정 테스트 연동 & 동기화:** `WebDAV · GitHub · Notion · WordPress` 실시간 연결 테스트와 사이드바 미설정 탭 연동, 7개 언어 `strings.xml`/HTML 가이드 동기화 및 회귀 테스트 확충 |
 | **v2.0.1** | • **월간일정표 영문 일정 조기 등록 버그 수정:** 마크다운 월간일정표(`te-mode: monthly`) 상단 표 입력 시 띄어쓰기·짧은 멈춤(650ms 디바운스)만으로 일정이 조기 등록·링크 치환되던 문제를 수정(Enter·셀/줄 이탈·저장/미리보기 시점에만 동기화, 하단 상세 400ms 디바운스 유지) |
 | **v2.0.0** | • **앱 표시 이름 `U.E.` 리브랜딩 & 어댑티브 아이콘 개편:** 7개 언어 `strings.xml`·HTML 사용 설명서·`AndroidManifest.xml` 표시 이름을 `U.E.`로 통일(`applicationId` 및 `T.E.-vX.Y.Z-release.apk` 파일명 규칙 유지)하고 어댑티브 런처 아이콘을 개선<br>• **8종 스마트 마크다운 템플릿 (`MarkdownTemplates.kt`) & 인터랙티브 미리보기:** 빈 화면 빠른 시작·`파일 > 템플릿으로 새 파일...`·`Ctrl+K`에서 `일기장`(D-Day 자동 계산)·`주간일정표`(행 확장+클릭 취소선)·`월간일정표`(달력 요약 링크)·`회의록`(`@담당자` 액션 아이템 양방향 동기화)·`독서노트`(진행률·완독일·별점)·`회고`(KPT+자가 점검 평균/SVG 차트)·`체크리스트`(필수 게이트 `READY`)·`포모도로`(60분 블록/세션/시계·고양이 SVG) 지원 및 미리보기 `[원문 편집]`·YAML `te-sync: true` 숨김 지원<br>• **슬래시 명령 팝업 (`SlashCommandProvider.kt` / `/`):** `MARKDOWN`(`/h1`~`/h3`, `/todo`, `/note`, `/tip`, `/warn`, `/table`, `/code`, `/date`) · `KOTLIN_JAVA`(`/fun`, `/class`, `/if`, `/for`, `/try`) · `JSON`(`/obj`, `/arr`) · `HTML_XML`(`/div`, `/a`, `/img`, `/table`) 4개 언어에서 `/` 단독 입력 시 즉시 스니펫 삽입 (`PLAIN` 및 기타 언어 비개입)<br>• **UI·편집·Diff 반응형 고도화:** 600dp 이하 Diff 세로 상하 분할(동기화 스크롤) 및 Diff 키보드 탐색/편집 강화, 언어별 동적 폰 터치 퀵바(주석 토글·타임스탬프·괄호 쌍), 도구 그리드 메뉴 개편, 탭 이름 변경 시 확장자/문법 빠른 선택 추가<br>• **원격 저장 충돌 방지 & 인코딩 데이터 보호:** Notion 미지원/중첩 블록 포함 시 덮어쓰기 차단, GitHub 원격 충돌 및 WebDAV HTTP `412` 충돌 감지, WebDAV 비암호화 HTTP 경고, 저장 인코딩으로 표현 불가 문자 감지 시 UTF-8 전환 안내 다이얼로그 추가<br>• **7개 언어 리소스·가이드 동기화 & 회귀 테스트 대폭 확충:** 7개 언어 `strings.xml`·`guide_*.html` 전면 동기화(하드코딩 UI 한글 0건) 및 `FullFeatureVerificationTest.kt` 단위 테스트 대폭 보강 |
 | **v1.8.6** | • **Diff 뷰어 줄 단위 인라인 편집:** 좌/우 줄 탭(또는 `✎`)으로 반대쪽을 보며 하단 인라인 편집 바에서 즉시 수정(빈 패딩 줄 삽입 안전 처리, 차이·인라인 하이라이트·미니맵 실시간 재계산, 병합 작업과 통합된 `Ctrl+Z`/`Y` Undo/Redo)<br>• **마크다운 체크박스 자동 치환:** `Lang.MARKDOWN` 모드에서 줄 맨 앞 `[] ` / `[ ] ` 입력 시 `- [ ] `로 자동 치환(들여쓰기 보존, 단일 Undo, 한글 IME 조합 보호, `Lang.PLAIN` 등 타 언어 미개입)<br>• **GitHub(`[G]`) · Notion(`[N]`) 탭 새로고침(`Ctrl+R`/`F5`) 및 Notion 발행 UX 개선:** 원격 탭 원본 재로딩 분기 지원, Notion 발행(`Ctrl+P`) 버튼 연타 중복 방지·진행 문구 정확화·성공 시 다이얼로그 즉시 닫힘 및 업데이트/신규 발행 구분 토스트 표시<br>• **`UpdateChecker` 언어별 릴리즈 노트 & 마크다운 서식 렌더링:** 앱 언어별 섹션(`KR`/`EN` 등) 자동 추출, 헤더·굵게·인라인 코드·리스트 `Spannable` 변환 및 `ScrollView` 스크롤 지원<br>• **Soft Material / Zen Round UI 다듬기 & 4단계 모듈 분리:** 6종 테마 호환 알약형 활성 탭·둥근 칩/입력창·부드러운 `1dp` 구분선 적용 및 `MainActivity.kt`를 `EditorDialogs` · `RemoteStorageController` · `TabSessionManager` · `MainChromeController`로 분리(7,799줄 → 3,416줄)<br>• **외부 계정 / 서버 설정 4탭 통합 & 어댑티브 런처 아이콘:** `WebDAV · GitHub · Notion · WordPress` 계정을 단일 4탭 다이얼로그로 통합(`도구` 메뉴·`Ctrl+K` 중복 제거)하고, 순수 VectorDrawable 기반 어댑티브 런처 아이콘(시안 3 Diff & Paper Card, 모노크롬 포함) 적용 |
@@ -103,8 +104,8 @@
 ```
 
 ### 출력 APK 위치
-- **디버그:** `app\build\outputs\apk\debug\T.E.-v2.0.1-debug.apk`
-- **릴리스:** `app\build\outputs\apk\release\T.E.-v2.0.1-release.apk`
+- **디버그:** `app\build\outputs\apk\debug\T.E.-v2.0.2-debug.apk`
+- **릴리스:** `app\build\outputs\apk\release\T.E.-v2.0.2-release.apk`
 
 ---
 

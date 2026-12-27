@@ -16,7 +16,7 @@
   <li><strong>统一远程存储 (WebDAV · GitHub · Notion)：</strong>通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> 从远程存储打开，通过 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 保存到其他存储。</li>
   <li><strong>正则替换与行过滤：</strong><kbd>Ctrl</kbd>+<kbd>F</kbd>/<kbd>H</kbd> 正则查找替换，<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> 提取匹配行到新标签页。</li>
   <li><strong>左右 Diff 对比与编码切换：</strong><kbd>Ctrl</kbd>+<kbd>D</kbd> 并排对比合并（支持点击/<code>✎</code> 行内直接编辑、行内差异高亮、相似行自动对齐、忽略空格/空行切换及纵向差异缩略图 <code>居中/左侧/隐藏</code>），<kbd>Ctrl</kbd>+<kbd>E</kbd> 切换 UTF-8/EUC-KR 等编码。</li>
-  <li><strong>Markdown、发布、反馈与更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 发布，可在<strong>≡ &gt; 工具 &gt; 关于与支持</strong>提交错误报告或手动检查更新，在设置（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中开关每日自动检查更新。</li>
+  <li><strong>Markdown、打印/发布、反馈与更新：</strong><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> 预览，<kbd>Ctrl</kbd>+<kbd>P</kbd> 打印/另存为 PDF、WordPress 发布或复制 HTML，可在<strong>≡ &gt; 工具 &gt; 关于与支持</strong>提交错误报告或手动检查更新，在设置（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中开关每日自动检查更新。</li>
 </ol>
 
 <hr>
@@ -52,7 +52,7 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown 复选框 (<code>[] </code>/<code>[ ] </code> 自动转换) / 标题 (<code>#</code>/<code>##</code>/<code>###</code>) / 代码块</td></tr>
     <tr><td><kbd>/</kbd></td><td>斜杠命令弹窗 (<code>↑/↓</code> 选择, <code>Enter</code> 插入, <code>Esc</code> 关闭; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · 仅支持 <code>MARKDOWN</code>、<code>KOTLIN_JAVA</code>、<code>JSON</code>、<code>HTML_XML</code> 四种语言，其余语言返回空列表)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 代码 / 原文预览</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部发布 (WordPress · GitHub · Notion · HTML)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>打印 / 另存为 PDF · WordPress 发布 · 复制 HTML</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>增大 / 减小 / 重置字号</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>切换主题：清新浅色 · 薄荷纸 · 护眼棕 · 深色 · 电子墨水 · 主机镀铬 (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>打开设置</td></tr>
@@ -65,8 +65,8 @@
 <hr>
 
 <h2>3. 外部账号 / 服务器设置与外部发布 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
-<p>可在 <strong>≡ &gt; 工具 &gt; 外部账号 / 服务器设置</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 标签页统一对话框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。</p>
-<p><strong>四模式统一文件资源管理器 (<kbd>Ctrl</kbd>+<kbd>\</kbd>)：</strong>可在侧边栏切换 <strong>SAF · WebDAV · GitHub · Notion</strong> 四种存储，直接浏览、打开、重命名/删除（<code>⋮</code>/长按）并将当前标签页保存到所选存储。</p>
+<p>可在 <strong>≡ &gt; 工具 &gt; 外部账号 / 服务器设置</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 标签页统一对话框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。每个标签页均内置连接测试按钮，密码/令牌留空保存时会保留原 KeyStore 加密值。</p>
+<p><strong>四模式统一文件资源管理器 (<kbd>Ctrl</kbd>+<kbd>\</kbd>)：</strong>可在侧边栏切换 <strong>SAF · WebDAV · GitHub · Notion</strong> 四种存储，直接浏览、打开、重命名/删除（<code>⋮</code>/长按）并将当前标签页保存到所选存储（GitHub 与 Notion 读写请使用 <kbd>Ctrl</kbd>+<kbd>S</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd>）。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>进入 WordPress 后台 <strong>用户 &gt; 个人资料</strong>。</li>
@@ -83,7 +83,7 @@
   <li>打开 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），点击右侧蓝色 <code>+ New connection</code> → 选择 <code>API token</code> → 点击 <code>Create connection</code>，确认 <strong>Read/Update/Insert</strong> 权限后复制 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
   <li>退出 <code>Developer tools</code> 进入普通 Notion 页面，在右上角 <code>••• &gt; Connections</code> 中添加刚刚创建的连接。（提示：在三星浏览器中需切换为<strong>“移动版”</strong>界面才能看到列表；Chrome 在移动和桌面模式下均可使用。）</li>
   <li>返回 U.E. 的 <strong>外部账号 / 服务器设置 &gt; Notion</strong> 标签页，尚未保存令牌时会自动从剪贴板填入，点击<strong>[选择已连接的页面]</strong>指定根上级页面（还可点击<strong>[创建默认文件夹]</strong>一键生成常用子文件夹）。</li>
-  <li>点击<strong>[测试 Notion 连接]</strong>确认后，实际发布（<kbd>Ctrl</kbd>+<kbd>P</kbd>）时可在<strong>[选择上级页面]</strong>下拉框中直接选择根页面或子文件夹发布。</li>
+  <li>在 Notion 标签页点击<strong>[测试 Notion 连接]</strong>确认后，即可通过侧边栏（<kbd>Ctrl</kbd>+<kbd>\</kbd>）、<kbd>Ctrl</kbd>+<kbd>S</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>、<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>U</kbd> 直接打开并保存 Notion 页面（<kbd>Ctrl</kbd>+<kbd>P</kbd> 专用于打印 / PDF 保存、WordPress 发布与复制 HTML）。</li>
 </ol>
 
 <hr>

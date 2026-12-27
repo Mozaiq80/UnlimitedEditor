@@ -646,8 +646,8 @@ class FullFeatureVerificationTest {
 
         val dialogInit = MainActivity.resolvePublishDialogInitialState(untitledTab, lastTargetIndex = 0)
         assertEquals("회의록", dialogInit.initialTitle)
-        assertEquals(PublishTargetType.NOTION.ordinal, dialogInit.initialTargetIndex)
-        assertTrue(dialogInit.showNotionModeSelector)
+        assertEquals(RemoteStorageController.PublishDialogOption.PRINT_PDF.ordinal, dialogInit.initialTargetIndex)
+        assertFalse(dialogInit.showNotionModeSelector)
 
         // Overwrite existing Notion page with >100 blocks (chunked PATCH)
         val longMarkdown = (1..125).joinToString("\n") { "라인 $it" }
@@ -7290,5 +7290,285 @@ class FullFeatureVerificationTest {
                 composingStart = -1
             )
         )
+    }
+
+    @Test
+    fun ctrlPDialogPrintPdfAndUnifiedFourTabAccountsRegressionCheck() {
+        // 1. Ctrl+P dialog options exclude GitHub/Notion and contain only Print/PDF (default), WordPress, HTML clipboard
+        val options = RemoteStorageController.CTRL_P_DIALOG_OPTIONS
+        assertEquals(
+            listOf(
+                RemoteStorageController.PublishDialogOption.PRINT_PDF,
+                RemoteStorageController.PublishDialogOption.WORDPRESS,
+                RemoteStorageController.PublishDialogOption.HTML_CLIPBOARD
+            ),
+            options
+        )
+        assertEquals(3, options.size)
+        val optionResIds = options.map { it.labelResId }
+        assertTrue(optionResIds.all { it != 0 })
+        assertEquals(3, optionResIds.toSet().size)
+        assertEquals(RemoteStorageController.PublishDialogOption.PRINT_PDF, options.first())
+
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+        val remoteSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/RemoteStorageController.kt"
+        ).readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val sidebarSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/FileExplorerSidebar.kt"
+        ).readText(Charsets.UTF_8).replace("\r\n", "\n")
+
+        val publishDialogSection = remoteSource.substringAfter("fun showPublishDialog()")
+            .substringBefore("fun showRemoteStoragePickerDialog(")
+        assertTrue(publishDialogSection.contains("CTRL_P_DIALOG_OPTIONS"))
+        assertFalse(publishDialogSection.contains("PublishTargetType.GITHUB"))
+        assertFalse(publishDialogSection.contains("PublishTargetType.NOTION"))
+        assertFalse(publishDialogSection.contains("notionParentContainer"))
+        assertFalse(publishDialogSection.contains("notionModeGroup"))
+        assertTrue(publishDialogSection.contains("printTabDocument(tab)"))
+        assertTrue(publishDialogSection.contains("PublishManager.buildRichHtmlForClipboard"))
+        assertTrue(publishDialogSection.contains("PublishTargetType.WORDPRESS"))
+
+        val printMethodSection = remoteSource.substringAfter("private fun printTabDocument(")
+            .substringBefore("fun showPublishAccountsDialog(")
+        assertTrue(printMethodSection.contains("PrintManager"))
+        assertTrue(printMethodSection.contains("createPrintDocumentAdapter(jobName)"))
+        assertTrue(printMethodSection.contains("settings.allowFileAccess = false"))
+        assertTrue(printMethodSection.contains("settings.allowContentAccess = false"))
+        assertTrue(printMethodSection.contains("settings.domStorageEnabled = false"))
+        assertTrue(printMethodSection.contains("override fun shouldOverrideUrlLoading("))
+        assertTrue(printMethodSection.contains("return true"))
+
+        // 2. Print HTML generation branches by file language (.md / .txt / code & JSON) and preserves print job name
+        val mdPrintHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            "# Report\n\n**Bold** item\n- [x] Done",
+            SyntaxHighlighter.Lang.MARKDOWN
+        )
+        assertTrue(mdPrintHtml.contains("<h1>Report</h1>"))
+        assertTrue(mdPrintHtml.contains("<strong>Bold</strong>"))
+        assertTrue(mdPrintHtml.contains("""<input type="checkbox" disabled checked />"""))
+        assertTrue(mdPrintHtml.contains("background: #FFFFFF"))
+        assertFalse(mdPrintHtml.contains("TextEditPreview.toggleCheckbox"))
+        assertTrue(mdPrintHtml.contains("@media print"))
+
+        val plainPrintHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            "# Not a heading\nplain <text>",
+            SyntaxHighlighter.Lang.PLAIN
+        )
+        assertFalse(plainPrintHtml.contains("<h1>"))
+        assertTrue(plainPrintHtml.contains("white-space:pre-wrap"))
+        assertTrue(plainPrintHtml.contains("# Not a heading"))
+        assertTrue(plainPrintHtml.contains("&lt;text&gt;"))
+
+        val jsonPrintHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            """{"key": "<val>"}""",
+            SyntaxHighlighter.Lang.JSON
+        )
+        assertTrue(jsonPrintHtml.contains("<pre><code>"))
+        assertTrue(jsonPrintHtml.contains("&lt;val&gt;"))
+        assertFalse(jsonPrintHtml.contains("<h1>"))
+
+        assertEquals("notes.md", RemoteStorageController.resolvePrintJobName("  notes.md  ", "Untitled"))
+        assertEquals("Untitled", RemoteStorageController.resolvePrintJobName("   ", "Untitled"))
+
+        // Rich HTML clipboard escapes title properly
+        val clipHtml = PublishManager.buildRichHtmlForClipboard("A <B> & C", "**hi**")
+        assertTrue(clipHtml.startsWith("<h1>A &lt;B&gt; &amp; C</h1>"))
+        assertTrue(clipHtml.contains("<strong>hi</strong>"))
+
+        // 3. 4-tab unified account settings retain blank secrets across all 4 tabs and expose connection tests
+        val retained = RemoteStorageController.resolveAccountSecretsForSave(
+            existingWebDavPassword = "dav_saved",
+            inputWebDavPassword = "",
+            existingWpAppPassword = "wp_saved",
+            inputWpAppPassword = "   ",
+            existingGhToken = "gh_saved",
+            inputGhToken = "",
+            existingNotionToken = "ntn_saved",
+            inputNotionToken = "  "
+        )
+        assertEquals("dav_saved", retained.webDavPassword)
+        assertEquals("wp_saved", retained.wpAppPassword)
+        assertEquals("gh_saved", retained.ghToken)
+        assertEquals("ntn_saved", retained.notionToken)
+
+        val updated = RemoteStorageController.resolveAccountSecretsForSave(
+            existingWebDavPassword = "dav_saved",
+            inputWebDavPassword = "  dav_new ",
+            existingWpAppPassword = "wp_saved",
+            inputWpAppPassword = "wp_new",
+            existingGhToken = "gh_saved",
+            inputGhToken = "  gh_new  ",
+            existingNotionToken = "ntn_saved",
+            inputNotionToken = "ntn_new"
+        )
+        assertEquals("dav_new", updated.webDavPassword)
+        assertEquals("wp_new", updated.wpAppPassword)
+        assertEquals("gh_new", updated.ghToken)
+        assertEquals("ntn_new", updated.notionToken)
+
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.WEBDAV,
+            RemoteStorageController.resolveInitialAccountTabForExplorerMode(FileExplorerSidebar.Mode.SAF)
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.WEBDAV,
+            RemoteStorageController.resolveInitialAccountTabForExplorerMode(FileExplorerSidebar.Mode.WEBDAV)
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.GITHUB,
+            RemoteStorageController.resolveInitialAccountTabForExplorerMode(FileExplorerSidebar.Mode.GITHUB)
+        )
+        assertEquals(
+            RemoteStorageController.AccountConfigTab.NOTION,
+            RemoteStorageController.resolveInitialAccountTabForExplorerMode(FileExplorerSidebar.Mode.NOTION)
+        )
+
+        val accountsDialogSection = remoteSource.substringAfter("fun showPublishAccountsDialog(")
+            .substringBefore("fun showPublishDialog()")
+        assertTrue(accountsDialogSection.contains("WebDavClient.listDirectory("))
+        assertTrue(accountsDialogSection.contains("PublishManager.testGitHubConnection("))
+        assertTrue(accountsDialogSection.contains("PublishManager.testNotionConnection("))
+        assertTrue(accountsDialogSection.contains("PublishManager.testWordPressConnection("))
+
+        assertTrue(sidebarSource.contains("onOpenPublishAccounts(currentMode)"))
+        assertTrue(sidebarSource.contains("showEmptyState(context.getString(R.string.explorer_config_webdav_hint), showAccountBtn = true)"))
+
+        // 4. All 7 strings.xml files include new Print/PDF & HTML keys with identical key counts
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        val newKeys = listOf(
+            "publish_target_print_pdf",
+            "publish_target_html_clipboard",
+            "publish_btn_print_pdf",
+            "publish_btn_copy_html",
+            "publish_print_pdf_info",
+            "publish_html_info_desc",
+            "toast_print_unavailable"
+        )
+        val keyRegex = Regex("""<string\s+name="([^"]+)">""")
+        var baseCount = -1
+        for (locale in locales) {
+            val xml = java.io.File(projectRoot, "app/src/main/res/$locale/strings.xml").readText(Charsets.UTF_8)
+            for (k in newKeys) {
+                assertTrue("$locale missing $k", xml.contains("""name="$k""""))
+            }
+            val count = keyRegex.findAll(xml).count()
+            if (baseCount == -1) baseCount = count
+            else assertEquals("$locale key count mismatch", baseCount, count)
+        }
+
+        // 5. All 7 HTML guides document PDF & HTML for Ctrl+P
+        val guides = listOf("guide_en.html", "guide_ko.html", "guide_es.html", "guide_pt.html", "guide_ja.html", "guide_zh_cn.html", "guide_zh_tw.html")
+        for (g in guides) {
+            val html = java.io.File(projectRoot, "app/src/main/assets/$g").readText(Charsets.UTF_8)
+            assertTrue("$g missing PDF mention", html.contains("PDF"))
+            assertTrue("$g missing WordPress mention", html.contains("WordPress"))
+            assertTrue("$g missing HTML mention", html.contains("HTML"))
+        }
+    }
+
+    @Test
+    fun printPdfCssLayoutPrintAttributesAndMainLooperTriggerRegression() {
+        val mdHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            "# Title\n\n| A | B |\n|---|---|\n| verylongtoken | https://example.com/a/b/c |\n\n```kotlin\nval x = \"${"a".repeat(120)}\"\n```\n![img](https://example.com/p.png)",
+            SyntaxHighlighter.Lang.MARKDOWN
+        )
+        val plainHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            "plain text line ${"z".repeat(120)}",
+            SyntaxHighlighter.Lang.PLAIN
+        )
+        val codeHtml = MarkdownConverter.buildPrintHtmlForLanguage(
+            "fun test() = \"${"c".repeat(120)}\"",
+            SyntaxHighlighter.Lang.KOTLIN_JAVA
+        )
+        val darkPreviewHtml = MarkdownConverter.toPreviewHtml("# Dark", isDarkTheme = true)
+
+        for ((label, html) in listOf(
+            "markdown" to mdHtml,
+            "plain" to plainHtml,
+            "code" to codeHtml,
+            "darkPreview" to darkPreviewHtml
+        )) {
+            assertTrue("$label missing @page margin", html.contains("@page { margin: 15mm; }"))
+            assertTrue("$label missing @media print", html.contains("@media print"))
+            assertTrue("$label missing forced white bg", html.contains("#ffffff"))
+            assertTrue("$label missing forced black text", html.contains("#111111"))
+            assertTrue("$label missing pre-wrap", html.contains("pre-wrap"))
+            assertTrue("$label missing overflow-wrap: anywhere", html.contains("overflow-wrap: anywhere"))
+            assertTrue("$label missing word-break: break-word", html.contains("word-break: break-word"))
+            assertTrue("$label missing table-layout: fixed", html.contains("table-layout: fixed"))
+            assertTrue("$label missing border-collapse: collapse", html.contains("border-collapse: collapse"))
+            assertTrue("$label missing img max-width: 100%", html.contains("img { max-width: 100%"))
+        }
+
+        // Standard non-NO_MARGINS print attributes & locale-based paper selection
+        assertTrue(RemoteStorageController.PRINT_STANDARD_MARGIN_MILS > 0)
+        assertTrue(RemoteStorageController.usesNorthAmericanLetter("US"))
+        assertTrue(RemoteStorageController.usesNorthAmericanLetter("CA"))
+        assertTrue(RemoteStorageController.usesNorthAmericanLetter("MX"))
+        assertFalse(RemoteStorageController.usesNorthAmericanLetter("KR"))
+        assertFalse(RemoteStorageController.usesNorthAmericanLetter("JP"))
+        assertFalse(RemoteStorageController.usesNorthAmericanLetter("DE"))
+
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/RemoteStorageController.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+        val remoteSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/RemoteStorageController.kt"
+        ).readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val printMethodSection = remoteSource.substringAfter("private fun printTabDocument(")
+            .substringBefore("private fun AlertDialog.Builder.showManaged(")
+        assertTrue(printMethodSection.contains("Handler(Looper.getMainLooper())"))
+        assertTrue(printMethodSection.contains("mainHandler.post {"))
+        assertFalse("Detached WebView must not use view.post inside onPageFinished", printMethodSection.contains("view.post {"))
+        assertTrue(printMethodSection.contains("createPrintDocumentAdapter(jobName)"))
+        assertTrue(printMethodSection.contains("buildDefaultPrintAttributes(locale)"))
+        assertFalse("Print attributes must not use NO_MARGINS", printMethodSection.contains("NO_MARGINS"))
+        assertTrue(printMethodSection.contains("R.string.toast_print_failed"))
+        assertTrue(printMethodSection.contains("R.string.toast_print_unavailable"))
+
+        val locales = listOf("values", "values-ko", "values-es", "values-pt", "values-ja", "values-zh-rCN", "values-zh-rTW")
+        for (locale in locales) {
+            val xml = java.io.File(projectRoot, "app/src/main/res/$locale/strings.xml").readText(Charsets.UTF_8)
+            assertTrue("$locale missing toast_print_failed", xml.contains("""name="toast_print_failed""""))
+            assertTrue("$locale toast_print_failed missing %1\$s", xml.substringAfter("""name="toast_print_failed">""").substringBefore("</string>").contains("%1\$s"))
+        }
+    }
+
+    @Test
+    fun printServiceResolvesFromRealActivityBaseContextEvenWithLocaleOverride() {
+        val projectRoot = generateSequence(java.io.File(System.getProperty("user.dir") ?: ".")) { it.parentFile }
+            .firstOrNull { java.io.File(it, "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt").isFile }
+            ?: throw AssertionError("Could not locate project root")
+        val mainSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/MainActivity.kt"
+        ).readText(Charsets.UTF_8).replace("\r\n", "\n")
+        val remoteSource = java.io.File(
+            projectRoot,
+            "app/src/main/java/com/custom/unlimitededitor/RemoteStorageController.kt"
+        ).readText(Charsets.UTF_8).replace("\r\n", "\n")
+
+        val attachIdx = mainSource.indexOf("override fun attachBaseContext(newBase: Context)")
+        val captureIdx = mainSource.indexOf("activityBaseContext = newBase", attachIdx)
+        val createConfigIdx = mainSource.indexOf("createConfigurationContext(config)", attachIdx)
+        assertTrue("MainActivity must capture activityBaseContext before createConfigurationContext", attachIdx >= 0 && captureIdx > attachIdx && captureIdx < createConfigIdx)
+        assertTrue("MainActivity must override getSystemService for PRINT_SERVICE", mainSource.contains("override fun getSystemService(name: String): Any?"))
+        assertTrue("MainActivity must delegate Context.PRINT_SERVICE to activityBaseContext", mainSource.contains("if (name == Context.PRINT_SERVICE && baseContext != null)"))
+        assertTrue("MainActivity must call activityBaseContext?.getSystemService(name)", mainSource.contains("activityBaseContext?.getSystemService(name)?.let { return it }"))
+
+        assertTrue("RemoteStorageController must define resolveActivity helper", remoteSource.contains("fun resolveActivity(context: Context?): Activity?"))
+        assertTrue("resolveActivity must unwrap ContextWrapper", remoteSource.contains("while (current is ContextWrapper)"))
+        val printMethodSection = remoteSource.substringAfter("private fun printTabDocument(")
+            .substringBefore("private fun AlertDialog.Builder.showManaged(")
+        assertTrue(printMethodSection.contains("val hostActivity = resolveActivity(activity)"))
+        assertTrue(printMethodSection.contains("WebView(hostActivity)"))
+        assertTrue(printMethodSection.contains("hostActivity.getSystemService(Context.PRINT_SERVICE) as? PrintManager"))
+        assertFalse("printTabDocument must not use applicationContext", printMethodSection.contains("applicationContext"))
     }
 }

@@ -79,7 +79,10 @@ import kotlin.math.min
 
 class MainActivity : AppCompatActivity() {
 
+    private var activityBaseContext: Context? = null
+
     override fun attachBaseContext(newBase: Context) {
+        activityBaseContext = newBase
         val lang = EditorSettings.getSavedLanguage(newBase)
         if (lang != "system") {
             val locale = Locale.forLanguageTag(lang)
@@ -91,6 +94,13 @@ class MainActivity : AppCompatActivity() {
         } else {
             super.attachBaseContext(newBase)
         }
+    }
+
+    override fun getSystemService(name: String): Any? {
+        if (name == Context.PRINT_SERVICE && baseContext != null) {
+            activityBaseContext?.getSystemService(name)?.let { return it }
+        }
+        return super.getSystemService(name)
     }
 
     internal lateinit var editorView: LargeTextEditorView
@@ -182,7 +192,11 @@ class MainActivity : AppCompatActivity() {
     private var lastFilterRegex = false
     private var lastFilterCaseSensitive = false
     private var lastFilterInvert = false
-    internal val remoteStorageController by lazy { RemoteStorageController(this) }
+    private var isRemoteStorageControllerInitialized = false
+    internal val remoteStorageController by lazy {
+        isRemoteStorageControllerInitialized = true
+        RemoteStorageController(this)
+    }
     private val tabSessionManager by lazy { TabSessionManager(this) }
     private var isCheckingUpdates = false
 
@@ -386,7 +400,11 @@ class MainActivity : AppCompatActivity() {
             onOpenSafFile = { uri, _ -> openUriInNewTab(uri) },
             onOpenWebDavConfig = { showWebDavConfigDialog { fileExplorerSidebar.refresh() } },
             onOpenWebDavFile = { url, name -> openWebDavFileInNewTab(url, name) },
-            onOpenPublishAccounts = { showPublishAccountsDialog { fileExplorerSidebar.refresh() } },
+            onOpenPublishAccounts = { mode ->
+                showPublishAccountsDialog(
+                    initialTab = RemoteStorageController.resolveInitialAccountTabForExplorerMode(mode)
+                ) { fileExplorerSidebar.refresh() }
+            },
             onOpenGitHubFile = { item -> downloadAndOpenGitHubFile(item) },
             onOpenNotionPage = { page -> downloadAndOpenNotionPage(page) },
             onRenameSafFile = { uri, name -> showRenameSafFileDialog(uri, name) },
@@ -954,6 +972,9 @@ class MainActivity : AppCompatActivity() {
         }
         imeGlobalLayoutListener = null
         rootContainerView = null
+        if (isRemoteStorageControllerInitialized) {
+            remoteStorageController.destroyPrintWebView()
+        }
         fileIoExecutor.shutdownNow()
         try { unregisterReceiver(screenOffReceiver) } catch (_: Exception) { }
         super.onDestroy()
@@ -2638,7 +2659,7 @@ class MainActivity : AppCompatActivity() {
             CommandItem("line_ending", getString(R.string.cmd_line_ending), "line ending lf crlf 줄바꿈", "") { showLineEndingDialog() },
             CommandItem("syntax", getString(R.string.cmd_syntax_lang), "syntax language highlight 구문 언어", "") { showSyntaxLanguageDialog() },
             CommandItem("md_preview", getString(R.string.cmd_md_preview), "markdown preview html 마크다운 미리보기", "Ctrl+Shift+P") { showMarkdownPreviewDialog() },
-            CommandItem("publish", getString(R.string.cmd_publish), "publish wordpress github notion 외부 발행 게시", "Ctrl+P") { showPublishDialog() },
+            CommandItem("publish", getString(R.string.cmd_publish), "print pdf export publish wordpress html clipboard 인쇄 pdf 내보내기 발행 워드프레스 html 클립보드 복사", "Ctrl+P") { showPublishDialog() },
             CommandItem("external_accounts", getString(R.string.settings_publish_accounts_btn), "external accounts server webdav wordpress github notion token config settings 외부 계정 서버 발행 토큰 설정", "") { showPublishAccountsDialog() },
             CommandItem("lock", getString(R.string.cmd_app_lock), "lock biometric security 잠금 생체", "") { if (canUseAppLock()) lockApp(triggerPrompt = true) },
             CommandItem("settings", getString(R.string.cmd_settings), "settings preferences 설정", "Ctrl+,") { showSettingsDialog() },
@@ -3594,16 +3615,11 @@ class MainActivity : AppCompatActivity() {
             } else {
                 MarkdownConverter.extractTitle(tab.lines, tab.title, untitledFallback)
             }
-            val targetIdx = if (tab.uri == null && hasNotionPage) {
-                PublishTargetType.NOTION.ordinal
-            } else {
-                lastTargetIndex.coerceIn(0, PublishTargetType.values().lastIndex)
-            }
-            val selectedTarget = PublishTargetType.values().getOrNull(targetIdx) ?: PublishTargetType.WORDPRESS
+            val targetIdx = lastTargetIndex.coerceIn(0, RemoteStorageController.CTRL_P_DIALOG_OPTIONS.lastIndex)
             return PublishDialogInitialState(
                 initialTitle = initialTitle,
                 initialTargetIndex = targetIdx,
-                showNotionModeSelector = selectedTarget == PublishTargetType.NOTION && hasNotionPage
+                showNotionModeSelector = false
             )
         }
 

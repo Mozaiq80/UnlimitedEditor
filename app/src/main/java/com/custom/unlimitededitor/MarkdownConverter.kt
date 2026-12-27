@@ -178,6 +178,8 @@ object MarkdownConverter {
         return fallbackBase.ifEmpty { untitledFallback }
     }
 
+    fun escapeHtmlText(text: String): String = escapeHtml(text)
+
     private fun escapeHtml(text: String): String {
         return text
             .replace("&", "&amp;")
@@ -464,7 +466,11 @@ object MarkdownConverter {
         return "<blockquote>\n$bodyHtml</blockquote>\n"
     }
 
-    fun toHtml(markdown: String, interactiveCheckboxes: Boolean = false): String {
+    fun toHtml(
+        markdown: String,
+        interactiveCheckboxes: Boolean = false,
+        renderReadingStars: Boolean = interactiveCheckboxes
+    ): String {
         val lines = markdown.lines()
         val sb = StringBuilder()
         var startIdx = 0
@@ -482,7 +488,7 @@ object MarkdownConverter {
         } else {
             emptySet()
         }
-        val isReadingMode = interactiveCheckboxes && MarkdownTemplateSyncEngine.isReadingModeDocument(lines)
+        val isReadingMode = renderReadingStars && MarkdownTemplateSyncEngine.isReadingModeDocument(lines)
         sb.append(
             toHtmlFragment(
                 lines = bodyLines,
@@ -907,7 +913,7 @@ object MarkdownConverter {
     fun toPlainPreviewHtml(text: String, isDarkTheme: Boolean): String {
         val escaped = escapeHtml(text)
         return wrapPreviewHtml(
-            body = "<pre style=\"white-space:pre-wrap;word-wrap:break-word;background:transparent;border:none;padding:0;margin:0;font-family:monospace;\">$escaped</pre>",
+            body = "<pre style=\"white-space:pre-wrap;word-wrap:break-word;background:transparent;border:none;padding:0;margin:0;font-family:monospace;\" class=\"plain-pre\">$escaped</pre>",
             isDarkTheme = isDarkTheme
         )
     }
@@ -916,6 +922,46 @@ object MarkdownConverter {
         val escaped = escapeHtml(text)
         return wrapPreviewHtml("<pre><code>$escaped</code></pre>", isDarkTheme)
     }
+
+    fun toPrintMarkdownHtml(markdown: String): String {
+        val rawLines = markdown.lines()
+        val effectiveMarkdown = if (MarkdownTemplateSyncEngine.readSyncMode(rawLines) == "daily") {
+            MarkdownTemplateSyncEngine.syncDocument(rawLines, SyntaxHighlighter.Lang.MARKDOWN)
+                ?.joinToString("\n")
+                ?: markdown
+        } else {
+            markdown
+        }
+        val effectiveLines = effectiveMarkdown.lines()
+        val body = toHtml(effectiveMarkdown, interactiveCheckboxes = false, renderReadingStars = true)
+        val pomodoroSummary = MarkdownTemplateSyncEngine.extractPomodoroSummary(effectiveLines)
+        val retroSummary = MarkdownTemplateSyncEngine.extractRetroSummary(effectiveLines)
+        val bannerHtml = when {
+            pomodoroSummary != null -> buildPomodoroPreviewBannerHtml(pomodoroSummary, isDarkTheme = false)
+            retroSummary != null -> buildRetroPreviewChartHtml(retroSummary, isDarkTheme = false)
+            else -> ""
+        }
+        val hasMermaid = containsMermaidBlock(body)
+        val hasMath = containsLatexMath(body)
+        return wrapPreviewHtml(
+            body = bannerHtml + body,
+            isDarkTheme = false,
+            enableMermaid = hasMermaid,
+            enableMath = hasMath,
+            enableCheckboxBridge = false,
+            enablePomodoroAnim = pomodoroSummary != null,
+            enableWeeklyCellBridge = false,
+            enableRetroChart = retroSummary != null,
+            enableReadingStars = MarkdownTemplateSyncEngine.isReadingModeDocument(effectiveLines)
+        )
+    }
+
+    fun buildPrintHtmlForLanguage(text: String, lang: SyntaxHighlighter.Lang): String =
+        when (lang) {
+            SyntaxHighlighter.Lang.MARKDOWN -> toPrintMarkdownHtml(text)
+            SyntaxHighlighter.Lang.PLAIN -> toPlainPreviewHtml(text, isDarkTheme = false)
+            else -> toCodePreviewHtml(text, isDarkTheme = false)
+        }
 
     fun buildPreviewHtmlForLanguage(text: String, lang: SyntaxHighlighter.Lang, isDarkTheme: Boolean): String =
         when (lang) {
@@ -1018,6 +1064,11 @@ object MarkdownConverter {
             """.trimIndent()
         } else ""
 
+        val printOptionalOverrides = listOfNotNull(
+            if (enableRetroChart) ".retro-chart-box { background: #ffffff !important; color: #111111 !important; border-color: #cccccc !important; }" else null,
+            if (enablePomodoroAnim) ".pomo-banner { background: #ffffff !important; color: #111111 !important; border-color: #cccccc !important; }" else null
+        ).joinToString("\n")
+
         return """
             <!DOCTYPE html>
             <html$htmlAttr>
@@ -1074,6 +1125,23 @@ object MarkdownConverter {
             $weeklyCellCss
             $retroChartCss
             $readingStarsCss
+            @page { margin: 15mm; }
+            @media print {
+              *, *::before, *::after { box-sizing: border-box; }
+              html, body { background: #ffffff !important; color: #111111 !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+              body, pre, code { white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+              ul, ol, li, table, thead, tbody, tr, th, td { white-space: normal; }
+              pre, code { background: #f5f5f5 !important; color: #111111 !important; border-color: #cccccc !important; overflow-x: visible !important; }
+              pre code { background: transparent !important; }
+              pre.plain-pre { background: transparent !important; border: none !important; padding: 0 !important; }
+              blockquote, .callout, .frontmatter, .mermaid { background: #ffffff !important; color: #111111 !important; border-color: #cccccc !important; }
+              $printOptionalOverrides
+              a { color: #111111 !important; overflow-wrap: anywhere; word-break: break-word; }
+              table { display: table !important; width: 100% !important; table-layout: fixed !important; border-collapse: collapse !important; overflow-x: visible !important; }
+              th, td { color: #111111 !important; border-color: #cccccc !important; word-wrap: break-word; overflow-wrap: anywhere; }
+              th { background: #f5f5f5 !important; }
+              img { max-width: 100% !important; height: auto !important; }
+            }
             </style>
             </head>
             <body>

@@ -1,4 +1,4 @@
-# U.E. (UnlimitedEditor) v2.0.1
+# U.E. (UnlimitedEditor) v2.0.2
 
 [![GitHub release](https://img.shields.io/github/v/release/Mozaiq80/UnlimitedEditor)](https://github.com/Mozaiq80/UnlimitedEditor/releases/latest)
 [![GitHub all releases](https://img.shields.io/github/downloads/Mozaiq80/UnlimitedEditor/total)](https://github.com/Mozaiq80/UnlimitedEditor/releases)
@@ -38,7 +38,7 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 - **Notepad++-style Session Restoration:** Persistent open tabs, unsaved drafts (`session_drafts`), cursor, and scroll state
 - **SAF Direct Open & Overwrite:** Open and overwrite original files directly on Google Drive, OneDrive, NAS, and local storage via standard Android SAF (`ACTION_OPEN_DOCUMENT` / `ACTION_CREATE_DOCUMENT`)
 - **NAS WebDAV Sync (`Ctrl+Shift+O` / `U`):** Remote directory browsing, opening, saving, and uploading
-- **External Publishing (`Ctrl+P`):** Publish to WordPress, GitHub, Notion, or copy formatted HTML to clipboard
+- **Print / Export / Publish (`Ctrl+P`):** Built-in Android Print / Save as PDF, WordPress publishing, and rich HTML clipboard copy
 - **External Intents & Scrap Mode:**
   - `ACTION_VIEW` / `ACTION_EDIT` / `ACTION_SEND` handling with an optional timestamp on external share
   - Clipboard auto-collect scrap mode and drag-and-drop text support
@@ -55,10 +55,11 @@ Designed with minimal external dependencies, it delivers smooth $O(1)$ line-wrap
 
 ---
 
-## Version History (v1.0.0 ~ v2.0.1)
+## Version History (v1.0.0 ~ v2.0.2)
 
 | Version | Highlights |
 | :--- | :--- |
+| **v2.0.2** | • **`Ctrl+P` Print / Save as PDF & Streamlined Dialog:** Added built-in Android `PrintManager` + `WebView` printing/PDF export and streamlined `Print / Export / Publish` to 3 options (Print/PDF, WordPress, Rich HTML Clipboard)<br>• **Fixed Unresponsive Print & `Can print only from an activity`:** Replaced detached `WebView.post` with `Handler(Looper.getMainLooper()).post`, preserved the original Activity base context for `Context.PRINT_SERVICE` across locale overrides (`createConfigurationContext`), unwrapped `ContextWrapper` via `resolveActivity()`, and surfaced clear error/unavailable alerts<br>• **Hardened Print/PDF CSS & `PrintAttributes`:** Added `@page { margin: 15mm; }`, forced white background (`#ffffff`) and dark text (`#111111`), wrapping rules (`pre-wrap`, `overflow-wrap: anywhere`, `word-break: break-word`), `table-layout: fixed`, `img { max-width: 100%; }`, standard margins (`591 mils`), and locale-based A4/Letter selection<br>• **4-Tab External Accounts Connection Tests & Sync:** Integrated live connection tests and sidebar unconfigured-tab routing across `WebDAV · GitHub · Notion · WordPress`, synced 7-language `strings.xml`/HTML guides, and expanded regression tests |
 | **v2.0.1** | • **Monthly Schedule English Input Fix:** Fixed a bug where typing multi-word English entries in the Monthly Schedule (`te-mode: monthly`) top table prematurely registered and link-converted on spacebar or a 650ms pause (sync now triggers only on Enter, cell/line leave, or Save/Preview while keeping the 400ms bottom detail debounce) |
 | **v2.0.0** | • **`U.E.` App Display Name & Adaptive Icon Refresh:** Unified app display name to `U.E.` across `AndroidManifest.xml`, 7-language `strings.xml`, and HTML user guides (preserving `applicationId` and `T.E.-vX.Y.Z-release.apk` naming), and refreshed the adaptive launcher icon<br>• **8 Smart Markdown Templates (`MarkdownTemplates.kt`) & Interactive Preview:** Added `Daily Log` (auto D-Day), `Weekly Schedule` (row expansion + click-to-strikethrough), `Monthly Schedule` (calendar summary links), `Meeting Notes` (`@assignee` two-way action item sync), `Reading Note` (progress, auto finish date, star ratings), `Retrospective` (KPT + self-check average & SVG chart), `Checklist` (required gate `READY`), and `Pomodoro` (60-min block/session + inline SVG) via Empty State, `File > New from Template...`, and `Ctrl+K`, plus `[Edit Source]` and hidden `te-sync: true` frontmatter in preview<br>• **Slash Command Popup (`SlashCommandProvider.kt` / `/`):** Context-aware snippet popup (`↑`/`↓`, `Enter`, `Esc`) across `MARKDOWN`, `KOTLIN_JAVA`, `JSON`, and `HTML_XML` (disabled in `PLAIN` and other modes)<br>• **Mobile/DeX UI & Diff Responsive Enhancements:** Added vertical top/bottom split with synchronized scrolling for Diff on narrow screens (`<= 600dp`), dynamic language-aware phone touch quick bar (comment toggle, timestamp, bracket pairs), compact Tools grid menu, and quick extension/syntax selector in tab rename<br>• **Remote Conflict Protection & Encoding Safeguards:** Blocks Notion overwrites when unsupported/nested blocks exist, detects GitHub & WebDAV (`HTTP 412`) remote conflicts, warns on unencrypted HTTP WebDAV credentials, and prompts to save as UTF-8 when unmappable characters are detected<br>• **7-Language Sync & Expanded Verification Suite:** Synced all 7 locales (`strings.xml` and `guide_*.html`, 0 hardcoded Korean UI strings) and expanded `FullFeatureVerificationTest.kt` |
 | **v1.8.6** | • **Diff Viewer Line-Level Inline Editing:** Tap any left/right line (or `✎`) to edit directly in a bottom inline editor while viewing the opposite side (safe insertion on blank padding rows, real-time diff/inline highlight/minimap recalculation, and unified `Ctrl+Z`/`Y` Undo/Redo with merges)<br>• **Markdown Checkbox Auto-Expand:** Typing `[] ` or `[ ] ` at the start of a line in `Lang.MARKDOWN` automatically expands to `- [ ] ` (preserves indentation, single-step Undo, Hangul IME safe, leaves `Lang.PLAIN` and other modes untouched)<br>• **GitHub (`[G]`) & Notion (`[N]`) Tab Reload (`Ctrl+R`/`F5`) & Notion Publish UX:** Extends reload routing to remote GitHub/Notion tabs, prevents duplicate Notion publishes during active requests, shows accurate progress status, auto-dismisses the dialog on success, and distinguishes updated vs. newly created pages via Toast<br>• **Localized & Formatted Release Notes (`UpdateChecker`):** Automatically selects the matching locale section (`KR`/`EN`, etc.) from GitHub Releases, renders Markdown headings/bold/code/lists via `Spannable`, and wraps notes in a `ScrollView`<br>• **Soft Material / Zen Round UI Polish & 4-Stage Modularization:** Adds theme-aware pill active tabs, rounded chips/inputs, and soft `1dp` dividers across all 6 themes, and extracts `EditorDialogs`, `RemoteStorageController`, `TabSessionManager`, and `MainChromeController` from `MainActivity.kt` (7,799 → 3,416 lines)<br>• **Unified 4-Tab External Accounts Dialog & Adaptive Launcher Icon:** Consolidates `WebDAV · GitHub · Notion · WordPress` configuration into one 4-tab dialog (deduplicating `Tools` menu and `Ctrl+K`), and replaces the app launcher icon with a pure VectorDrawable adaptive icon (Concept 3 Diff & Paper Card, including monochrome) |
@@ -103,8 +104,8 @@ Run the following commands from the project root directory:
 ```
 
 ### Output APK
-- **Debug:** `app\build\outputs\apk\debug\T.E.-v2.0.1-debug.apk`
-- **Release:** `app\build\outputs\apk\release\T.E.-v2.0.1-release.apk`
+- **Debug:** `app\build\outputs\apk\debug\T.E.-v2.0.2-debug.apk`
+- **Release:** `app\build\outputs\apk\release\T.E.-v2.0.2-release.apk`
 
 ---
 

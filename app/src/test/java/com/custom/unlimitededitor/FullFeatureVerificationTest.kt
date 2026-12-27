@@ -5568,11 +5568,10 @@ class FullFeatureVerificationTest {
         val keyRowIdx = lines.indexOfFirst { it.contains("`19`") }
         val contentRowIdx = keyRowIdx + 1
 
-        // 1. Debounce windows match specification (500-1000ms table, 300-500ms detail, null when composing or PLAIN)
+        // 1. Monthly top table content rows disable debounce auto-sync; composing or PLAIN also return null
         lines[contentRowIdx] = "|  |  |  |  |  |  | 주간 보고 |"
         val tableDelay = LargeTextEditorView.resolveTemplateSyncDelayMs(lines, contentRowIdx, SyntaxHighlighter.Lang.MARKDOWN, composingStart = -1)
-        assertNotNull(tableDelay)
-        assertTrue(tableDelay!! in 500L..1000L)
+        assertNull(tableDelay)
         assertNull(LargeTextEditorView.resolveTemplateSyncDelayMs(lines, contentRowIdx, SyntaxHighlighter.Lang.MARKDOWN, composingStart = 5))
         assertNull(LargeTextEditorView.resolveTemplateSyncDelayMs(lines, contentRowIdx, SyntaxHighlighter.Lang.PLAIN, composingStart = -1))
 
@@ -7185,5 +7184,111 @@ class FullFeatureVerificationTest {
         )
         assertTrue(MarkdownTemplateSyncEngine.shouldInterceptTableRowEnter(weeklyLines, 7, SyntaxHighlighter.Lang.MARKDOWN))
         assertFalse(MarkdownTemplateSyncEngine.isEditableSyncTableRow(weeklyLines, 7))
+    }
+
+    @Test
+    fun monthlyTopTableEnglishInputWithSpaceDoesNotEarlySyncUntilCommitTrigger() {
+        val strings = buildSampleTemplateStrings()
+        val dec2026Ms = java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 24, 10, 0, 0).timeInMillis
+        val monthly = MarkdownTemplates.build(MarkdownTemplateType.MONTHLY_CALENDAR, strings, dec2026Ms)
+        val lines = ArrayList(monthly.content.lines())
+        val keyRowIdx = lines.indexOfFirst { it.contains("`19`") }
+        val contentRowIdx = keyRowIdx + 1
+
+        // 1. Typing "send" followed by space " " must not trigger debounce auto-sync or early link conversion
+        lines[contentRowIdx] = "|  |  |  |  |  |  | send  |"
+        assertTrue(MarkdownTemplateSyncEngine.isRuleAContentRow(lines, contentRowIdx))
+        assertNull(
+            LargeTextEditorView.resolveTemplateSyncDelayMs(
+                lines = lines,
+                cursorLine = contentRowIdx,
+                lang = SyntaxHighlighter.Lang.MARKDOWN,
+                composingStart = -1
+            )
+        )
+        val colAfterSend = lines[contentRowIdx].indexOf("send") + "send".length
+        val colAfterSpace = colAfterSend + 1
+        assertFalse(
+            LargeTextEditorView.shouldSyncOnCursorLeave(
+                lines = lines,
+                prevLine = contentRowIdx,
+                prevCol = colAfterSend,
+                newLine = contentRowIdx,
+                newCol = colAfterSpace,
+                lang = SyntaxHighlighter.Lang.MARKDOWN
+            )
+        )
+        assertEquals("|  |  |  |  |  |  | send  |", lines[contentRowIdx])
+        assertFalse(lines[contentRowIdx].contains("[send](#1219)"))
+        assertFalse(lines.contains("#### 12/19"))
+        assertFalse(lines.contains("- [ ] send"))
+
+        // 2. Completing "send mail" still does not trigger debounce; only explicit commit triggers fire
+        lines[contentRowIdx] = "|  |  |  |  |  |  | send mail |"
+        assertNull(
+            LargeTextEditorView.resolveTemplateSyncDelayMs(
+                lines = lines,
+                cursorLine = contentRowIdx,
+                lang = SyntaxHighlighter.Lang.MARKDOWN,
+                composingStart = -1
+            )
+        )
+        val colInCell6 = lines[contentRowIdx].indexOf("send mail") + "send mail".length
+        val colInCell5 = lines[contentRowIdx].indexOf("|", startIndex = 12) - 1
+        assertTrue(
+            LargeTextEditorView.shouldSyncOnCursorLeave(
+                lines = lines,
+                prevLine = contentRowIdx,
+                prevCol = colInCell6,
+                newLine = contentRowIdx,
+                newCol = colInCell5,
+                lang = SyntaxHighlighter.Lang.MARKDOWN
+            )
+        )
+        assertTrue(
+            LargeTextEditorView.shouldSyncOnCursorLeave(
+                lines = lines,
+                prevLine = contentRowIdx,
+                prevCol = colInCell6,
+                newLine = contentRowIdx + 1,
+                newCol = 0,
+                lang = SyntaxHighlighter.Lang.MARKDOWN
+            )
+        )
+        assertTrue(
+            MarkdownTemplateSyncEngine.shouldInterceptTableRowEnter(
+                lines = lines,
+                lineIndex = contentRowIdx,
+                lang = SyntaxHighlighter.Lang.MARKDOWN
+            )
+        )
+
+        // 3. Explicit TOP_TO_BOTTOM sync converts "send mail" as a single schedule item
+        val synced = MarkdownTemplateSyncEngine.syncDocument(
+            lines = lines,
+            lang = SyntaxHighlighter.Lang.MARKDOWN,
+            editedLineIndex = contentRowIdx,
+            direction = MarkdownTemplateSyncEngine.SyncDirection.TOP_TO_BOTTOM
+        )
+        assertNotNull(synced)
+        assertEquals("|  |  |  |  |  |  | [send mail](#1219) |", synced!![contentRowIdx])
+        assertTrue(synced.contains("#### 12/19"))
+        assertTrue(synced.contains("- [ ] send mail"))
+        assertFalse(synced.contains("- [ ] send"))
+        assertFalse(synced.contains("- [ ] mail"))
+        assertFalse(synced[contentRowIdx].contains("[send](#1219)"))
+
+        // 4. Bottom detail checkbox section preserves 400ms debounce
+        val detailItemIdx = synced.indexOf("- [ ] send mail")
+        assertTrue(detailItemIdx >= 0)
+        assertEquals(
+            LargeTextEditorView.DETAIL_SYNC_DEBOUNCE_MS,
+            LargeTextEditorView.resolveTemplateSyncDelayMs(
+                lines = synced,
+                cursorLine = detailItemIdx,
+                lang = SyntaxHighlighter.Lang.MARKDOWN,
+                composingStart = -1
+            )
+        )
     }
 }

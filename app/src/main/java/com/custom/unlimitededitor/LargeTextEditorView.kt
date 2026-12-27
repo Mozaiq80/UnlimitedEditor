@@ -1796,6 +1796,9 @@ class LargeTextEditorView @JvmOverloads constructor(
 
             if (effectiveIsComposing && text.isNotEmpty()) {
                 cancelPendingTemplateSync()
+                if (detectedLang == SyntaxHighlighter.Lang.MARKDOWN) {
+                    recordLastEditedSyncRegion(cursorLine)
+                }
                 composingStart = replaceStart
                 composingEnd = replaceStart + text.length
                 imeHasUnflushedText = true
@@ -2397,6 +2400,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                     invalidate()
                     syncImeSelection()
                     if (detectedLang == SyntaxHighlighter.Lang.MARKDOWN) {
+                        recordLastEditedSyncRegion(cursorLine)
                         scheduleMarkdownTemplateSync(cursorLine)
                     }
                 } else {
@@ -2642,6 +2646,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                     else if (!shift) clearSelection()
                     cursorLine = 0
                     cursorCol = 0
+                    maybeSyncOnCursorLeave(prevLine, prevCol)
                     ensureCursorVisible()
                     syncImeAfterCursorMove(prevLine, prevCol, hadComposing, hadUnflushed, isPointerOrExplicitMove = true)
                     notifyStatus()
@@ -2657,6 +2662,7 @@ class LargeTextEditorView @JvmOverloads constructor(
                     else if (!shift) clearSelection()
                     cursorLine = max(0, lines.size - 1)
                     cursorCol = lines[cursorLine].length
+                    maybeSyncOnCursorLeave(prevLine, prevCol)
                     ensureCursorVisible()
                     syncImeAfterCursorMove(prevLine, prevCol, hadComposing, hadUnflushed, isPointerOrExplicitMove = true)
                     notifyStatus()
@@ -3137,6 +3143,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         if (detectedLang != SyntaxHighlighter.Lang.MARKDOWN || !MarkdownTemplateSyncEngine.hasSyncOptIn(lines)) return false
         val flushed = finalizeComposingBeforeExternalEdit()
         if (flushed) {
+            recordLastEditedSyncRegion(cursorLine)
             syncImeAfterComposingFlush()
         }
         val editedLine = if (lastEditedSyncDirection == MarkdownTemplateSyncEngine.SyncDirection.TOP_TO_BOTTOM &&
@@ -3917,6 +3924,7 @@ class LargeTextEditorView @JvmOverloads constructor(
         ): Long? {
             if (!canRunMarkdownTemplateSync(lang, composingStart, imeBatchEditDepth)) return null
             if (!MarkdownTemplateSyncEngine.hasSyncOptIn(lines)) return null
+            if (MarkdownTemplateSyncEngine.isRuleAContentRow(lines, cursorLine)) return null
             return if (MarkdownTemplateSyncEngine.isEditableSyncTableRow(lines, cursorLine)) {
                 TABLE_SYNC_DEBOUNCE_MS
             } else {

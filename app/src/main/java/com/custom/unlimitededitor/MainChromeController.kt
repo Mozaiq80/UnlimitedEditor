@@ -1,8 +1,10 @@
 package com.custom.unlimitededitor
 
+import android.app.Dialog
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.TextUtils
@@ -10,10 +12,15 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.widget.PopupMenu
@@ -23,7 +30,11 @@ class MainChromeController(private val activity: MainActivity) {
 
     private val quickBarButtons = ArrayList<TextView>()
     private var currentQuickBarMode: MainActivity.Companion.QuickBarMode? = null
+    private var currentQuickBarLang: SyntaxHighlighter.Lang? = null
+    private var phoneQuickBarDivider: View? = null
     private var isPhoneQuickBarCursorPage: Boolean = false
+    private var lastTabClickIndex = -1
+    private var lastTabClickUptimeMs = 0L
     private var btnPhonePageToggle: TextView? = null
     private var btnUndo: TextView? = null
     private var btnSelectMode: TextView? = null
@@ -358,7 +369,15 @@ class MainChromeController(private val activity: MainActivity) {
             activity.quickBar.setPadding(dp(4f), dp(4f), dp(4f), dp(4f))
         }
 
-        val specs = MainActivity.buildQuickBarSpecs(targetMode, isPhoneQuickBarCursorPage)
+        val currentLang = if (activity.isEditorViewInitialized()) {
+            activity.editorView.getSyntaxLanguage()
+        } else {
+            SyntaxHighlighter.Lang.PLAIN
+        }
+        currentQuickBarLang = currentLang
+        phoneQuickBarDivider = null
+
+        val specs = MainActivity.buildQuickBarSpecs(targetMode, isPhoneQuickBarCursorPage, currentLang)
         for (spec in specs) {
             var fullCd: String? = null
             val btn = when (spec.action) {
@@ -445,7 +464,7 @@ class MainChromeController(private val activity: MainActivity) {
                 MainActivity.Companion.QuickBarAction.TAB -> {
                     fullCd = "Tab"
                     makeFlatBtn("Tab", btnTextSize) {
-                        activity.editorView.insertOrReplaceText(EditorSettings.getTabString(), false)
+                        activity.editorView.indentCurrentOrSelectedLines()
                     }
                 }
                 MainActivity.Companion.QuickBarAction.ESC -> {
@@ -455,6 +474,7 @@ class MainChromeController(private val activity: MainActivity) {
                         if (activity.isEditorViewInitialized() &&
                             !activity.isSidebarVisible &&
                             activity.activePopupMenu == null &&
+                            activity.activePopupWindow?.isShowing != true &&
                             activity.activeDiffDialog?.isShowing != true &&
                             activity.activeDialogs.none { it.isShowing }
                         ) {
@@ -492,7 +512,37 @@ class MainChromeController(private val activity: MainActivity) {
                 MainActivity.Companion.QuickBarAction.INSERT_SYMBOL -> {
                     val sym = spec.symbol
                     fullCd = sym
-                    makeFlatBtn(sym, btnTextSize) { activity.editorView.insertOrReplaceText(sym, false) }
+                    makeFlatBtn(sym, btnTextSize) { activity.editorView.insertSymbolFromQuickBar(sym) }
+                }
+                MainActivity.Companion.QuickBarAction.INSERT_PAIR -> {
+                    val label = spec.symbol
+                    val pairOpen = spec.pairOpen
+                    val pairClose = spec.pairClose
+                    fullCd = label
+                    makeFlatBtn(label, btnTextSize) {
+                        activity.editorView.insertPairSymbol(pairOpen, pairClose)
+                    }
+                }
+                MainActivity.Companion.QuickBarAction.TOGGLE_CHECKBOX -> {
+                    val label = spec.symbol.ifEmpty { "[ ]" }
+                    fullCd = activity.getString(R.string.menu_tools_toggle_checkbox)
+                    makeFlatBtn(label, btnTextSize) {
+                        activity.editorView.toggleMarkdownCheckbox()
+                    }
+                }
+                MainActivity.Companion.QuickBarAction.TOGGLE_LINE_COMMENT -> {
+                    val token = spec.symbol
+                    fullCd = activity.getString(R.string.tooltip_toggle_comment)
+                    makeFlatBtn(token, btnTextSize) {
+                        activity.editorView.toggleLineComment(token)
+                    }
+                }
+                MainActivity.Companion.QuickBarAction.INSERT_TIMESTAMP -> {
+                    val label = activity.getString(R.string.quick_slim_time)
+                    fullCd = activity.getString(R.string.tooltip_insert_timestamp)
+                    makeFlatBtn(label, btnTextSize) {
+                        activity.editorView.insertSymbolFromQuickBar(MainActivity.formatCurrentTimestamp())
+                    }
                 }
             }
             if (isPhoneTouch) {
@@ -517,14 +567,30 @@ class MainChromeController(private val activity: MainActivity) {
                     btn.contentDescription = fullCd
                 }
             }
-            val tooltipText = if (spec.action == MainActivity.Companion.QuickBarAction.INSERT_SYMBOL) {
-                activity.getString(R.string.tooltip_insert_symbol, spec.symbol)
-            } else {
-                activity.getString(MainActivity.resolveQuickBarTooltipResId(spec.action, isPhoneQuickBarCursorPage))
+            val tooltipText = when (spec.action) {
+                MainActivity.Companion.QuickBarAction.INSERT_SYMBOL,
+                MainActivity.Companion.QuickBarAction.INSERT_PAIR ->
+                    activity.getString(R.string.tooltip_insert_symbol, spec.symbol)
+                else ->
+                    activity.getString(MainActivity.resolveQuickBarTooltipResId(spec.action, isPhoneQuickBarCursorPage))
             }
             activity.applyTooltip(btn, tooltipText)
             quickBarButtons.add(btn)
             activity.quickBar.addView(btn)
+            if (isPhoneTouch && isPhoneQuickBarCursorPage && spec.action == MainActivity.Companion.QuickBarAction.ESC) {
+                val sep = View(activity).apply {
+                    layoutParams = LinearLayout.LayoutParams(activity.dpToPx(1), activity.dpToPx(20)).apply {
+                        marginStart = activity.dpToPx(4)
+                        marginEnd = activity.dpToPx(4)
+                        gravity = Gravity.CENTER_VERTICAL
+                    }
+                    if (activity.isEditorViewInitialized()) {
+                        setBackgroundColor(softBorderColor(activity.editorView.currentTheme, 150))
+                    }
+                }
+                phoneQuickBarDivider = sep
+                activity.quickBar.addView(sep)
+            }
             if (activity.isEditorViewInitialized()) {
                 val active = (btn == btnSelectMode && activity.editorView.isSelectionMode) ||
                     (btn == btnScrapMode && activity.isScrapMode)
@@ -619,17 +685,17 @@ class MainChromeController(private val activity: MainActivity) {
         val fileSub = popup.menu.addSubMenu(1, 100, 0, activity.getString(R.string.menu_file))
         MenuCompat.setGroupDividerEnabled(fileSub, true)
         fileSub.add(1, 101, 0, activity.getString(R.string.menu_file_new))
-        fileSub.add(1, 102, 1, activity.getString(R.string.menu_file_open))
-        fileSub.add(1, 103, 2, activity.getString(R.string.menu_file_recent))
-        fileSub.add(1, 104, 3, activity.getString(R.string.menu_file_reload))
-        fileSub.add(1, 112, 4, activity.getString(R.string.tooltip_sidebar))
-        fileSub.add(2, 105, 5, activity.getString(R.string.menu_file_save))
-        fileSub.add(2, 106, 6, activity.getString(R.string.menu_file_save_as))
-        fileSub.add(3, 107, 7, activity.getString(R.string.menu_file_remote_open))
-        fileSub.add(3, 108, 8, activity.getString(R.string.menu_file_remote_save))
-        fileSub.add(4, 109, 9, activity.getString(R.string.menu_file_publish))
-        fileSub.add(5, 110, 10, activity.getString(R.string.menu_file_close_tab))
-        fileSub.add(5, 111, 11, activity.getString(R.string.menu_file_exit))
+        fileSub.add(1, 113, 1, activity.getString(R.string.menu_file_new_from_template))
+        fileSub.add(1, 102, 2, activity.getString(R.string.menu_file_open))
+        fileSub.add(1, 103, 3, activity.getString(R.string.menu_file_recent))
+        fileSub.add(1, 104, 4, activity.getString(R.string.menu_file_reload))
+        fileSub.add(1, 112, 5, activity.getString(R.string.tooltip_sidebar))
+        fileSub.add(2, 105, 6, activity.getString(R.string.menu_file_save))
+        fileSub.add(2, 106, 7, activity.getString(R.string.menu_file_save_as))
+        fileSub.add(3, 107, 8, activity.getString(R.string.menu_file_remote_open))
+        fileSub.add(3, 108, 9, activity.getString(R.string.menu_file_remote_save))
+        fileSub.add(4, 109, 10, activity.getString(R.string.menu_file_publish))
+        fileSub.add(5, 110, 11, activity.getString(R.string.menu_file_close_tab))
 
         val editSub = popup.menu.addSubMenu(1, 200, 1, activity.getString(R.string.menu_edit))
         editSub.add(0, 201, 0, activity.getString(R.string.menu_edit_undo))
@@ -652,29 +718,13 @@ class MainChromeController(private val activity: MainActivity) {
         navSub.add(2, 306, 5, activity.getString(R.string.menu_bookmark_prev))
         navSub.add(2, 307, 6, activity.getString(R.string.menu_bookmark_list))
 
-        val toolsSub = popup.menu.addSubMenu(1, 400, 3, activity.getString(R.string.menu_tools))
-        MenuCompat.setGroupDividerEnabled(toolsSub, true)
-        toolsSub.add(1, 401, 0, activity.getString(R.string.menu_tools_command_palette))
-        toolsSub.add(1, 402, 1, activity.getString(R.string.menu_tools_compare))
-        toolsSub.add(1, 403, 2, activity.getString(R.string.menu_tools_stats))
-        toolsSub.add(1, 404, 3, activity.getString(R.string.menu_tools_encoding))
-        toolsSub.add(1, 416, 4, activity.getString(R.string.cmd_line_ending))
-        toolsSub.add(1, 417, 5, activity.getString(R.string.cmd_syntax_lang))
-        toolsSub.add(2, 405, 6, activity.getString(R.string.menu_tools_toggle_checkbox))
-        toolsSub.add(2, 406, 7, activity.getString(R.string.menu_tools_md_preview))
-        toolsSub.add(3, 407, 8, activity.getString(R.string.menu_tools_theme))
-        toolsSub.add(3, 408, 9, activity.getString(R.string.menu_tools_line_numbers))
-        toolsSub.add(3, 409, 10, activity.getString(R.string.menu_tools_font_increase))
-        toolsSub.add(3, 410, 11, activity.getString(R.string.menu_tools_font_decrease))
-        toolsSub.add(4, 411, 12, activity.getString(R.string.settings_publish_accounts_btn))
-        toolsSub.add(4, 501, 13, activity.getString(R.string.menu_tools_settings))
-        toolsSub.add(4, 413, 14, activity.getString(R.string.menu_tools_shortcuts))
-        toolsSub.add(4, 414, 15, activity.getString(R.string.menu_tools_user_guide))
-        toolsSub.add(4, 415, 16, activity.getString(R.string.menu_tools_about))
+        popup.menu.add(1, 400, 3, activity.getString(R.string.menu_tools))
+        popup.menu.add(2, 111, 4, activity.getString(R.string.menu_file_exit))
 
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 101 -> activity.createNewBlankTab()
+                113 -> activity.showTemplatePickerDialog()
                 102 -> activity.launchOpenFilePickerForEdit()
                 103 -> activity.showRecentFilesDialog()
                 104 -> activity.reloadCurrentTabFromDisk()
@@ -685,7 +735,6 @@ class MainChromeController(private val activity: MainActivity) {
                 108 -> activity.showRemoteStoragePickerDialog(isSaveMode = true)
                 109 -> activity.showPublishDialog()
                 110 -> activity.requestCloseTab(activity.currentTabIndex)
-                111 -> activity.requestExitApp()
 
                 201 -> activity.editorView.undo()
                 202 -> activity.editorView.redo()
@@ -708,31 +757,484 @@ class MainChromeController(private val activity: MainActivity) {
                 306 -> activity.jumpToNextBookmark(forward = false)
                 307 -> activity.showBookmarkListDialog()
 
-                401 -> activity.showCommandPalette()
-                402 -> activity.showComparePickerDialog()
-                403 -> activity.showStatsDialog()
-                404 -> activity.toggleEncoding()
-                416 -> activity.showLineEndingDialog()
-                417 -> activity.showSyntaxLanguageDialog()
-                405 -> activity.editorView.toggleMarkdownCheckbox()
-                406 -> activity.showMarkdownPreviewDialog()
-                407 -> activity.cycleEditorTheme()
-                408 -> {
-                    val on = activity.editorView.toggleLineNumbers()
-                    Toast.makeText(activity, activity.getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off), Toast.LENGTH_SHORT).show()
+                400 -> anchor.post {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        showToolsMenu(anchor)
+                    }
                 }
-                409 -> activity.editorView.changeFontSize(2f)
-                410 -> activity.editorView.changeFontSize(-2f)
-                411 -> activity.showPublishAccountsDialog()
-                413 -> activity.showShortcutHelpDialog()
-                414 -> activity.showHtmlUserGuideDialog()
-                415 -> activity.showAboutDialog()
-
-                501 -> activity.showSettingsDialog()
+                111 -> activity.requestExitApp()
             }
             true
         }
         activity.showManagedPopup(popup)
+    }
+
+    fun showToolsMenu(anchor: View) {
+        val mode = if (isDexOrHardwareKeyboardMode()) {
+            MainActivity.Companion.QuickBarMode.DESKTOP_KEYBOARD
+        } else {
+            MainActivity.Companion.QuickBarMode.PHONE_TOUCH
+        }
+        when (MainActivity.resolveToolsMenuPresentation(mode)) {
+            MainActivity.Companion.ToolsMenuPresentation.PHONE_BOTTOM_SHEET -> showToolsBottomSheet()
+            MainActivity.Companion.ToolsMenuPresentation.DESKTOP_COMPACT_DROPDOWN -> showToolsDesktopDropdown(anchor)
+        }
+    }
+
+    private fun executeToolsMenuItem(itemId: MainActivity.Companion.ToolsMenuItemId) {
+        when (itemId) {
+            MainActivity.Companion.ToolsMenuItemId.COMMAND_PALETTE -> activity.showCommandPalette()
+            MainActivity.Companion.ToolsMenuItemId.COMPARE -> activity.showComparePickerDialog()
+            MainActivity.Companion.ToolsMenuItemId.STATS -> activity.showStatsDialog()
+            MainActivity.Companion.ToolsMenuItemId.ENCODING -> activity.toggleEncoding()
+            MainActivity.Companion.ToolsMenuItemId.LINE_ENDING -> activity.showLineEndingDialog()
+            MainActivity.Companion.ToolsMenuItemId.SYNTAX_LANG -> activity.showSyntaxLanguageDialog()
+            MainActivity.Companion.ToolsMenuItemId.LINE_NUMBERS -> {
+                val on = activity.editorView.toggleLineNumbers()
+                Toast.makeText(
+                    activity,
+                    activity.getString(if (on) R.string.toast_line_numbers_on else R.string.toast_line_numbers_off),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            MainActivity.Companion.ToolsMenuItemId.FONT_SIZE_INLINE -> Unit
+            MainActivity.Companion.ToolsMenuItemId.EXTERNAL_ACCOUNTS -> activity.showPublishAccountsDialog()
+            MainActivity.Companion.ToolsMenuItemId.SETTINGS -> activity.showSettingsDialog()
+            MainActivity.Companion.ToolsMenuItemId.SHORTCUTS -> activity.showShortcutHelpDialog()
+            MainActivity.Companion.ToolsMenuItemId.USER_GUIDE -> activity.showHtmlUserGuideDialog()
+            MainActivity.Companion.ToolsMenuItemId.ABOUT -> activity.showAboutDialog()
+        }
+    }
+
+    private fun toolsFullLabelResId(itemId: MainActivity.Companion.ToolsMenuItemId): Int = when (itemId) {
+        MainActivity.Companion.ToolsMenuItemId.COMMAND_PALETTE -> R.string.menu_tools_command_palette
+        MainActivity.Companion.ToolsMenuItemId.COMPARE -> R.string.menu_tools_compare
+        MainActivity.Companion.ToolsMenuItemId.STATS -> R.string.menu_tools_stats
+        MainActivity.Companion.ToolsMenuItemId.ENCODING -> R.string.menu_tools_encoding
+        MainActivity.Companion.ToolsMenuItemId.LINE_ENDING -> R.string.cmd_line_ending
+        MainActivity.Companion.ToolsMenuItemId.SYNTAX_LANG -> R.string.cmd_syntax_lang
+        MainActivity.Companion.ToolsMenuItemId.LINE_NUMBERS -> R.string.menu_tools_line_numbers
+        MainActivity.Companion.ToolsMenuItemId.FONT_SIZE_INLINE -> R.string.tools_font_size_label
+        MainActivity.Companion.ToolsMenuItemId.EXTERNAL_ACCOUNTS -> R.string.settings_publish_accounts_btn
+        MainActivity.Companion.ToolsMenuItemId.SETTINGS -> R.string.menu_tools_settings
+        MainActivity.Companion.ToolsMenuItemId.SHORTCUTS -> R.string.menu_tools_shortcuts
+        MainActivity.Companion.ToolsMenuItemId.USER_GUIDE -> R.string.menu_tools_user_guide
+        MainActivity.Companion.ToolsMenuItemId.ABOUT -> R.string.menu_tools_about
+    }
+
+    private fun makeInlineFontControl(
+        theme: EditorTheme,
+        compact: Boolean
+    ): LinearLayout {
+        val controlH = activity.dpToPx(if (compact) 28 else 40)
+        val btnW = activity.dpToPx(if (compact) 32 else 40)
+        val radiusPx = activity.dpToPx(8).toFloat()
+
+        val valueTv = TextView(activity).apply {
+            text = "${EditorSettings.fontSizeSp.toInt()}sp"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 11.5f else 12f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.text)
+            gravity = Gravity.CENTER
+            maxLines = 1
+            isSingleLine = true
+            setPadding(activity.dpToPx(8), 0, activity.dpToPx(8), 0)
+        }
+
+        fun makeStepper(label: String, tooltipRes: Int, delta: Float): TextView {
+            return TextView(activity).apply {
+                text = label
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (compact) 14f else 16f)
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(theme.text)
+                gravity = Gravity.CENTER
+                includeFontPadding = false
+                isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = false
+                minimumWidth = btnW
+                minimumHeight = controlH
+                layoutParams = LinearLayout.LayoutParams(btnW, controlH)
+                fun applyStyle(focused: Boolean) {
+                    background = GradientDrawable().apply {
+                        cornerRadius = radiusPx
+                        setColor(if (focused) theme.selectionBg else theme.chromeBg)
+                        setStroke(activity.dpToPx(if (focused) 2 else 1), if (focused) theme.accent else softBorderColor(theme, 150))
+                    }
+                }
+                applyStyle(false)
+                setOnFocusChangeListener { _, hasFocus -> applyStyle(hasFocus) }
+                setOnClickListener {
+                    activity.editorView.changeFontSize(delta)
+                    valueTv.text = "${EditorSettings.fontSizeSp.toInt()}sp"
+                }
+                setOnKeyListener { v, keyCode, event ->
+                    if (event.action == KeyEvent.ACTION_DOWN &&
+                        (keyCode == KeyEvent.KEYCODE_ENTER ||
+                         keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER ||
+                         keyCode == KeyEvent.KEYCODE_SPACE ||
+                         keyCode == KeyEvent.KEYCODE_DPAD_CENTER)
+                    ) {
+                        v.performClick()
+                        true
+                    } else false
+                }
+                activity.applyTooltip(this, activity.getString(tooltipRes))
+            }
+        }
+
+        return LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(makeStepper("\u2212", R.string.menu_tools_font_decrease, -2f))
+            addView(valueTv)
+            addView(makeStepper("+", R.string.menu_tools_font_increase, 2f))
+        }
+    }
+
+    private fun showToolsBottomSheet() {
+        val theme = activity.editorView.currentTheme
+        val dialog = Dialog(activity)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setCancelable(true)
+
+        val topRadius = activity.dpToPx(16).toFloat()
+        val sheetRoot = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.dpToPx(16), activity.dpToPx(8), activity.dpToPx(16), activity.dpToPx(16))
+            background = GradientDrawable().apply {
+                setColor(theme.bg)
+                setStroke(activity.dpToPx(1), softBorderColor(theme, 150))
+                cornerRadii = floatArrayOf(topRadius, topRadius, topRadius, topRadius, 0f, 0f, 0f, 0f)
+            }
+        }
+
+        val handle = View(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(activity.dpToPx(36), activity.dpToPx(4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = activity.dpToPx(12)
+            }
+            background = GradientDrawable().apply {
+                cornerRadius = activity.dpToPx(4).toFloat()
+                setColor(softBorderColor(theme, 160))
+            }
+        }
+        sheetRoot.addView(handle)
+
+        val headerRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = activity.dpToPx(12) }
+        }
+        val titleTv = TextView(activity).apply {
+            text = activity.getString(R.string.menu_tools)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(theme.text)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val fontLabelTv = TextView(activity).apply {
+            text = activity.getString(R.string.tools_font_size_label)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(theme.mutedText)
+            setPadding(0, 0, activity.dpToPx(8), 0)
+        }
+        headerRow.addView(titleTv)
+        headerRow.addView(fontLabelTv)
+        headerRow.addView(makeInlineFontControl(theme, compact = false))
+        sheetRoot.addView(headerRow)
+
+        val tileRadius = activity.dpToPx(10).toFloat()
+        fun makeGridTile(
+            icon: String,
+            labelRes: Int,
+            itemId: MainActivity.Companion.ToolsMenuItemId
+        ): LinearLayout {
+            return LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                minimumHeight = activity.dpToPx(56)
+                setPadding(activity.dpToPx(4), activity.dpToPx(8), activity.dpToPx(4), activity.dpToPx(8))
+                isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = false
+                background = GradientDrawable().apply {
+                    cornerRadius = tileRadius
+                    setColor(theme.chromeBg)
+                    setStroke(activity.dpToPx(1), softBorderColor(theme, 140))
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = activity.dpToPx(4)
+                    marginEnd = activity.dpToPx(4)
+                }
+                addView(TextView(activity).apply {
+                    text = icon
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(theme.accent)
+                    gravity = Gravity.CENTER
+                    includeFontPadding = false
+                })
+                addView(TextView(activity).apply {
+                    text = activity.getString(labelRes)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+                    setTextColor(theme.text)
+                    gravity = Gravity.CENTER
+                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.END
+                    setPadding(0, activity.dpToPx(4), 0, 0)
+                })
+                val fullDesc = activity.getString(toolsFullLabelResId(itemId))
+                contentDescription = fullDesc
+                activity.applyTooltip(this, fullDesc)
+                setOnClickListener {
+                    dialog.dismiss()
+                    executeToolsMenuItem(itemId)
+                }
+            }
+        }
+
+        val coreRow1 = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = activity.dpToPx(8) }
+        }
+        coreRow1.addView(makeGridTile("\u2318", R.string.tools_grid_palette, MainActivity.Companion.ToolsMenuItemId.COMMAND_PALETTE))
+        coreRow1.addView(makeGridTile("\u21C4", R.string.tools_grid_compare, MainActivity.Companion.ToolsMenuItemId.COMPARE))
+        coreRow1.addView(makeGridTile("\u03A3", R.string.tools_grid_stats, MainActivity.Companion.ToolsMenuItemId.STATS))
+        coreRow1.addView(makeGridTile("A", R.string.tools_grid_encoding, MainActivity.Companion.ToolsMenuItemId.ENCODING))
+        sheetRoot.addView(coreRow1)
+
+        val coreRow2 = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        coreRow2.addView(makeGridTile("\u21B5", R.string.tools_grid_line_ending, MainActivity.Companion.ToolsMenuItemId.LINE_ENDING))
+        coreRow2.addView(makeGridTile("</>", R.string.tools_grid_syntax, MainActivity.Companion.ToolsMenuItemId.SYNTAX_LANG))
+        coreRow2.addView(makeGridTile("#", R.string.tools_grid_line_numbers, MainActivity.Companion.ToolsMenuItemId.LINE_NUMBERS))
+        coreRow2.addView(View(activity).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 1, 1f).apply {
+                marginStart = activity.dpToPx(4)
+                marginEnd = activity.dpToPx(4)
+            }
+        })
+        sheetRoot.addView(coreRow2)
+
+        sheetRoot.addView(View(activity).apply {
+            setBackgroundColor(softBorderColor(theme, 135))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, activity.dpToPx(1)).apply {
+                topMargin = activity.dpToPx(12)
+                bottomMargin = activity.dpToPx(12)
+            }
+        })
+
+        fun makeBottomPill(
+            labelRes: Int,
+            itemId: MainActivity.Companion.ToolsMenuItemId,
+            minHeightDp: Int,
+            highlight: Boolean = false
+        ): TextView {
+            return TextView(activity).apply {
+                text = activity.getString(labelRes)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, if (minHeightDp >= 44) 12.5f else 12f)
+                typeface = if (highlight) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (highlight) theme.accent else theme.text)
+                gravity = Gravity.CENTER
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = TextUtils.TruncateAt.END
+                minimumHeight = activity.dpToPx(minHeightDp)
+                setPadding(activity.dpToPx(8), activity.dpToPx(8), activity.dpToPx(8), activity.dpToPx(8))
+                isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = false
+                background = GradientDrawable().apply {
+                    cornerRadius = activity.dpToPx(8).toFloat()
+                    setColor(theme.chromeBg)
+                    setStroke(activity.dpToPx(1), softBorderColor(theme, 140))
+                }
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                    marginStart = activity.dpToPx(4)
+                    marginEnd = activity.dpToPx(4)
+                }
+                val fullDesc = activity.getString(toolsFullLabelResId(itemId))
+                contentDescription = fullDesc
+                activity.applyTooltip(this, fullDesc)
+                setOnClickListener {
+                    dialog.dismiss()
+                    executeToolsMenuItem(itemId)
+                }
+            }
+        }
+
+        val settingsRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = activity.dpToPx(8) }
+        }
+        settingsRow.addView(makeBottomPill(R.string.tools_grid_accounts, MainActivity.Companion.ToolsMenuItemId.EXTERNAL_ACCOUNTS, 44))
+        settingsRow.addView(makeBottomPill(R.string.cmd_settings, MainActivity.Companion.ToolsMenuItemId.SETTINGS, 44, highlight = true))
+        sheetRoot.addView(settingsRow)
+
+        val infoRow = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        infoRow.addView(makeBottomPill(R.string.tools_grid_shortcuts, MainActivity.Companion.ToolsMenuItemId.SHORTCUTS, 40))
+        infoRow.addView(makeBottomPill(R.string.tools_grid_guide, MainActivity.Companion.ToolsMenuItemId.USER_GUIDE, 40))
+        infoRow.addView(makeBottomPill(R.string.tools_grid_about, MainActivity.Companion.ToolsMenuItemId.ABOUT, 40))
+        sheetRoot.addView(infoRow)
+
+        dialog.setContentView(sheetRoot)
+        dialog.window?.apply {
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setGravity(Gravity.BOTTOM)
+            addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            setDimAmount(0.4f)
+            setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT)
+        }
+        activity.registerAndShowManagedDialog(dialog)
+    }
+
+    private fun showToolsDesktopDropdown(anchor: View) {
+        val theme = activity.editorView.currentTheme
+        val specs = MainActivity.buildToolsMenuSpecs()
+        val panel = LinearLayout(activity).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(activity.dpToPx(4), activity.dpToPx(4), activity.dpToPx(4), activity.dpToPx(4))
+            background = GradientDrawable().apply {
+                cornerRadius = activity.dpToPx(10).toFloat()
+                setColor(theme.bg)
+                setStroke(activity.dpToPx(1), softBorderColor(theme, 180))
+            }
+        }
+
+        val maxHeightPx = (activity.resources.displayMetrics.heightPixels * 0.85f).toInt()
+        val scroll = object : ScrollView(activity) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val capped = View.MeasureSpec.makeMeasureSpec(maxHeightPx, View.MeasureSpec.AT_MOST)
+                super.onMeasure(widthMeasureSpec, capped)
+            }
+        }.apply {
+            isVerticalScrollBarEnabled = false
+            addView(panel)
+        }
+
+        val popupWidth = activity.dpToPx(296)
+        val popup = PopupWindow(scroll, popupWidth, ViewGroup.LayoutParams.WRAP_CONTENT, true).apply {
+            isOutsideTouchable = true
+            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                elevation = activity.dpToPx(8).toFloat()
+            }
+        }
+
+        fun makeCompactRow(itemId: MainActivity.Companion.ToolsMenuItemId): TextView {
+            return TextView(activity).apply {
+                text = activity.getString(toolsFullLabelResId(itemId))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(theme.text)
+                maxLines = 1
+                isSingleLine = true
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_VERTICAL
+                minimumHeight = activity.dpToPx(30)
+                setPadding(activity.dpToPx(12), activity.dpToPx(5), activity.dpToPx(12), activity.dpToPx(5))
+                isClickable = true
+                isFocusable = true
+                isFocusableInTouchMode = false
+                fun applyStyle(focused: Boolean) {
+                    background = GradientDrawable().apply {
+                        cornerRadius = activity.dpToPx(6).toFloat()
+                        if (focused) {
+                            setColor(theme.selectionBg)
+                            setStroke(activity.dpToPx(1), theme.accent)
+                        } else {
+                            setColor(Color.TRANSPARENT)
+                        }
+                    }
+                }
+                applyStyle(false)
+                setOnFocusChangeListener { _, hasFocus -> applyStyle(hasFocus) }
+                setOnClickListener {
+                    popup.dismiss()
+                    executeToolsMenuItem(itemId)
+                }
+                setOnKeyListener { v, keyCode, event ->
+                    if (event.action == KeyEvent.ACTION_DOWN) {
+                        when (keyCode) {
+                            KeyEvent.KEYCODE_ESCAPE -> {
+                                popup.dismiss()
+                                true
+                            }
+                            KeyEvent.KEYCODE_ENTER,
+                            KeyEvent.KEYCODE_NUMPAD_ENTER,
+                            KeyEvent.KEYCODE_SPACE,
+                            KeyEvent.KEYCODE_DPAD_CENTER -> {
+                                v.performClick()
+                                true
+                            }
+                            else -> false
+                        }
+                    } else false
+                }
+            }
+        }
+
+        var dividerInserted = false
+        for (spec in specs) {
+            if (spec.group == MainActivity.Companion.ToolsMenuGroup.BOTTOM && !dividerInserted) {
+                dividerInserted = true
+                panel.addView(View(activity).apply {
+                    setBackgroundColor(softBorderColor(theme, 140))
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, activity.dpToPx(1)).apply {
+                        topMargin = activity.dpToPx(4)
+                        bottomMargin = activity.dpToPx(4)
+                    }
+                })
+            }
+            if (spec.id == MainActivity.Companion.ToolsMenuItemId.FONT_SIZE_INLINE) {
+                val fontRow = LinearLayout(activity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    minimumHeight = activity.dpToPx(32)
+                    setPadding(activity.dpToPx(12), activity.dpToPx(4), activity.dpToPx(8), activity.dpToPx(4))
+                }
+                val labelTv = TextView(activity).apply {
+                    text = activity.getString(R.string.tools_font_size_label)
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+                    setTextColor(theme.text)
+                    maxLines = 1
+                    isSingleLine = true
+                    ellipsize = TextUtils.TruncateAt.END
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                fontRow.addView(labelTv)
+                fontRow.addView(makeInlineFontControl(theme, compact = true))
+                panel.addView(fontRow)
+            } else {
+                panel.addView(makeCompactRow(spec.id))
+            }
+        }
+
+        activity.showManagedPopupWindow(popup, anchor)
+        panel.post {
+            panel.getChildAt(0)?.requestFocus()
+        }
     }
 
     fun rebuildTabBar() {
@@ -801,8 +1303,32 @@ class MainChromeController(private val activity: MainActivity) {
                     marginEnd = activity.dpToPx(6)
                     gravity = Gravity.CENTER_VERTICAL
                 }
-                setOnClickListener { activity.switchToTab(i) }
-                setOnLongClickListener { activity.showRenameTabDialog(i); true }
+                setOnClickListener {
+                    val now = android.os.SystemClock.uptimeMillis()
+                    val action = MainActivity.resolveTabTapAction(
+                        isDesktopMode = isDexOrHardwareKeyboardMode(),
+                        tappedIndex = i,
+                        currentTabIndex = activity.currentTabIndex,
+                        lastTappedIndex = lastTabClickIndex,
+                        elapsedMs = now - lastTabClickUptimeMs
+                    )
+                    when (action) {
+                        MainActivity.Companion.TabTapAction.RENAME_TAB -> {
+                            lastTabClickIndex = -1
+                            lastTabClickUptimeMs = 0L
+                            activity.showRenameTabDialog(i)
+                        }
+                        MainActivity.Companion.TabTapAction.SWITCH_TAB -> {
+                            lastTabClickIndex = i
+                            lastTabClickUptimeMs = now
+                            activity.switchToTab(i)
+                        }
+                        MainActivity.Companion.TabTapAction.NO_OP -> {
+                            lastTabClickIndex = i
+                            lastTabClickUptimeMs = now
+                        }
+                    }
+                }
                 setOnKeyListener { v, keyCode, event ->
                     if (event.action == KeyEvent.ACTION_DOWN &&
                         (keyCode == KeyEvent.KEYCODE_ENTER ||
@@ -1119,10 +1645,14 @@ class MainChromeController(private val activity: MainActivity) {
                 (btn == btnScrapMode && activity.isScrapMode)
             styleFlatButton(btn, isActive = active, isFocused = btn.isFocused)
         }
+        phoneQuickBarDivider?.setBackgroundColor(softBorderColor(theme, 150))
         rebuildTabBar()
         activity.applyEmptyStateTheme(activity.editorView.currentTheme)
         activity.fileExplorerSidebar.applyTheme(activity.editorView.currentTheme)
         updateInteractiveStatusBar()
+        if (activity.activeDiffDialog?.isShowing == true) {
+            DiffEngine.onDiffDialogThemeChanged(theme)
+        }
 
         val editorBg = LargeTextEditorView.resolveEditorBackgroundColor(theme, activity.editorView.isFocused)
         activity.editorContainer.setBackgroundColor(editorBg)
@@ -1148,7 +1678,41 @@ class MainChromeController(private val activity: MainActivity) {
         val lang = activity.editorView.getSyntaxLanguage()
         activity.syntaxText.text = lang.name.replace("_", "/")
         activity.themeText.text = activity.getString(activity.editorView.currentTheme.labelResId)
+        if (currentQuickBarMode == MainActivity.Companion.QuickBarMode.PHONE_TOUCH &&
+            isPhoneQuickBarCursorPage &&
+            currentQuickBarLang != lang &&
+            activity.isQuickBarInitialized()
+        ) {
+            rebuildQuickBar(activity.resources.configuration, force = true)
+        } else {
+            currentQuickBarLang = lang
+        }
         updateStatusBarCompactness()
+        syncQuickBarVisibility()
+    }
+
+    fun syncQuickBarVisibility(config: Configuration = activity.resources.configuration) {
+        if (!activity.isQuickScrollInitialized() || !activity.isQuickBarInitialized()) return
+        val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val availHeightDp = if (activity.lastAvailableHeightDp > 0) {
+            activity.lastAvailableHeightDp
+        } else {
+            config.screenHeightDp
+        }
+        val targetVis = MainActivity.resolveQuickBarVisibility(
+            showQuickBarSetting = EditorSettings.showQuickBar,
+            isImeVisible = activity.isSoftKeyboardVisible,
+            isLandscape = isLandscape,
+            availableHeightDp = availHeightDp
+        )
+        if (activity.quickScroll.visibility != targetVis || activity.quickDivider.visibility != targetVis) {
+            activity.quickDivider.visibility = targetVis
+            activity.quickScroll.visibility = targetVis
+            if (activity.isEditorViewInitialized()) {
+                activity.editorView.requestLayout()
+                activity.editorView.invalidate()
+            }
+        }
     }
 
     fun updateStatusBarCompactness(config: Configuration = activity.resources.configuration) {

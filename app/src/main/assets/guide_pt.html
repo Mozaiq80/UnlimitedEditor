@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Guia do TextEdit</title>
+<title>Guia do U.E.</title>
 </head>
 <body>
-<h1>Guia do TextEdit v{{VERSION}}</h1>
+<h1>Guia do U.E. v{{VERSION}}</h1>
 <p>Um editor Android puro para edição rápida de arquivos de texto grandes e Markdown, com suporte a nuvem, NAS e publicação direta.</p>
 
 <h2>1. Guia prático (6 recursos principais)</h2>
@@ -27,7 +27,7 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Abrir paleta de comandos</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>Alternar barra lateral do explorador (SAF · WebDAV · GitHub · Notion)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Alternar marcador / Lista de marcadores</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Alternar marcador (ou tocar na margem de linhas) / Lista de marcadores</td></tr>
     <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>Próximo marcador / Marcador anterior</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>Nova aba / Abrir / Salvar / Salvar como</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Abrir do armazenamento remoto (WebDAV · GitHub · Notion)</td></tr>
@@ -39,17 +39,26 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Localizar / Substituir (suporta Regex)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Filtro de linhas (extrair para nova aba)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>Ir para linha / coluna</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff e mesclar (no Diff: <code>↑/↓</code>, <code>Alt+←/→</code> ou <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Comparar Diff e mesclar (no Diff: <code>↑/↓</code> linha, <code>Shift+↑/↓</code> / <code>Alt/Ctrl+↑/↓</code> bloco, <code>Alt/Ctrl+←/→</code> mesclar, <code>Ctrl+Z/Y</code> / <code>Ctrl+Shift+Z</code> desfazer/refazer, <code>F6</code> painel, <code>Enter</code> editar, <code>Tab</code> recuo, <code>Esc</code> voltar/fechar, <code>F8</code> fechar, <code>Ctrl+T</code> tema)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Selecionar tudo / Copiar / Recortar / Colar</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>Recuo / Remover recuo</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>Mover por palavra (<code>Shift</code>: selecionar)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>Excluir palavra anterior / seguinte</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Home</kbd> / <kbd>End</kbd> / <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Navegação por documento / linha / página (<code>Shift</code>: selecionar)</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>M</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>Alternar seleção / Inserir imagem</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Estatísticas do documento</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Alterar codificação de caracteres</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Alternar números de linha</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Caixa Markdown (expansão <code>[] </code>/<code>[ ] </code>) / Título (<code>#</code>/<code>##</code>/<code>###</code>) / Bloco de código</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Caixa Markdown (expansão <code>[] </code>/<code>[ ] </code>) / Título (<code>#</code>/<code>##</code>/<code>###</code>) / Bloco de código</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Menu de comandos com barra (<code>↑/↓</code> escolher, <code>Enter</code> inserir, <code>Esc</code> fechar; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · Disponível apenas em <code>MARKDOWN</code>, <code>KOTLIN_JAVA</code>, <code>JSON</code> e <code>HTML_XML</code>; outras linguagens retornam lista vazia)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Pré-visualização Markdown / Código / Texto</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>Publicar (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Aumentar / Diminuir / Redefinir tamanho da fonte</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Alternar tema: Claro suave · Papel menta · Sépia · Escuro · E-Ink · Cromo Console (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Abrir Configurações</td></tr>
-    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Alternar foco da UI / Abrir ou fechar menu unificado (<code>≡</code>) / Ajuda de atalhos</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Alternar foco da UI / Abrir ou fechar menu unificado (<code>≡</code>) / Ajuda de atalhos</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Fechar popup / diálogo / barra lateral ou limpar seleção</td></tr>
+    <tr><td><kbd>Volume Up</kbd> / <kbd>Down</kbd></td><td>Rolar página (quando ativado nas Configurações)</td></tr>
   </tbody>
 </table>
 
@@ -57,10 +66,11 @@
 
 <h2>3. Contas externas / Servidor e publicação (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
 <p>Gerencie <strong>WebDAV · GitHub · Notion · WordPress</strong> no diálogo unificado de 4 abas em <strong>≡ &gt; Ferramentas &gt; Contas externas / Servidor</strong> (ou <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
+<p><strong>Explorador unificado de 4 modos (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> Alterne entre <strong>SAF · WebDAV · GitHub · Notion</strong> na barra lateral para navegar, abrir, renomear/excluir (<code>⋮</code>/toque longo) e salvar a aba atual diretamente no armazenamento selecionado.</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>Acesse <strong>Usuários &gt; Perfil</strong> no painel do WordPress.</li>
-  <li>Em <strong>Senhas de aplicativo</strong>, crie uma nova senha para <code>TextEdit</code> e insira nas configurações.</li>
+  <li>Em <strong>Senhas de aplicativo</strong>, crie uma nova senha para <code>U.E.</code> e insira nas configurações.</li>
 </ol>
 <h3>2. GitHub</h3>
 <ol>
@@ -72,7 +82,7 @@
 <ol>
   <li>Abra <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), toque em <code>+ New connection</code> → escolha <code>API token</code> → <code>Create connection</code>, verifique as permissões <strong>Read/Update/Insert</strong> e copie o <strong>Internal Integration Secret</strong> (<code>ntn_...</code> ou <code>secret_...</code>).</li>
   <li>Saia de <code>Developer tools</code>, abra uma página comum do Notion e adicione a conexão em <code>••• &gt; Connections</code> no canto superior direito. (Obs.: no Samsung Internet mude para a <strong>visualização móvel</strong> para exibir o menu; no Chrome funciona nos modos móvel e desktop.)</li>
-  <li>Volte à aba <strong>Contas externas / Servidor &gt; Notion</strong> do TextEdit — se ainda não houver token salvo, ele é preenchido pela área de transferência — e toque em <strong>[Selecionar página conectada]</strong> para definir a página raiz (você também pode usar <strong>[Criar pastas padrão]</strong> para criar subpastas iniciais).</li>
+  <li>Volte à aba <strong>Contas externas / Servidor &gt; Notion</strong> do U.E. — se ainda não houver token salvo, ele é preenchido pela área de transferência — e toque em <strong>[Selecionar página conectada]</strong> para definir a página raiz (você também pode usar <strong>[Criar pastas padrão]</strong> para criar subpastas iniciais).</li>
   <li>Toque em <strong>[Testar conexão Notion]</strong> para confirmar. Ao publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), escolha a página raiz ou qualquer subpasta no menu suspenso <strong>Página pai de destino</strong>.</li>
 </ol>
 
@@ -91,11 +101,11 @@
   <li><strong>P. Por que a pré-visualização <code>Ctrl+Shift+P</code> muda entre <code>.txt</code>, <code>.md</code> e <code>.json</code>?</strong><br>
   R. A renderização segue a extensão: <code>.md</code> exibe Markdown completo, enquanto <code>.json</code> e <code>.txt</code> exibem visualização limpa de código/texto.</li>
   <li><strong>P. Meus textos são enviados para servidores externos?</strong><br>
-  R. Não. O TextEdit é 100% local-first, sem coleta nem servidores próprios; só há rede quando você usa WebDAV, GitHub, Notion, WordPress ou Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), e na verificação opcional diária do GitHub Releases (lê apenas a versão pública e pode ser desativada em Configurações <kbd>Ctrl</kbd>+<kbd>,</kbd>; verificação manual em <strong>≡ &gt; Ferramentas &gt; Sobre e suporte</strong>).</li>
+  R. Não. O U.E. é 100% local-first, sem coleta nem servidores próprios; só há rede quando você usa WebDAV, GitHub, Notion, WordPress ou Publicar (<kbd>Ctrl</kbd>+<kbd>P</kbd>), e na verificação opcional diária do GitHub Releases (lê apenas a versão pública e pode ser desativada em Configurações <kbd>Ctrl</kbd>+<kbd>,</kbd>; verificação manual em <strong>≡ &gt; Ferramentas &gt; Sobre e suporte</strong>).</li>
   <li><strong>P. Como usar a mesma conta GitHub / Notion / WordPress em vários dispositivos (celular, tablet)?</strong><br>
   R. Por segurança, tokens e senhas salvos são criptografados com Android KeyStore e não podem ser visualizados ou copiados novamente pelo app. Ao adicionar um novo dispositivo, gere um novo token/senha específico em cada serviço (GitHub Tokens, Notion Connections ou Senhas de aplicativo no perfil do WordPress) e insira-o nesse aparelho. A publicação externa funciona com importação e publicação manuais.</li>
   <li><strong>P. Por que o Google Play Protect exibe um aviso ao instalar o APK pelo GitHub?</strong><br>
-  R. Ao instalar o APK diretamente fora da Google Play Store, o Play Protect pode alertar sobre desenvolvedor não registrado. O TextEdit é 100% código aberto, sem anúncios ou rastreadores, usando apenas TLS padrão e criptografia KeyStore — você pode tocar em <strong>Mais detalhes → Instalar assim mesmo</strong> com segurança.</li>
+  R. Ao instalar o APK diretamente fora da Google Play Store, o Play Protect pode alertar sobre desenvolvedor não registrado. O U.E. é 100% código aberto, sem anúncios ou rastreadores, usando apenas TLS padrão e criptografia KeyStore — você pode tocar em <strong>Mais detalhes → Instalar assim mesmo</strong> com segurança.</li>
 </ol>
 </body>
 </html>

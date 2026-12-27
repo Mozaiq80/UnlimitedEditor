@@ -40,6 +40,7 @@ data class PublishRequest(
     val isDraft: Boolean,
     val webDavFileUrl: String?,
     val remoteGitHubPath: String? = null,
+    val expectedGitHubSha: String? = null,
     val notionPageId: String? = null,
     val overwriteExistingNotionPage: Boolean = false,
     val notionParentPageIdOverride: String? = null
@@ -56,7 +57,8 @@ data class PublishOutcome(
     val message: String,
     val publishedUrl: String? = null,
     val notionPageId: String? = null,
-    val notionAction: NotionPublishAction? = null
+    val notionAction: NotionPublishAction? = null,
+    val gitHubSha: String? = null
 )
 
 data class GitHubContentItem(
@@ -316,6 +318,14 @@ object PublishManager {
         }
     }
 
+    internal fun shouldForwardAuthOnRedirect(fromUrl: URL, toUrl: URL): Boolean {
+        val fromPort = if (fromUrl.port > 0) fromUrl.port else fromUrl.defaultPort
+        val toPort = if (toUrl.port > 0) toUrl.port else toUrl.defaultPort
+        return fromUrl.protocol.equals(toUrl.protocol, ignoreCase = true) &&
+            fromUrl.host.equals(toUrl.host, ignoreCase = true) &&
+            fromPort == toPort
+    }
+
     private fun executeRequest(
         method: String,
         urlString: String,
@@ -327,6 +337,7 @@ object PublishManager {
         context: Context? = null
     ): Triple<Int, String, String> {
         var currentUrl = urlString
+        var currentAuth = authHeader
         var redirects = 0
         while (redirects < 5) {
             val url = URL(currentUrl)
@@ -337,7 +348,7 @@ object PublishManager {
                 readTimeout = 60_000
                 setRequestProperty("User-Agent", USER_AGENT)
                 setRequestProperty("Accept", "application/json")
-                if (authHeader != null) setRequestProperty("Authorization", authHeader)
+                if (currentAuth != null) setRequestProperty("Authorization", currentAuth)
                 if (contentType != null) setRequestProperty("Content-Type", contentType)
                 if (contentDisposition != null) setRequestProperty("Content-Disposition", contentDisposition)
                 for ((k, v) in extraHeaders) setRequestProperty(k, v)
@@ -354,7 +365,11 @@ object PublishManager {
                 if (code in listOf(301, 302, 307, 308)) {
                     val loc = conn.getHeaderField("Location")
                     if (!loc.isNullOrBlank()) {
-                        currentUrl = URL(url, loc).toString()
+                        val nextUrl = URL(url, loc)
+                        if (!shouldForwardAuthOnRedirect(url, nextUrl)) {
+                            currentAuth = null
+                        }
+                        currentUrl = nextUrl.toString()
                         redirects++
                         continue
                     }
@@ -614,11 +629,19 @@ object PublishManager {
             processedMd.toByteArray(Charsets.UTF_8),
             "Publish post: ${req.title}",
             allowOverwrite = allowOverwrite,
-            context = context
+            context = context,
+            expectedSha = req.expectedGitHubSha
         )
-        val htmlUrl = JSONObject(respJson).optJSONObject("content")?.optString("html_url", "") ?: ""
+        val contentObj = JSONObject(respJson).optJSONObject("content")
+        val htmlUrl = contentObj?.optString("html_url", "") ?: ""
+        val newSha = contentObj?.optString("sha", "")?.ifEmpty { null }
         val imgNote = if (uploadedImgCount > 0) " " + context.getString(R.string.publish_gh_image_note, uploadedImgCount) else ""
-        return PublishOutcome(true, context.getString(R.string.publish_gh_complete, repoPostPath, imgNote), htmlUrl.ifEmpty { null })
+        return PublishOutcome(
+            success = true,
+            message = context.getString(R.string.publish_gh_complete, repoPostPath, imgNote),
+            publishedUrl = htmlUrl.ifEmpty { null },
+            gitHubSha = newSha
+        )
     }
 
     fun buildGitHubPostPath(
@@ -665,6 +688,64 @@ object PublishManager {
         }
     }
 
+    internal fun putGitHubFileWithExecutor(
+        repo: String,
+        branch: String,
+        repoPath: String,
+        contentBytes: ByteArray,
+        commitMessage: String,
+        expectedSha: String? = null,
+        allowOverwrite: Boolean = true,
+        context: Context? = null,
+        base64Encoder: (ByteArray) -> String = { Base64.encodeToString(it, Base64.NO_WRAP) },
+        executor: (method: String, url: String, payloadBytes: ByteArray?) -> Pair<Int, String>
+    ): Pair<String, String?> {
+        val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
+        val cleanExpectedSha = expectedSha?.trim()?.takeIf { it.isNotEmpty() }
+
+        val shaToUse = when {
+            cleanExpectedSha != null -> cleanExpectedSha
+            allowOverwrite -> {
+                val getUrl = "https://api.github.com/repos/$repo/contents/$encodedPath?ref=$branch"
+                val (getCode, getBody) = executor("GET", getUrl, null)
+                if (getCode == 200) JSONObject(getBody).optString("sha", "").ifEmpty { null } else null
+            }
+            else -> null
+        }
+
+        val putUrl = "https://api.github.com/repos/$repo/contents/$encodedPath"
+        val bodyObj = JSONObject().apply {
+            put("message", commitMessage)
+            put("content", base64Encoder(contentBytes))
+            put("branch", branch)
+            if (shaToUse != null) put("sha", shaToUse)
+        }
+        val payload = bodyObj.toString().toByteArray(Charsets.UTF_8)
+
+        val (putCode, putResp) = executor("PUT", putUrl, payload)
+        if (cleanExpectedSha != null && (putCode == 409 || putCode == 422)) {
+            throw IllegalStateException(
+                tr(
+                    context,
+                    R.string.publish_gh_conflict_error,
+                    "Conflict (HTTP %1\$d): the remote GitHub file changed since you opened it. Reload from source before saving.",
+                    putCode
+                )
+            )
+        }
+        if (putCode !in 200..299) {
+            throw IllegalStateException(
+                tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", putCode, putResp.take(150))
+            )
+        }
+        val newSha = try {
+            JSONObject(putResp).optJSONObject("content")?.optString("sha", "")?.ifEmpty { null }
+        } catch (_: Exception) {
+            null
+        }
+        return putResp to newSha
+    }
+
     private fun putGitHubFile(
         repo: String,
         branch: String,
@@ -673,33 +754,25 @@ object PublishManager {
         contentBytes: ByteArray,
         commitMessage: String,
         allowOverwrite: Boolean = true,
-        context: Context? = null
+        context: Context? = null,
+        expectedSha: String? = null
     ): String {
-        val encodedPath = repoPath.split('/').joinToString("/") { WebDavClient.encodeSegment(it) }
         val auth = "Bearer $token"
-
-        val existingSha = if (allowOverwrite) {
-            fetchGitHubFileSha(repo, branch, token, repoPath, context)
-        } else {
-            null
+        val (resp, _) = putGitHubFileWithExecutor(
+            repo = repo,
+            branch = branch,
+            repoPath = repoPath,
+            contentBytes = contentBytes,
+            commitMessage = commitMessage,
+            expectedSha = expectedSha,
+            allowOverwrite = allowOverwrite,
+            context = context
+        ) { method, url, payloadBytes ->
+            val ct = if (payloadBytes != null) "application/json; charset=utf-8" else null
+            val (code, body, _) = executeRequest(method, url, auth, payloadBytes, ct, null, context = context)
+            code to body
         }
-
-        val putUrl = "https://api.github.com/repos/$repo/contents/$encodedPath"
-        val bodyObj = JSONObject().apply {
-            put("message", commitMessage)
-            put("content", Base64.encodeToString(contentBytes, Base64.NO_WRAP))
-            put("branch", branch)
-            if (existingSha != null) put("sha", existingSha)
-        }
-        val payload = bodyObj.toString().toByteArray(Charsets.UTF_8)
-
-        val (putCode, putResp, _) = executeRequest("PUT", putUrl, auth, payload, "application/json; charset=utf-8", null, context = context)
-        if (putCode !in 200..299) {
-            throw IllegalStateException(
-                tr(context, R.string.publish_gh_api_error, "GitHub API error (HTTP %1\$d): %2\$s", putCode, putResp.take(150))
-            )
-        }
-        return putResp
+        return resp
     }
 
     private const val NOTION_API_VERSION = "2022-06-28"
@@ -720,6 +793,27 @@ object PublishManager {
             i = end
         }
         return chunks
+    }
+
+    private val SUPPORTED_NOTION_OVERWRITE_BLOCK_TYPES = setOf(
+        "heading_1", "heading_2", "heading_3", "paragraph",
+        "bulleted_list_item", "numbered_list_item", "to_do",
+        "code", "quote", "divider"
+    )
+
+    internal fun findUnsupportedNotionBlock(results: JSONArray): String? {
+        for (i in 0 until results.length()) {
+            val blk = results.optJSONObject(i) ?: continue
+            if (blk.optBoolean("archived", false) || blk.optBoolean("in_trash", false)) continue
+            val type = blk.optString("type", "").trim()
+            if (type.isNotEmpty() && type !in SUPPORTED_NOTION_OVERWRITE_BLOCK_TYPES) {
+                return type
+            }
+            if (blk.optBoolean("has_children", false)) {
+                return "${type.ifEmpty { "block" }}(children)"
+            }
+        }
+        return null
     }
 
     internal fun publishToNotionWithExecutor(
@@ -887,6 +981,18 @@ object PublishManager {
             val obj = JSONObject(getBody)
             val results = obj.optJSONArray("results")
             if (results != null) {
+                val offending = findUnsupportedNotionBlock(results)
+                if (offending != null) {
+                    return PublishOutcome(
+                        success = false,
+                        message = tr(
+                            context,
+                            R.string.publish_notion_unsupported_blocks_blocked,
+                            "Overwrite stopped to prevent data loss: this Notion page contains unsupported blocks or nested children (%1\$s). Publish as a new page instead.",
+                            offending
+                        )
+                    )
+                }
                 for (i in 0 until results.length()) {
                     val blk = results.optJSONObject(i) ?: continue
                     if (blk.optBoolean("archived", false) || blk.optBoolean("in_trash", false)) continue
@@ -899,6 +1005,10 @@ object PublishManager {
             if (!hasMore || nextCursor.isEmpty()) break
             cursor = nextCursor
             pageCount++
+        }
+
+        if (chunks.isNotEmpty()) {
+            appendChunks(updatedPageId, chunks, startChunkIndex = 0)
         }
 
         for ((idx, blkId) in existingBlockIds.withIndex()) {
@@ -925,10 +1035,6 @@ object PublishManager {
                     )
                 )
             }
-        }
-
-        if (chunks.isNotEmpty()) {
-            appendChunks(updatedPageId, chunks, startChunkIndex = 0)
         }
 
         return PublishOutcome(

@@ -1967,6 +1967,7 @@ class RemoteStorageController(private val activity: MainActivity) {
                         fileName = item.name,
                         content = text,
                         remoteGitHubPath = item.path,
+                        remoteGitHubSha = item.sha,
                         replaceExistingIndex = replaceExistingIndex
                     )
                 } else {
@@ -2160,6 +2161,7 @@ class RemoteStorageController(private val activity: MainActivity) {
         fileName: String,
         content: String,
         remoteGitHubPath: String? = null,
+        remoteGitHubSha: String? = null,
         notionPageId: String? = null,
         notionTitle: String? = null,
         replaceExistingIndex: Int = -1,
@@ -2174,6 +2176,7 @@ class RemoteStorageController(private val activity: MainActivity) {
             val existing = activity.tabs[replaceExistingIndex]
             existing.title = fileName
             existing.remoteGitHubPath = remoteGitHubPath
+            existing.remoteGitHubSha = remoteGitHubSha
             existing.notionPageId = cleanNotionId
             existing.notionTitle = cleanNotionTitle
             existing.encoding = Charsets.UTF_8
@@ -2193,6 +2196,7 @@ class RemoteStorageController(private val activity: MainActivity) {
                 TabSession(
                     title = fileName,
                     remoteGitHubPath = remoteGitHubPath,
+                    remoteGitHubSha = remoteGitHubSha,
                     notionPageId = cleanNotionId,
                     notionTitle = cleanNotionTitle,
                     encoding = Charsets.UTF_8,
@@ -2422,38 +2426,38 @@ class RemoteStorageController(private val activity: MainActivity) {
     }
 
     internal fun loadWebDavFileWithProgress(fileUrl: String, fileName: String, replaceExistingIndex: Int) {
+        if (WebDavClient.isInsecureHttpWithCredentials(fileUrl, EditorSettings.webDavUsername, EditorSettings.webDavPassword)) {
+            Toast.makeText(activity, activity.getString(R.string.warn_webdav_insecure_http_auth), Toast.LENGTH_LONG).show()
+        }
         activity.statusText.text = activity.getString(R.string.status_webdav_downloading)
         val loadingDialog = activity.showLoadingProgressDialog(activity.getString(R.string.dialog_loading_file, fileName))
         activity.fileIoExecutor.execute {
             try {
                 val start = System.currentTimeMillis()
-                val bytes = WebDavClient.downloadBytes(
+                val dl = WebDavClient.downloadBytesWithEtag(
                     fileUrl,
                     EditorSettings.webDavUsername,
                     EditorSettings.webDavPassword
                 )
-                val targetSession = if (replaceExistingIndex in activity.tabs.indices) {
-                    activity.tabs[replaceExistingIndex].also {
-                        it.title = fileName
-                        it.webDavUrl = fileUrl
-                    }
-                } else {
-                    TabSession(title = fileName, webDavUrl = fileUrl)
-                }
-                activity.editorView.loadFromStreamIntoSession(targetSession, ByteArrayInputStream(bytes))
+                val tempSession = TabSession(title = fileName, webDavUrl = fileUrl, webDavEtag = dl.etag)
+                LargeTextEditorView.loadFromStreamIntoSession(tempSession, ByteArrayInputStream(dl.bytes))
                 val elapsed = System.currentTimeMillis() - start
 
                 activity.runOnUiThread {
                     activity.dismissDialogSafely(loadingDialog)
                     if (activity.isFinishing || activity.isDestroyed) return@runOnUiThread
                     if (replaceExistingIndex in activity.tabs.indices) {
+                        val existing = activity.tabs[replaceExistingIndex]
+                        existing.title = fileName
+                        existing.webDavUrl = fileUrl
+                        TabSessionManager.applyLoadedSessionAtomically(existing, tempSession)
                         activity.switchToTab(replaceExistingIndex)
                     } else {
-                        activity.tabs.add(targetSession)
+                        activity.tabs.add(tempSession)
                         activity.switchToTab(activity.tabs.size - 1)
                     }
                     activity.saveOpenTabsState()
-                    activity.encodingText.text = "${activity.formatEncodingLabel(targetSession.encoding, targetSession.hasBom)} (DAV ${elapsed}ms)"
+                    activity.encodingText.text = "${activity.formatEncodingLabel(tempSession.encoding, tempSession.hasBom)} (DAV ${elapsed}ms)"
                     activity.editorView.requestFocus()
                     Toast.makeText(activity, activity.getString(R.string.toast_webdav_open_success, fileName), Toast.LENGTH_SHORT).show()
                 }
@@ -2471,31 +2475,61 @@ class RemoteStorageController(private val activity: MainActivity) {
         }
     }
 
-    fun uploadCurrentTabToWebDav(fileUrl: String, fileName: String) {
+    fun uploadCurrentTabToWebDav(fileUrl: String, fileName: String, allowLossyEncoding: Boolean = false) {
         val tab = activity.tabs.getOrNull(activity.currentTabIndex) ?: return
-        val charset = activity.editorView.detectedEncoding
-        val lineEnd = if (EditorSettings.useCrLf) "\r\n" else "\n"
+        if (WebDavClient.isInsecureHttpWithCredentials(fileUrl, EditorSettings.webDavUsername, EditorSettings.webDavPassword)) {
+            Toast.makeText(activity, activity.getString(R.string.warn_webdav_insecure_http_auth), Toast.LENGTH_LONG).show()
+        }
+        val snapshotLines = tab.lines.toList()
+        val charset = tab.encoding
+        val hasBom = tab.hasBom
+        val lineEnd = if (tab.lineEnding == "CRLF") "\r\n" else "\n"
+        val trailingNl = tab.hasTrailingNewline
+        val savedRevision = tab.editRevision
+        val expectedEtag = tab.webDavEtag
+
+        if (!allowLossyEncoding && TabSessionManager.hasUnmappableCharacters(snapshotLines, charset, lineEnd, trailingNl)) {
+            AlertDialog.Builder(activity)
+                .setTitle(activity.getString(R.string.dialog_unmappable_encoding_title))
+                .setMessage(activity.getString(R.string.dialog_unmappable_encoding_msg, charset.name()))
+                .setPositiveButton(activity.getString(R.string.btn_save_as_utf8)) { _, _ ->
+                    tab.encoding = Charsets.UTF_8
+                    if (activity.tabs.getOrNull(activity.currentTabIndex) === tab) {
+                        activity.editorView.detectedEncoding = Charsets.UTF_8
+                    }
+                    uploadCurrentTabToWebDav(fileUrl, fileName, allowLossyEncoding = true)
+                }
+                .setNeutralButton(activity.getString(R.string.btn_save_anyway)) { _, _ ->
+                    uploadCurrentTabToWebDav(fileUrl, fileName, allowLossyEncoding = true)
+                }
+                .setNegativeButton(activity.getString(R.string.btn_cancel), null)
+                .show()
+            return
+        }
+
         activity.statusText.text = activity.getString(R.string.status_webdav_uploading)
 
-        val textBytes = activity.editorView.getAllTextSequence().joinToString(lineEnd).toByteArray(charset)
-        val bom = if (activity.editorView.detectedHasBom) CharsetDetector.bomBytes(charset) else ByteArray(0)
-        val contentBytes = if (bom.isNotEmpty()) bom + textBytes else textBytes
+        val contentBytes = TabSessionManager.encodeTabSnapshotBytes(snapshotLines, charset, hasBom, lineEnd, trailingNl)
         activity.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                WebDavClient.uploadBytes(
+                val newEtag = WebDavClient.uploadBytes(
                     fileUrl,
                     contentBytes,
                     EditorSettings.webDavUsername,
                     EditorSettings.webDavPassword,
-                    activity
+                    activity,
+                    expectedEtag = expectedEtag
                 )
                 withContext(Dispatchers.Main) {
                     tab.webDavUrl = fileUrl
                     tab.title = fileName
                     tab.syntaxLangOverride = null
-                    tab.isModified = false
-                    activity.editorView.refreshLanguageDetection()
-                    activity.editorView.invalidate()
+                    if (newEtag != null) tab.webDavEtag = newEtag
+                    tab.clearModifiedIfUnchangedSince(savedRevision)
+                    if (activity.tabs.getOrNull(activity.currentTabIndex) === tab) {
+                        activity.editorView.refreshLanguageDetection()
+                        activity.editorView.invalidate()
+                    }
                     activity.saveOpenTabsState()
                     activity.rebuildTabBar()
                     activity.applyEmptyStateTheme(activity.editorView.currentTheme)
@@ -2523,8 +2557,10 @@ class RemoteStorageController(private val activity: MainActivity) {
         onSuccess: (() -> Unit)? = null
     ) {
         activity.statusText.text = activity.getString(R.string.status_saving_github)
-        val rawMd = tab.lines.joinToString("\n")
-        val commitTitle = MarkdownConverter.extractTitle(tab.lines, tab.title, activity.getString(R.string.doc_untitled_title))
+        val savedRevision = tab.editRevision
+        val snapshotLines = tab.lines.toList()
+        val rawMd = snapshotLines.joinToString("\n")
+        val commitTitle = MarkdownConverter.extractTitle(snapshotLines, tab.title, activity.getString(R.string.doc_untitled_title))
         activity.lifecycleScope.launch(Dispatchers.IO) {
             val outcome = PublishManager.publish(
                 activity,
@@ -2535,7 +2571,8 @@ class RemoteStorageController(private val activity: MainActivity) {
                     originalFileName = tab.title,
                     isDraft = false,
                     webDavFileUrl = tab.webDavUrl,
-                    remoteGitHubPath = remotePath
+                    remoteGitHubPath = remotePath,
+                    expectedGitHubSha = tab.remoteGitHubSha
                 )
             ) {}
             withContext(Dispatchers.Main) {
@@ -2543,7 +2580,10 @@ class RemoteStorageController(private val activity: MainActivity) {
                 if (outcome.success) {
                     if (bindSource) {
                         tab.remoteGitHubPath = remotePath
-                        tab.isModified = false
+                        if (!outcome.gitHubSha.isNullOrBlank()) {
+                            tab.remoteGitHubSha = outcome.gitHubSha
+                        }
+                        tab.clearModifiedIfUnchangedSince(savedRevision)
                         activity.saveOpenTabsState()
                         activity.rebuildTabBar()
                         activity.updateInteractiveStatusBar()
@@ -2572,9 +2612,11 @@ class RemoteStorageController(private val activity: MainActivity) {
         onSuccess: (() -> Unit)? = null
     ) {
         activity.statusText.text = activity.getString(R.string.status_saving_notion)
-        val rawMd = tab.lines.joinToString("\n")
+        val savedRevision = tab.editRevision
+        val snapshotLines = tab.lines.toList()
+        val rawMd = snapshotLines.joinToString("\n")
         val notionTitle = tab.notionTitle?.trim()?.takeIf { it.isNotEmpty() }
-            ?: MarkdownConverter.extractTitle(tab.lines, tab.title, activity.getString(R.string.doc_untitled_title))
+            ?: MarkdownConverter.extractTitle(snapshotLines, tab.title, activity.getString(R.string.doc_untitled_title))
         activity.lifecycleScope.launch(Dispatchers.IO) {
             val outcome = PublishManager.publish(
                 activity,
@@ -2596,7 +2638,7 @@ class RemoteStorageController(private val activity: MainActivity) {
                         tab.notionPageId = PublishManager.normalizeNotionPageId(outcome.notionPageId)
                     }
                     tab.notionTitle = notionTitle
-                    tab.isModified = false
+                    tab.clearModifiedIfUnchangedSince(savedRevision)
                     activity.saveOpenTabsState()
                     activity.rebuildTabBar()
                     activity.updateInteractiveStatusBar()

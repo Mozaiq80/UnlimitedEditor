@@ -190,15 +190,32 @@ class TabSession(
     var encoding: Charset = Charsets.UTF_8,
     var hasBom: Boolean = false,
     var lineEnding: String = "LF",
+    var hasTrailingNewline: Boolean = false,
+    var remoteGitHubSha: String? = null,
+    var webDavEtag: String? = null,
     var syntaxLangOverride: SyntaxHighlighter.Lang? = null,
     var cursorLine: Int = 0,
     var cursorCol: Int = 0,
     var scrollYOffset: Float = 0f,
     var isModified: Boolean = false,
+    var editRevision: Long = 0L,
     val bookmarks: LinkedHashSet<Int> = LinkedHashSet(),
     val undoStack: ArrayDeque<EditRecord> = ArrayDeque(),
     val redoStack: ArrayDeque<EditRecord> = ArrayDeque()
-)
+) {
+    fun recordEdit() {
+        editRevision++
+        isModified = true
+    }
+
+    fun clearModifiedIfUnchangedSince(savedRevision: Long): Boolean {
+        if (editRevision == savedRevision) {
+            isModified = false
+            return true
+        }
+        return false
+    }
+}
 
 data class RecentFileItem(
     val name: String,

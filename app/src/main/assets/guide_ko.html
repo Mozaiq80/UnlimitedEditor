@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TextEdit 사용 설명서</title>
+<title>U.E. 사용 설명서</title>
 </head>
 <body>
-<h1>TextEdit v{{VERSION}} 사용 설명서</h1>
+<h1>U.E. v{{VERSION}} 사용 설명서</h1>
 <p>초대용량 텍스트와 마크다운을 빠르게 편집하고, 클라우드·NAS·블로그로 바로 연결할 수 있는 순수 Android 에디터입니다.</p>
 
 <h2>1. 실전 사용 가이드 (6가지 핵심)</h2>
@@ -27,7 +27,7 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>명령 팔레트 열기</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>파일 탐색기 사이드바 토글 (SAF · WebDAV · GitHub · Notion)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>북마크 토글 / 북마크 목록</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>북마크 토글 (또는 줄번호 거터 탭) / 북마크 목록</td></tr>
     <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>다음 / 이전 북마크 이동</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>새 탭 / 파일 열기 / 저장 / 다른 이름으로 저장</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>원격 저장소에서 불러오기 (WebDAV · GitHub · Notion)</td></tr>
@@ -39,17 +39,26 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>찾기 / 바꾸기 (정규식 지원)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>줄 필터 (새 탭으로 추출)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>줄 / 칸 이동</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>나란히 Diff 비교 및 병합 (Diff 내: <code>↑/↓</code>, <code>Alt+←/→</code> 또는 <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>나란히 Diff 비교 및 병합 (Diff 내: <code>↑/↓</code> 줄, <code>Shift+↑/↓</code> / <code>Alt/Ctrl+↑/↓</code> 블록, <code>Alt/Ctrl+←/→</code> 병합, <code>Ctrl+Z/Y</code> / <code>Ctrl+Shift+Z</code> 실행 취소/다시 실행, <code>F6</code> 패널, <code>Enter</code> 편집, <code>Tab</code> 들여쓰기, <code>Esc</code> 복귀/닫기, <code>F8</code> 닫기, <code>Ctrl+T</code> 테마)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>전체 선택 / 복사 / 잘라내기 / 붙여넣기</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>들여쓰기 / 내어쓰기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>단어 단위 이동 (<code>Shift</code>: 선택)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>이전 / 다음 단어 삭제</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Home</kbd> / <kbd>End</kbd> / <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>문서 / 줄 / 페이지 이동 (<code>Shift</code>: 선택)</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>M</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>선택 모드 토글 / 이미지 삽입 (사진 선택기)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>문서 통계</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>문자 인코딩 전환</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>줄번호 표시 토글</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>마크다운 체크박스 (줄 맨 앞 <code>[] </code>/<code>[ ] </code> 자동 치환) / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>마크다운 체크박스 (줄 맨 앞 <code>[] </code>/<code>[ ] </code> 자동 치환) / 제목(<code>#</code>/<code>##</code>/<code>###</code>) / 코드 블록 감싸기</td></tr>
+    <tr><td><kbd>/</kbd></td><td>슬래시 명령 팝업 (<code>↑/↓</code> 선택, <code>Enter</code> 삽입, <code>Esc</code> 닫기; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · <code>MARKDOWN</code>·<code>KOTLIN_JAVA</code>·<code>JSON</code>·<code>HTML_XML</code> 4개 언어만 지원, 나머지 언어는 빈 목록 반환)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>마크다운 / 코드 / 원문 미리보기</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>외부 발행 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>글자 크기 확대 / 축소 / 초기화</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>테마 순환: 산뜻 · 민트 · 세피아 · 다크 · 전자잉크 · 콘솔 크롬 (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>환경설정 열기</td></tr>
-    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 영역 순환 포커스 / 통합 메뉴(<code>≡</code>) 열기·닫기 / 단축키 도움말</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 영역 순환 포커스 / 통합 메뉴(<code>≡</code>) 열기·닫기 / 단축키 도움말</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>팝업 / 다이얼로그 / 사이드바 닫기 또는 선택 해제</td></tr>
+    <tr><td><kbd>Volume Up</kbd> / <kbd>Down</kbd></td><td>페이지 스크롤 (설정 활성화 시)</td></tr>
   </tbody>
 </table>
 
@@ -57,12 +66,13 @@
 
 <h2>3. 외부 계정 / 서버 설정 및 외부 발행 (<kbd>Ctrl</kbd>+<kbd>P</kbd>) 가이드</h2>
 <p><strong>≡ &gt; 도구 &gt; 외부 계정 / 서버 설정</strong>(또는 <kbd>Ctrl</kbd>+<kbd>K</kbd>)에서 <strong>WebDAV · GitHub · Notion · WordPress</strong> 4개 탭을 한 화면에서 통합 관리할 수 있습니다.</p>
+<p><strong>4모드 통합 파일 탐색기 (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> 사이드바에서 <strong>SAF · WebDAV · GitHub · Notion</strong> 4개 저장소를 전환하며 파일 열기, 이름 변경·삭제(<code>⋮</code>/롱클릭), 현재 선택 저장소로 바로 저장을 수행할 수 있습니다.</p>
 
 <h3>① WordPress (워드프레스)</h3>
 <ol>
   <li>워드프레스 관리자 페이지(<code>/wp-admin</code>) &gt; <strong>사용자 &gt; 프로필</strong>로 이동합니다.</li>
-  <li>페이지 하단의 <strong>애플리케이션 비밀번호(Application Passwords)</strong> 항목에 이름(예: <code>TextEdit</code>)을 입력하고 <strong>새 애플리케이션 비밀번호 추가</strong>를 클릭합니다.</li>
-  <li>생성된 비밀번호를 복사하여 TextEdit의 <strong>외부 계정 / 서버 설정 &gt; WordPress</strong> 탭의 비밀번호 칸에 입력합니다. (일반 로그인 비밀번호는 사용할 수 없습니다.)</li>
+  <li>페이지 하단의 <strong>애플리케이션 비밀번호(Application Passwords)</strong> 항목에 이름(예: <code>U.E.</code>)을 입력하고 <strong>새 애플리케이션 비밀번호 추가</strong>를 클릭합니다.</li>
+  <li>생성된 비밀번호를 복사하여 U.E.의 <strong>외부 계정 / 서버 설정 &gt; WordPress</strong> 탭의 비밀번호 칸에 입력합니다. (일반 로그인 비밀번호는 사용할 수 없습니다.)</li>
 </ol>
 
 <h3>② GitHub (Jekyll / Hugo / 일반 메모)</h3>
@@ -77,7 +87,7 @@
 <ol>
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>(<code>Developer tools &gt; Developer connections</code>)에서 우측 파란색 <code>+ New connection</code> → <code>API token</code> 선택 → <code>Create connection</code>을 누르고, <strong>Read/Update/Insert</strong> 권한을 확인한 뒤 <strong>Internal Integration Secret</strong>(<code>ntn_...</code> 또는 <code>secret_...</code>)을 복사합니다.</li>
   <li><code>Developer tools</code> 화면을 닫고 노션의 일반 <strong>상위 페이지</strong>로 이동한 뒤, 우측 상단 <code>••• &gt; Connections(연결)</code>에서 방금 만든 연결을 추가합니다. (※ 삼성 브라우저에서는 <strong>'모바일 버전'</strong> 화면에서 터치해야 목록이 표시되며, 크롬은 모바일·데스크톱 모드 모두 가능합니다.)</li>
-  <li>TextEdit의 <strong>외부 계정 / 서버 설정 &gt; Notion</strong> 탭으로 복귀하면(토큰 미저장 시 클립보드 자동 입력) <strong>[연결된 페이지 선택]</strong>으로 기본 상위 페이지를 지정할 수 있으며, 필요 시 <strong>[기본 폴더 생성]</strong>으로 하위 카테고리 폴더를 한 번에 만들 수 있습니다.</li>
+  <li>U.E.의 <strong>외부 계정 / 서버 설정 &gt; Notion</strong> 탭으로 복귀하면(토큰 미저장 시 클립보드 자동 입력) <strong>[연결된 페이지 선택]</strong>으로 기본 상위 페이지를 지정할 수 있으며, 필요 시 <strong>[기본 폴더 생성]</strong>으로 하위 카테고리 폴더를 한 번에 만들 수 있습니다.</li>
   <li><strong>[Notion 연결 테스트]</strong>로 연결을 확인한 뒤, 실제 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>) 화면의 <strong>[상위 페이지 선택]</strong> 드롭다운에서 루트 또는 하위 폴더를 골라 바로 발행할 수 있습니다.</li>
 </ol>
 
@@ -96,11 +106,11 @@
   <li><strong>Q. <code>.txt</code> / <code>.md</code> / <code>.json</code> 파일에서 <code>Ctrl+Shift+P</code> 미리보기가 다른 이유는?</strong><br>
   A. 확장자에 따라 최적화된 뷰어를 제공합니다. <code>.md</code>는 마크다운 서식/표/코드 블록을 HTML로 렌더링하며, <code>.json</code>·<code>.txt</code> 등 일반 텍스트는 가독성 높은 코드/원문 프리뷰로 표시됩니다.</li>
   <li><strong>Q. 개인정보나 문서 내용이 외부 서버로 전송되나요?</strong><br>
-  A. 아니요. TextEdit은 자체 서버와 분석 SDK가 전혀 없는 100% 로컬 우선(Local-First) 앱입니다. 사용자가 직접 WebDAV·GitHub·Notion·WordPress 연동이나 외부 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>)을 실행할 때만 해당 서버로 통신하며, 선택 사항인 하루 1회 GitHub Releases 버전 확인 기능은 공개 최신 릴리즈 정보만 조회하고 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 끌 수 있습니다(수동 확인: <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>).</li>
+  A. 아니요. U.E.는 자체 서버와 분석 SDK가 전혀 없는 100% 로컬 우선(Local-First) 앱입니다. 사용자가 직접 WebDAV·GitHub·Notion·WordPress 연동이나 외부 발행(<kbd>Ctrl</kbd>+<kbd>P</kbd>)을 실행할 때만 해당 서버로 통신하며, 선택 사항인 하루 1회 GitHub Releases 버전 확인 기능은 공개 최신 릴리즈 정보만 조회하고 환경설정(<kbd>Ctrl</kbd>+<kbd>,</kbd>)에서 끌 수 있습니다(수동 확인: <strong>≡ &gt; 도구 &gt; 앱 정보 및 후원</strong>).</li>
   <li><strong>Q. 폰·태블릿·패드 등 여러 기기에서 같은 외부 발행 계정을 함께 쓰려면?</strong><br>
   A. 보안을 위해 저장된 토큰과 비밀번호는 Android KeyStore로 암호화되며 앱에서 다시 조회·복사할 수 없습니다. 새 기기를 추가할 때는 각 서비스(GitHub Tokens / Notion Connections / WordPress 프로필 애플리케이션 비밀번호)에서 기기별 새 토큰·비밀번호를 별도로 발급받아 입력해 주세요. 또한 외부 발행은 자동 동기화가 아닌 수동 불러오기/발행 구조로 동작합니다.</li>
   <li><strong>Q. GitHub APK를 직접 설치할 때 Google Play Protect "안전하지 않은 앱" 경고가 뜨는 이유는?</strong><br>
-  A. Google Play 스토어를 거치지 않고 GitHub Releases에서 APK를 직접 설치(사이드로딩)하면 미등록 개발자 서명에 대해 Play Protect 안내가 표시될 수 있습니다. TextEdit은 광고·추적기가 없는 100% 공개 오픈소스 앱이며 표준 TLS와 KeyStore 암호화만 사용하므로, 안내 창에서 <strong>세부정보 더보기 → 무시하고 설치</strong>를 눌러 안심하고 설치하셔도 됩니다.</li>
+  A. Google Play 스토어를 거치지 않고 GitHub Releases에서 APK를 직접 설치(사이드로딩)하면 미등록 개발자 서명에 대해 Play Protect 안내가 표시될 수 있습니다. U.E.는 광고·추적기가 없는 100% 공개 오픈소스 앱이며 표준 TLS와 KeyStore 암호화만 사용하므로, 안내 창에서 <strong>세부정보 더보기 → 무시하고 설치</strong>를 눌러 안심하고 설치하셔도 됩니다.</li>
 </ol>
 </body>
 </html>

@@ -56,7 +56,7 @@ object SyntaxHighlighter {
             "sh", "bash", "zsh", "ps1", "psm1", "bat", "cmd" -> Lang.SHELL_PS
             "lua" -> Lang.LUA
             "md", "markdown" -> Lang.MARKDOWN
-            "txt", "" -> Lang.PLAIN
+            "txt", "", "yml", "yaml", "conf", "cfg", "ini", "toml", "properties", "env", "log", "csv", "tsv" -> Lang.PLAIN
             else -> {
                 val trimmed = firstNonEmptyLine.trim()
                 when {

@@ -13,7 +13,7 @@ object MarkdownConverter {
     )
 
     private val IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)""")
-    private val INLINE_CODE_REGEX = Regex("""`([^`]+)`""")
+    private val INLINE_CODE_REGEX = Regex("""(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)""")
     private val INLINE_MATH_REGEX = Regex("""(?<!\$)\$(?!\$)(?!\s)([^$\n]+?)(?<!\s)\$(?!\$)""")
     private val INLINE_IMAGE_REGEX = Regex("""!\[([^\]]*)\]\(([^)]+)\)""")
     private val INLINE_LINK_REGEX = Regex("""\[([^\]]+)\]\(([^)]+)\)""")
@@ -30,12 +30,16 @@ object MarkdownConverter {
     private val EXTRACT_H1_PREFIX_REGEX = Regex("""^#(?!#)\s*""")
     private val EXTRACT_TRAILING_HASH_REGEX = Regex("""\s+#+$""")
     private const val MAX_PLAIN_FIRST_LINE_TITLE_LENGTH = 60
+    private const val INTERACTIVE_WEEKLY_CELL_MARKER = "data-weekly-cell=\""
+    private val READING_STAR_CELL_REGEX = Regex("""^([0-5])\s*/\s*5$""")
     private val HR_REGEX = Regex("""^([-*_])(?:[ \t]*\1){2,}[ \t]*$""")
     private val FENCE_START_REGEX = Regex("""^(`{3,}|~{3,})(.*)$""")
     private val ORDERED_LIST_REGEX = Regex("""^\d+\.\s+.*""")
     private val ORDERED_PREFIX_REGEX = Regex("""^\d+\.\s+""")
+    private val UNORDERED_ITEM_REGEX = Regex("""^[-*+][ \t]+(.*)$""")
+    private val TASK_CONTENT_REGEX = Regex("""^\[([ xX])\](?:[ \t]+(.*)|$)""")
     private val CALLOUT_HEADER_REGEX = Regex("""^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\](?:\s+(.*))?$""", RegexOption.IGNORE_CASE)
-    private val FRONTMATTER_KV_REGEX = Regex("""^([A-Za-z0-9_.\-]+)\s*:\s*(.*)$""")
+    private val FRONTMATTER_KV_REGEX = Regex("""^([^\s:#][^:]*?)\s*:\s*(.*)$""")
     private val TABLE_SEP_CELL_REGEX = Regex("""^:?-{1,}:?$""")
     private val STRIP_CODE_BLOCKS_REGEX = Regex("""<pre\b[^>]*>[\s\S]*?</pre>|<code\b[^>]*>[\s\S]*?</code>""")
     private val LINK_TARGET_TITLE_REGEX = Regex("""^([^\s]+)\s+&quot;(.*)&quot;$""")
@@ -44,6 +48,45 @@ object MarkdownConverter {
     private val MD_DETECT_ORDERED_REGEX = Regex("""^\d+\.\s+\S""")
     private val MD_DETECT_QUOTE_REGEX = Regex("""^>\s+\S""")
     private val PREVIEW_JS_MARKER = """data-preview-js="true""""
+    private const val INTERACTIVE_CHECKBOX_MARKER = """data-task-index="""
+    private val TASK_LINE_REGEX = Regex("""^([ \t]*(?:>[ \t]*)*[ \t]*[-*+][ \t]+)\[([ xX])\]((?:[ \t]+.*)|$)""")
+
+    fun toggleCheckboxInLine(line: String): String? {
+        val m = TASK_LINE_REGEX.matchEntire(line) ?: return null
+        val currentMark = m.groupValues[2]
+        val nextMark = if (currentMark == " ") "x" else " "
+        return m.groupValues[1] + "[$nextMark]" + m.groupValues[3]
+    }
+
+    fun setCheckboxStateInLine(line: String, checked: Boolean): String? {
+        val m = TASK_LINE_REGEX.matchEntire(line) ?: return null
+        val nextMark = if (checked) "x" else " "
+        return m.groupValues[1] + "[$nextMark]" + m.groupValues[3]
+    }
+
+    fun toggleCheckboxAtLine(
+        lines: List<String>,
+        lineIndex: Int,
+        desiredChecked: Boolean? = null
+    ): Pair<Int, String>? {
+        if (lineIndex !in lines.indices) return null
+        val original = lines[lineIndex]
+        val updated = if (desiredChecked == null) {
+            toggleCheckboxInLine(original)
+        } else {
+            setCheckboxStateInLine(original, desiredChecked)
+        } ?: return null
+        return if (updated != original) lineIndex to updated else null
+    }
+
+    fun containsInteractiveCheckbox(htmlBody: String): Boolean =
+        htmlBody.contains(INTERACTIVE_CHECKBOX_MARKER)
+
+    fun containsInteractiveWeeklyCell(htmlBody: String): Boolean =
+        htmlBody.contains(INTERACTIVE_WEEKLY_CELL_MARKER)
+
+    fun containsInteractivePreviewElement(htmlBody: String): Boolean =
+        containsInteractiveCheckbox(htmlBody) || containsInteractiveWeeklyCell(htmlBody)
 
     fun extractImages(markdown: String): List<ImageRef> {
         return IMAGE_REGEX.findAll(markdown).map { m ->
@@ -93,13 +136,16 @@ object MarkdownConverter {
         fun cleanHeading(line: String, prefixRegex: Regex): String =
             line.replaceFirst(prefixRegex, "").replace(EXTRACT_TRAILING_HASH_REGEX, "").trim()
 
-        val firstNonBlank = lines.firstOrNull { it.isNotBlank() }?.trim()
+        val fmEnd = parseYamlFrontmatterEnd(lines)
+        val effectiveLines = if (fmEnd > 0) lines.subList(fmEnd + 1, lines.size) else lines
+
+        val firstNonBlank = effectiveLines.firstOrNull { it.isNotBlank() }?.trim()
         if (firstNonBlank != null && EXTRACT_HEADING_PREFIX_REGEX.containsMatchIn(firstNonBlank)) {
             val cleaned = cleanHeading(firstNonBlank, EXTRACT_HEADING_PREFIX_REGEX)
             if (cleaned.isNotEmpty()) return cleaned
         }
 
-        for (line in lines) {
+        for (line in effectiveLines) {
             val trimmed = line.trim()
             if (EXTRACT_H1_PREFIX_REGEX.containsMatchIn(trimmed)) {
                 val cleaned = cleanHeading(trimmed, EXTRACT_H1_PREFIX_REGEX)
@@ -160,6 +206,47 @@ object MarkdownConverter {
         }
     }
 
+    private val UNSAFE_SCHEME_CHARS_REGEX = Regex("""[\u0000-\u001F\s]+""")
+
+    internal fun isSafeLinkUrl(url: String): Boolean {
+        val normalized = url.replace(UNSAFE_SCHEME_CHARS_REGEX, "").lowercase(Locale.ROOT)
+        return normalized.startsWith("http://") ||
+            normalized.startsWith("https://") ||
+            normalized.startsWith("mailto:") ||
+            normalized.startsWith("#")
+    }
+
+    internal fun isSafeImageUrl(url: String): Boolean {
+        val normalized = url.replace(UNSAFE_SCHEME_CHARS_REGEX, "").lowercase(Locale.ROOT)
+        if (normalized.isEmpty()) return false
+        if (normalized.startsWith("http://") ||
+            normalized.startsWith("https://") ||
+            normalized.startsWith("file://") ||
+            normalized.startsWith("data:image/")
+        ) {
+            return true
+        }
+        val colonIdx = normalized.indexOf(':')
+        if (colonIdx >= 0) {
+            val slashIdx = normalized.indexOf('/').let { if (it < 0) Int.MAX_VALUE else it }
+            val queryIdx = normalized.indexOf('?').let { if (it < 0) Int.MAX_VALUE else it }
+            val hashIdx = normalized.indexOf('#').let { if (it < 0) Int.MAX_VALUE else it }
+            if (colonIdx < minOf(slashIdx, queryIdx, hashIdx)) return false
+        }
+        return true
+    }
+
+    internal fun parseFenceOpening(trimmedLine: String): Pair<Char, Int>? {
+        val match = FENCE_START_REGEX.matchEntire(trimmedLine) ?: return null
+        val marker = match.groupValues[1]
+        val rest = match.groupValues[2]
+        if (marker[0] == '`' && rest.contains('`')) return null
+        return marker[0] to marker.length
+    }
+
+    internal fun isFenceClosing(trimmedLine: String, fenceChar: Char, fenceLen: Int): Boolean =
+        trimmedLine.length >= fenceLen && trimmedLine.all { it == fenceChar }
+
     private fun formatInline(raw: String): String {
         var s = escapeHtml(raw)
         val protectedTokens = mutableListOf<String>()
@@ -172,7 +259,11 @@ object MarkdownConverter {
 
         // 1. 인라인 코드 `code` 보호 (내부 *, ~~, URL 등 변환 방지)
         s = INLINE_CODE_REGEX.replace(s) { m ->
-            stash("<code>${m.groupValues[1]}</code>")
+            var code = m.groupValues[2]
+            if (code.length >= 2 && code.startsWith(' ') && code.endsWith(' ') && code.any { it != ' ' }) {
+                code = code.substring(1, code.length - 1)
+            }
+            stash("<code>$code</code>")
         }
 
         // 2. 인라인 LaTeX 수식 $...$ 보호 (내부 *, _ 강조 변환 방지)
@@ -184,16 +275,28 @@ object MarkdownConverter {
         s = INLINE_IMAGE_REGEX.replace(s) { m ->
             val alt = m.groupValues[1]
             val (url, title) = parseLinkTarget(m.groupValues[2])
-            val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
-            stash("""<img src="$url" alt="$alt"$titleAttr style="max-width:100%;height:auto;" />""")
+            if (!isSafeImageUrl(url)) {
+                stash(alt)
+            } else {
+                val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
+                stash("""<img src="$url" alt="$alt"$titleAttr style="max-width:100%;height:auto;" />""")
+            }
         }
 
         // 4. 마크다운 링크 [label](url) 보호 (라벨 내부 굵게/기울임/취소선 허용)
         s = INLINE_LINK_REGEX.replace(s) { m ->
             val label = applyTextEmphasis(m.groupValues[1])
             val (url, title) = parseLinkTarget(m.groupValues[2])
-            val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
-            stash("""<a href="$url"$titleAttr target="_blank" rel="noopener">$label</a>""")
+            if (!isSafeLinkUrl(url)) {
+                stash(label)
+            } else {
+                val titleAttr = if (!title.isNullOrEmpty()) """ title="$title"""" else ""
+                if (url.startsWith("#")) {
+                    stash("""<a href="$url"$titleAttr>$label</a>""")
+                } else {
+                    stash("""<a href="$url"$titleAttr target="_blank" rel="noopener">$label</a>""")
+                }
+            }
         }
 
         // 5. 꺾쇠 자동 링크 <https://...> 보호
@@ -228,17 +331,19 @@ object MarkdownConverter {
         return s
     }
 
-    private fun parseYamlFrontmatterEnd(lines: List<String>): Int {
+    internal fun parseYamlFrontmatterEnd(lines: List<String>): Int {
         if (lines.isEmpty() || lines[0].trim() != "---") return -1
-        val limit = minOf(lines.size, 50)
+        val limit = minOf(lines.size, 100)
         var hasKv = false
         for (i in 1 until limit) {
-            val t = lines[i].trim()
+            val raw = lines[i]
+            val t = raw.trim()
             if (t == "---" || t == "...") {
                 return if (hasKv) i else -1
             }
             if (t.isNotEmpty() && !t.startsWith("#")) {
-                if (FRONTMATTER_KV_REGEX.matches(t) || t.startsWith("- ")) {
+                val isIndented = raw.startsWith(" ") || raw.startsWith("\t")
+                if (FRONTMATTER_KV_REGEX.matches(t) || t.startsWith("- ") || (hasKv && isIndented)) {
                     if (FRONTMATTER_KV_REGEX.matches(t)) hasKv = true
                 } else {
                     return -1
@@ -275,7 +380,7 @@ object MarkdownConverter {
         return sb.toString()
     }
 
-    private fun splitTableRow(line: String): List<String> {
+    internal fun splitTableRow(line: String): List<String> {
         var trimmed = line.trim()
         if (trimmed.startsWith("|")) trimmed = trimmed.substring(1)
         if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) trimmed = trimmed.dropLast(1)
@@ -321,7 +426,12 @@ object MarkdownConverter {
         return alignments
     }
 
-    private fun renderBlockquoteOrCallout(quoteLines: List<String>): String {
+    private fun renderBlockquoteOrCallout(
+        quoteLines: List<String>,
+        quoteLineNumbers: List<Int>,
+        interactiveCheckboxes: Boolean,
+        taskCounter: IntArray
+    ): String {
         if (quoteLines.isEmpty()) return ""
         val firstMatch = CALLOUT_HEADER_REGEX.matchEntire(quoteLines[0].trim())
         if (firstMatch != null) {
@@ -329,7 +439,13 @@ object MarkdownConverter {
             val customTitle = firstMatch.groupValues[2].trim()
             val title = customTitle.ifEmpty { rawType }
             val bodyLines = quoteLines.drop(1)
-            val bodyHtml = if (bodyLines.isEmpty()) "" else toHtmlFragment(bodyLines)
+            val bodyLineNumbers = quoteLineNumbers.drop(1)
+            val bodyHtml = if (bodyLines.isEmpty()) "" else toHtmlFragment(
+                lines = bodyLines,
+                sourceLineNumbers = bodyLineNumbers,
+                interactiveCheckboxes = interactiveCheckboxes,
+                taskCounter = taskCounter
+            )
             return buildString {
                 append("<div class=\"callout callout-").append(rawType.lowercase()).append("\">\n")
                 append("<div class=\"callout-title\">").append(escapeHtml(title)).append("</div>\n")
@@ -339,24 +455,55 @@ object MarkdownConverter {
                 append("</div>\n")
             }
         }
-        val bodyHtml = toHtmlFragment(quoteLines)
+        val bodyHtml = toHtmlFragment(
+            lines = quoteLines,
+            sourceLineNumbers = quoteLineNumbers,
+            interactiveCheckboxes = interactiveCheckboxes,
+            taskCounter = taskCounter
+        )
         return "<blockquote>\n$bodyHtml</blockquote>\n"
     }
 
-    fun toHtml(markdown: String): String {
+    fun toHtml(markdown: String, interactiveCheckboxes: Boolean = false): String {
         val lines = markdown.lines()
         val sb = StringBuilder()
         var startIdx = 0
         val fmEnd = parseYamlFrontmatterEnd(lines)
         if (fmEnd > 0) {
-            sb.append(renderFrontmatterBox(lines.subList(1, fmEnd)))
+            if (!MarkdownTemplateSyncEngine.hasSyncOptIn(lines)) {
+                sb.append(renderFrontmatterBox(lines.subList(1, fmEnd)))
+            }
             startIdx = fmEnd + 1
         }
-        sb.append(toHtmlFragment(if (startIdx > 0) lines.subList(startIdx, lines.size) else lines))
+        val bodyLines = if (startIdx > 0) lines.subList(startIdx, lines.size) else lines
+        val sourceLineNumbers = (startIdx until lines.size).toList()
+        val weeklyContentRows = if (interactiveCheckboxes) {
+            MarkdownTemplateSyncEngine.findWeeklyContentRowIndices(lines)
+        } else {
+            emptySet()
+        }
+        val isReadingMode = interactiveCheckboxes && MarkdownTemplateSyncEngine.isReadingModeDocument(lines)
+        sb.append(
+            toHtmlFragment(
+                lines = bodyLines,
+                sourceLineNumbers = sourceLineNumbers,
+                interactiveCheckboxes = interactiveCheckboxes,
+                taskCounter = intArrayOf(0),
+                weeklyContentRows = weeklyContentRows,
+                isReadingMode = isReadingMode
+            )
+        )
         return sb.toString()
     }
 
-    private fun toHtmlFragment(lines: List<String>): String {
+    private fun toHtmlFragment(
+        lines: List<String>,
+        sourceLineNumbers: List<Int>,
+        interactiveCheckboxes: Boolean,
+        taskCounter: IntArray,
+        weeklyContentRows: Set<Int> = emptySet(),
+        isReadingMode: Boolean = false
+    ): String {
         val sb = StringBuilder()
         var inCodeBlock = false
         var fenceChar = '`'
@@ -388,7 +535,7 @@ object MarkdownConverter {
             }
 
             if (inCodeBlock) {
-                if (trimmed.length >= fenceLength && trimmed.all { it == fenceChar }) {
+                if (isFenceClosing(trimmed, fenceChar, fenceLength)) {
                     inCodeBlock = false
                     if (isMermaidBlock) {
                         sb.append("</div>\n")
@@ -403,25 +550,23 @@ object MarkdownConverter {
                 continue
             }
 
-            val fenceMatch = FENCE_START_REGEX.matchEntire(trimmed)
-            if (fenceMatch != null) {
-                val marker = fenceMatch.groupValues[1]
-                val info = fenceMatch.groupValues[2].trim()
-                if (marker[0] == '~' || !info.contains('`')) {
-                    closeLists()
-                    inCodeBlock = true
-                    fenceChar = marker[0]
-                    fenceLength = marker.length
-                    isMermaidBlock = info.equals("mermaid", ignoreCase = true)
-                    if (isMermaidBlock) {
-                        sb.append("<div class=\"mermaid\">")
-                    } else {
-                        val langAttr = if (info.isNotEmpty()) """ class="language-${escapeHtml(info)}"""" else ""
-                        sb.append("<pre><code$langAttr>")
-                    }
-                    idx++
-                    continue
+            val fenceOpening = parseFenceOpening(trimmed)
+            if (fenceOpening != null) {
+                val (ch, len) = fenceOpening
+                val info = trimmed.substring(len).trim()
+                closeLists()
+                inCodeBlock = true
+                fenceChar = ch
+                fenceLength = len
+                isMermaidBlock = info.equals("mermaid", ignoreCase = true)
+                if (isMermaidBlock) {
+                    sb.append("<div class=\"mermaid\">")
+                } else {
+                    val langAttr = if (info.isNotEmpty()) """ class="language-${escapeHtml(info)}"""" else ""
+                    sb.append("<pre><code$langAttr>")
                 }
+                idx++
+                continue
             }
 
             if (trimmed == "$$") {
@@ -472,11 +617,30 @@ object MarkdownConverter {
                         val rowTrimmed = lines[idx].trim()
                         if (rowTrimmed.isEmpty() || !rowTrimmed.contains('|')) break
                         val rowCells = splitTableRow(rowTrimmed)
+                        val srcLine = sourceLineNumbers.getOrElse(idx) { idx }
+                        val isWeeklyRow = interactiveCheckboxes && srcLine in weeklyContentRows
                         sb.append("<tr>")
                         for (c in 0 until colCount) {
                             val align = alignments.getOrElse(c) { "left" }
                             val cellText = rowCells.getOrElse(c) { "" }
-                            sb.append("<td style=\"text-align:$align;\">").append(formatInline(cellText)).append("</td>")
+                            if (isWeeklyRow && cellText.trim().isNotEmpty()) {
+                                val doneClass = if (MarkdownTemplateSyncEngine.isWeeklyCellStruckThrough(cellText)) {
+                                    " weekly-cell-done"
+                                } else {
+                                    ""
+                                }
+                                sb.append("<td style=\"text-align:$align;\"><span class=\"weekly-cell$doneClass\" data-weekly-cell=\"1\" data-line=\"$srcLine\" data-col=\"$c\" role=\"button\" tabindex=\"0\">")
+                                    .append(formatInline(cellText))
+                                    .append("</span></td>")
+                            } else if (isReadingMode && colCount == 2 && c == 1 && READING_STAR_CELL_REGEX.matches(cellText.trim())) {
+                                val score = READING_STAR_CELL_REGEX.matchEntire(cellText.trim())!!.groupValues[1].toInt()
+                                val stars = "★".repeat(score) + "☆".repeat(5 - score)
+                                sb.append("<td style=\"text-align:$align;\"><span class=\"reading-stars\">")
+                                    .append(stars)
+                                    .append("</span> ($score/5)</td>")
+                            } else {
+                                sb.append("<td style=\"text-align:$align;\">").append(formatInline(cellText)).append("</td>")
+                            }
                         }
                         sb.append("</tr>\n")
                         idx++
@@ -490,18 +654,28 @@ object MarkdownConverter {
             if (trimmed.startsWith(">")) {
                 closeLists()
                 val quoteLines = ArrayList<String>()
+                val quoteLineNumbers = ArrayList<Int>()
                 while (idx < lines.size) {
                     val qt = lines[idx].trim()
                     if (!qt.startsWith(">")) break
                     val stripped = qt.removePrefix(">").let { if (it.startsWith(" ")) it.substring(1) else it }
                     quoteLines.add(stripped)
+                    quoteLineNumbers.add(sourceLineNumbers.getOrElse(idx) { idx })
                     idx++
                 }
-                sb.append(renderBlockquoteOrCallout(quoteLines))
+                sb.append(
+                    renderBlockquoteOrCallout(
+                        quoteLines = quoteLines,
+                        quoteLineNumbers = quoteLineNumbers,
+                        interactiveCheckboxes = interactiveCheckboxes,
+                        taskCounter = taskCounter
+                    )
+                )
                 continue
             }
 
             val headingMatch = HEADING_REGEX.matchEntire(trimmed)
+            val ulMatch = UNORDERED_ITEM_REGEX.matchEntire(trimmed)
             var indentSpaces = 0
             for (c in line) {
                 when (c) {
@@ -515,28 +689,40 @@ object MarkdownConverter {
                 headingMatch != null -> {
                     closeLists()
                     val level = headingMatch.groupValues[1].length
-                    sb.append("<h$level>").append(formatInline(headingMatch.groupValues[2])).append("</h$level>\n")
+                    val headingText = headingMatch.groupValues[2]
+                    if (interactiveCheckboxes) {
+                        val anchorId = escapeHtml(MarkdownTemplateSyncEngine.headingToAnchor(headingText))
+                        if (anchorId.isNotEmpty()) {
+                            sb.append("<a id=\"").append(anchorId).append("\"></a>")
+                        }
+                    }
+                    sb.append("<h$level>").append(formatInline(headingText)).append("</h$level>\n")
                 }
-                trimmed.startsWith("- ") || trimmed.startsWith("* ") || trimmed.startsWith("+ ") -> {
+                ulMatch != null -> {
                     if (inOl) { sb.append("</ol>\n"); inOl = false }
                     if (!inUl) { sb.append("<ul>\n"); inUl = true }
-                    val content = trimmed.substring(2)
+                    val content = ulMatch.groupValues[1]
                     val checkboxStyle = if (indentAttr.isNotEmpty()) "list-style:none;$indentAttr" else "list-style:none;"
-                    when {
-                        content.startsWith("[ ] ") -> {
-                            sb.append("<li style=\"$checkboxStyle\"><input type=\"checkbox\" disabled /> ")
-                                .append(formatInline(content.substring(4)))
+                    val taskMatch = TASK_CONTENT_REGEX.matchEntire(content)
+                    if (taskMatch != null) {
+                        val isChecked = taskMatch.groupValues[1] != " "
+                        val labelText = taskMatch.groupValues[2]
+                        if (interactiveCheckboxes) {
+                            val srcLine = sourceLineNumbers.getOrElse(idx) { idx }
+                            val taskIdx = taskCounter[0]++
+                            val checkedAttr = if (isChecked) " checked" else ""
+                            sb.append("<li style=\"$checkboxStyle\"><label class=\"task-item\"><input type=\"checkbox\" data-line=\"$srcLine\" data-task-index=\"$taskIdx\"$checkedAttr /> <span>")
+                                .append(formatInline(labelText))
+                                .append("</span></label></li>\n")
+                        } else {
+                            val checkedAttr = if (isChecked) " checked" else ""
+                            sb.append("<li style=\"$checkboxStyle\"><input type=\"checkbox\" disabled$checkedAttr /> ")
+                                .append(formatInline(labelText))
                                 .append("</li>\n")
                         }
-                        content.startsWith("[x] ") || content.startsWith("[X] ") -> {
-                            sb.append("<li style=\"$checkboxStyle\"><input type=\"checkbox\" disabled checked /> ")
-                                .append(formatInline(content.substring(4)))
-                                .append("</li>\n")
-                        }
-                        else -> {
-                            val liTag = if (indentAttr.isNotEmpty()) "<li style=\"$indentAttr\">" else "<li>"
-                            sb.append(liTag).append(formatInline(content)).append("</li>\n")
-                        }
+                    } else {
+                        val liTag = if (indentAttr.isNotEmpty()) "<li style=\"$indentAttr\">" else "<li>"
+                        sb.append(liTag).append(formatInline(content)).append("</li>\n")
                     }
                 }
                 ORDERED_LIST_REGEX.matches(trimmed) -> {
@@ -609,15 +795,113 @@ object MarkdownConverter {
         html.contains(PREVIEW_JS_MARKER)
 
     fun toPreviewHtml(markdown: String, isDarkTheme: Boolean): String {
-        val body = toHtml(markdown)
+        val rawLines = markdown.lines()
+        val effectiveMarkdown = if (MarkdownTemplateSyncEngine.readSyncMode(rawLines) == "daily") {
+            MarkdownTemplateSyncEngine.syncDocument(rawLines, SyntaxHighlighter.Lang.MARKDOWN)
+                ?.joinToString("\n")
+                ?: markdown
+        } else {
+            markdown
+        }
+        val effectiveLines = effectiveMarkdown.lines()
+        val body = toHtml(effectiveMarkdown, interactiveCheckboxes = true)
+        val pomodoroSummary = MarkdownTemplateSyncEngine.extractPomodoroSummary(effectiveLines)
+        val retroSummary = MarkdownTemplateSyncEngine.extractRetroSummary(effectiveLines)
+        val bannerHtml = when {
+            pomodoroSummary != null -> buildPomodoroPreviewBannerHtml(pomodoroSummary, isDarkTheme)
+            retroSummary != null -> buildRetroPreviewChartHtml(retroSummary, isDarkTheme)
+            else -> ""
+        }
         val hasMermaid = containsMermaidBlock(body)
         val hasMath = containsLatexMath(body)
+        val hasCheckboxes = containsInteractiveCheckbox(body)
+        val hasWeeklyCells = containsInteractiveWeeklyCell(body)
         return wrapPreviewHtml(
-            body = body,
+            body = bannerHtml + body,
             isDarkTheme = isDarkTheme,
             enableMermaid = hasMermaid,
-            enableMath = hasMath
+            enableMath = hasMath,
+            enableCheckboxBridge = hasCheckboxes,
+            enablePomodoroAnim = pomodoroSummary != null,
+            enableWeeklyCellBridge = hasWeeklyCells,
+            enableRetroChart = retroSummary != null,
+            enableReadingStars = MarkdownTemplateSyncEngine.isReadingModeDocument(effectiveLines)
         )
+    }
+
+    private fun buildRetroPreviewChartHtml(
+        summary: MarkdownTemplateSyncEngine.RetroSummary,
+        isDarkTheme: Boolean
+    ): String {
+        val barTrack = if (isDarkTheme) "#334155" else "#E2E8F0"
+        val barFill = if (isDarkTheme) "#38BDF8" else "#0284C7"
+        val labelColor = if (isDarkTheme) "#E2E8F0" else "#1E293B"
+        val mutedColor = if (isDarkTheme) "#94A3B8" else "#64748B"
+        val rowHeight = 24
+        val svgHeight = (summary.items.size * rowHeight) + 12
+        val avgFmt = String.format(Locale.US, "%.1f / %.1f", summary.average, summary.maxScore)
+        val sb = StringBuilder()
+        sb.append("<div class=\"retro-chart-box\">\n")
+        sb.append("<div class=\"retro-chart-avg\">").append(avgFmt).append("</div>\n")
+        sb.append("<svg class=\"retro-chart\" viewBox=\"0 0 320 $svgHeight\" width=\"100%\" height=\"$svgHeight\" aria-hidden=\"true\">\n")
+        summary.items.forEachIndexed { idx, item ->
+            val y = idx * rowHeight + 6
+            val ratio = if (item.maxScore > 0.0) (item.score / item.maxScore).coerceIn(0.0, 1.0) else 0.0
+            val fillW = String.format(Locale.US, "%.1f", ratio * 180.0)
+            val scoreFmt = if (item.score % 1.0 == 0.0) item.score.toInt().toString() else String.format(Locale.US, "%.1f", item.score)
+            val maxFmt = if (item.maxScore % 1.0 == 0.0) item.maxScore.toInt().toString() else String.format(Locale.US, "%.1f", item.maxScore)
+            sb.append("<text x=\"4\" y=\"").append(y + 13).append("\" fill=\"").append(labelColor).append("\" font-size=\"12\">")
+                .append(escapeHtml(item.label.take(12))).append("</text>\n")
+            sb.append("<rect x=\"84\" y=\"").append(y + 3).append("\" width=\"180\" height=\"12\" rx=\"6\" fill=\"").append(barTrack).append("\" />\n")
+            sb.append("<rect x=\"84\" y=\"").append(y + 3).append("\" width=\"").append(fillW).append("\" height=\"12\" rx=\"6\" fill=\"").append(barFill).append("\" />\n")
+            sb.append("<text x=\"272\" y=\"").append(y + 13).append("\" fill=\"").append(mutedColor).append("\" font-size=\"11\" font-family=\"monospace\">")
+                .append("$scoreFmt/$maxFmt</text>\n")
+        }
+        sb.append("</svg>\n</div>\n")
+        return sb.toString()
+    }
+
+    private fun buildPomodoroPreviewBannerHtml(
+        summary: MarkdownTemplateSyncEngine.PomodoroSummary,
+        isDarkTheme: Boolean
+    ): String {
+        val pct = if (summary.totalSessions > 0) {
+            ((summary.completedSessions * 100) / summary.totalSessions).coerceIn(0, 100)
+        } else {
+            0
+        }
+        val ringStroke = if (isDarkTheme) "#38BDF8" else "#0284C7"
+        val accent = if (isDarkTheme) "#34D399" else "#059669"
+        val track = if (isDarkTheme) "#334155" else "#CBD5E1"
+        val catFill = if (isDarkTheme) "#F8FAFC" else "#334155"
+        val ringCirc = 100.53
+        val ringOffset = ringCirc * (1.0 - (pct / 100.0))
+        val ringOffsetFmt = String.format(java.util.Locale.US, "%.2f", ringOffset)
+        return """
+            <div class="pomo-banner">
+            <svg class="pomo-clock" viewBox="0 0 40 40" width="40" height="40" aria-hidden="true">
+            <circle cx="20" cy="20" r="16" fill="none" stroke="$track" stroke-width="3.5" />
+            <circle class="pomo-ring" cx="20" cy="20" r="16" fill="none" stroke="$ringStroke" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="100.53" stroke-dashoffset="$ringOffsetFmt" transform="rotate(-90 20 20)" />
+            <line class="pomo-hand" x1="20" y1="20" x2="20" y2="10" stroke="$ringStroke" stroke-width="2" stroke-linecap="round" />
+            <circle class="pomo-dot" cx="20" cy="20" r="2.2" fill="$accent" />
+            </svg>
+            <div class="pomo-meta">
+            <div class="pomo-nums"><span>${summary.focusMinutes}:00 / ${summary.breakMinutes}:00</span><span>${summary.completedSessions}/${summary.totalSessions}</span></div>
+            <div class="pomo-track">
+            <div class="pomo-fill" style="width:${pct}%"></div>
+            <svg class="pomo-cat" viewBox="0 0 32 20" width="28" height="18" aria-hidden="true">
+            <path d="M4,11 Q2,7 5,5" fill="none" stroke="$catFill" stroke-width="2" stroke-linecap="round" />
+            <ellipse cx="13" cy="12" rx="8" ry="4.5" fill="$catFill" />
+            <circle cx="23" cy="9" r="4" fill="$catFill" />
+            <polygon points="20,6 21,2 23,5.5" fill="$catFill" />
+            <polygon points="24,5.5 26,2 27,6" fill="$catFill" />
+            <line x1="9" y1="15" x2="8" y2="19" stroke="$catFill" stroke-width="2" stroke-linecap="round" />
+            <line x1="17" y1="15" x2="18" y2="19" stroke="$catFill" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            </div>
+            </div>
+            </div>
+        """.trimIndent() + "\n"
     }
 
     fun toPlainPreviewHtml(text: String, isDarkTheme: Boolean): String {
@@ -644,7 +928,12 @@ object MarkdownConverter {
         body: String,
         isDarkTheme: Boolean,
         enableMermaid: Boolean = false,
-        enableMath: Boolean = false
+        enableMath: Boolean = false,
+        enableCheckboxBridge: Boolean = false,
+        enablePomodoroAnim: Boolean = false,
+        enableWeeklyCellBridge: Boolean = false,
+        enableRetroChart: Boolean = false,
+        enableReadingStars: Boolean = false
     ): String {
         val bg = if (isDarkTheme) "#0F172A" else "#FFFFFF"
         val fg = if (isDarkTheme) "#E2E8F0" else "#1E293B"
@@ -655,7 +944,7 @@ object MarkdownConverter {
         val tableHeaderBg = if (isDarkTheme) "#1E293B" else "#F8FAFC"
         val calloutBg = if (isDarkTheme) "#172033" else "#F8FAFC"
 
-        val needsJs = enableMermaid || enableMath
+        val needsJs = enableMermaid || enableMath || enableCheckboxBridge || enableWeeklyCellBridge
         val htmlAttr = if (needsJs) " $PREVIEW_JS_MARKER" else ""
 
         val katexHead = if (enableMath) {
@@ -671,6 +960,61 @@ object MarkdownConverter {
             """
             <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
             <script>if(window.mermaid){mermaid.initialize({startOnLoad:true,theme:'$mermaidTheme'});}</script>
+            """.trimIndent()
+        } else ""
+
+        val checkboxBridgeScript = if (enableCheckboxBridge) {
+            """
+            <script>(function(){document.addEventListener('change',function(e){var el=e.target;if(!el||el.tagName!=='INPUT'||el.type!=='checkbox')return;var lineAttr=el.getAttribute('data-line');if(lineAttr===null)return;var line=parseInt(lineAttr,10);var idx=parseInt(el.getAttribute('data-task-index')||'-1',10);if(isNaN(line)||line<0)return;var ok=false;if(window.TextEditPreview&&typeof window.TextEditPreview.toggleCheckbox==='function'){ok=!!window.TextEditPreview.toggleCheckbox(line,idx,!!el.checked);}if(!ok){el.checked=!el.checked;}});})();</script>
+            """.trimIndent()
+        } else ""
+
+        val weeklyCellBridgeScript = if (enableWeeklyCellBridge) {
+            """
+            <script>(function(){document.addEventListener('click',function(e){var t=e.target;while(t&&t!==document){if(t.tagName==='A')return;if(t.getAttribute&&t.getAttribute('data-weekly-cell')==='1')break;t=t.parentNode;}if(!t||t===document)return;var line=parseInt(t.getAttribute('data-line'),10);var col=parseInt(t.getAttribute('data-col'),10);if(isNaN(line)||isNaN(col)||line<0||col<0)return;if(window.TextEditPreview&&typeof window.TextEditPreview.toggleWeeklyCell==='function'){window.TextEditPreview.toggleWeeklyCell(line,col);}});})();</script>
+            """.trimIndent()
+        } else ""
+
+        val weeklyCellCss = if (enableWeeklyCellBridge) {
+            val activeBg = if (isDarkTheme) "rgba(56,189,248,0.16)" else "rgba(2,132,199,0.12)"
+            """
+            .weekly-cell { display: inline-block; cursor: pointer; border-radius: 4px; padding: 1px 4px; transition: background-color 0.15s ease; }
+            .weekly-cell:active { background: $activeBg; }
+            .weekly-cell-done { color: $muted; text-decoration: line-through; opacity: 0.72; }
+            .weekly-cell-done del { color: inherit; }
+            """.trimIndent()
+        } else ""
+
+        val retroChartCss = if (enableRetroChart) {
+            """
+            .retro-chart-box { background: $calloutBg; border: 1px solid $border; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+            .retro-chart-avg { font-family: monospace; font-size: 0.9em; font-weight: 700; color: $muted; text-align: right; margin-bottom: 4px; }
+            .retro-chart { display: block; width: 100%; }
+            """.trimIndent()
+        } else ""
+
+        val readingStarsCss = if (enableReadingStars) {
+            val starColor = if (isDarkTheme) "#FBBF24" else "#D97706"
+            ".reading-stars { color: $starColor; letter-spacing: 1px; font-size: 1.05em; }"
+        } else ""
+
+        val pomodoroCss = if (enablePomodoroAnim) {
+            val pomoTrack = if (isDarkTheme) "#334155" else "#CBD5E1"
+            val pomoFill = if (isDarkTheme) "#34D399" else "#059669"
+            """
+            .pomo-banner { display: flex; align-items: center; gap: 12px; background: $calloutBg; border: 1px solid $border; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; }
+            .pomo-clock { flex: 0 0 40px; }
+            .pomo-hand { transform-origin: 20px 20px; animation: pomo-spin 12s linear infinite; }
+            .pomo-dot { animation: pomo-pulse 2s ease-in-out infinite; }
+            .pomo-meta { flex: 1; min-width: 0; }
+            .pomo-nums { display: flex; justify-content: space-between; font-family: monospace; font-size: 0.85em; font-weight: 700; color: $muted; margin-bottom: 6px; }
+            .pomo-track { position: relative; height: 8px; background: $pomoTrack; border-radius: 999px; margin-top: 12px; }
+            .pomo-fill { height: 100%; background: $pomoFill; border-radius: 999px; transition: width 0.3s ease; }
+            .pomo-cat { position: absolute; bottom: 6px; left: 0; animation: pomo-walk 8s linear infinite, pomo-bob 0.6s ease-in-out infinite; }
+            @keyframes pomo-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+            @keyframes pomo-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+            @keyframes pomo-walk { 0% { left: 0%; } 100% { left: calc(100% - 28px); } }
+            @keyframes pomo-bob { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-2px); } }
             """.trimIndent()
         } else ""
 
@@ -700,7 +1044,8 @@ object MarkdownConverter {
             hr { border: none; border-top: 2px solid $border; margin: 1.4em 0; }
             ul, ol { padding-left: 22px; }
             img { max-width: 100%; height: auto; border-radius: 4px; }
-            input[type="checkbox"] { margin-right: 6px; transform: scale(1.1); vertical-align: middle; }
+            .task-item { cursor: pointer; display: inline-flex; align-items: baseline; gap: 6px; }
+            input[type="checkbox"] { margin-right: 6px; transform: scale(1.1); vertical-align: middle; cursor: pointer; }
             table { border-collapse: collapse; width: 100%; margin: 1em 0; overflow-x: auto; display: block; }
             th, td { border: 1px solid $border; padding: 6px 10px; }
             th { background: $tableHeaderBg; font-weight: 600; }
@@ -710,6 +1055,8 @@ object MarkdownConverter {
             .frontmatter-table th { width: 30%; text-align: left; }
             .callout { background: $calloutBg; border: 1px solid $border; border-left: 4px solid #3B82F6; border-radius: 6px; padding: 10px 12px; margin: 0.9em 0; }
             .callout-title { font-weight: 700; margin-bottom: 4px; }
+            .callout-body ul { margin: 4px 0; padding-left: 18px; }
+            .callout-body p { margin: 4px 0; }
             .callout-note { border-left-color: #3B82F6; }
             .callout-note .callout-title { color: #3B82F6; }
             .callout-tip { border-left-color: #10B981; }
@@ -723,11 +1070,17 @@ object MarkdownConverter {
             .mermaid { background: $codeBg; border: 1px solid $border; border-radius: 6px; padding: 12px; margin: 1em 0; white-space: pre-wrap; font-family: monospace; overflow-x: auto; }
             .math-block { margin: 1em 0; overflow-x: auto; text-align: center; font-family: monospace; }
             .math-inline { font-family: monospace; }
+            $pomodoroCss
+            $weeklyCellCss
+            $retroChartCss
+            $readingStarsCss
             </style>
             </head>
             <body>
             $body
             $mermaidScripts
+            $checkboxBridgeScript
+            $weeklyCellBridgeScript
             </body>
             </html>
         """.trimIndent()
@@ -739,15 +1092,29 @@ object MarkdownConverter {
     fun toNotionBlockList(markdown: String): List<JSONObject> {
         val result = ArrayList<JSONObject>()
         val lines = markdown.lines()
+        val fmEnd = parseYamlFrontmatterEnd(lines)
+        val startIdx = if (fmEnd > 0) fmEnd + 1 else 0
         var inCode = false
+        var fenceChar = '`'
+        var fenceLength = 3
         var codeLang = "plain text"
         val codeBuf = StringBuilder()
 
         fun richTextArray(text: String): JSONArray {
-            val safe = text.take(1900)
-            return JSONArray().put(
-                JSONObject().put("type", "text").put("text", JSONObject().put("content", safe))
-            )
+            val arr = JSONArray()
+            if (text.isEmpty()) {
+                arr.put(JSONObject().put("type", "text").put("text", JSONObject().put("content", "")))
+                return arr
+            }
+            val chunkSize = 1900
+            var i = 0
+            while (i < text.length) {
+                val end = minOf(i + chunkSize, text.length)
+                val chunk = text.substring(i, end)
+                arr.put(JSONObject().put("type", "text").put("text", JSONObject().put("content", chunk)))
+                i = end
+            }
+            return arr
         }
 
         fun flushCodeBlock() {
@@ -762,23 +1129,29 @@ object MarkdownConverter {
             codeBuf.clear()
         }
 
-        for (line in lines) {
+        for (idx in startIdx until lines.size) {
+            val line = lines[idx]
             val trimmed = line.trim()
 
-            if (trimmed.startsWith("```")) {
-                if (!inCode) {
-                    inCode = true
-                    codeLang = trimmed.removePrefix("```").trim().lowercase(Locale.US).ifEmpty { "plain text" }
-                    codeBuf.clear()
-                } else {
+            if (inCode) {
+                if (isFenceClosing(trimmed, fenceChar, fenceLength)) {
                     inCode = false
                     flushCodeBlock()
+                } else {
+                    codeBuf.append(line).append("\n")
                 }
                 continue
             }
 
-            if (inCode) {
-                codeBuf.append(line).append("\n")
+            val fenceOpening = parseFenceOpening(trimmed)
+            if (fenceOpening != null) {
+                val (ch, len) = fenceOpening
+                val info = trimmed.substring(len).trim()
+                inCode = true
+                fenceChar = ch
+                fenceLength = len
+                codeLang = info.ifEmpty { "plain text" }.lowercase(Locale.US)
+                codeBuf.clear()
                 continue
             }
 

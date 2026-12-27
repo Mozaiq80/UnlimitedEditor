@@ -2,6 +2,7 @@ package com.custom.unlimitededitor
 
 import android.content.Context
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import kotlin.math.min
@@ -13,6 +14,8 @@ data class DetectedEncoding(
 )
 
 object CharsetDetector {
+
+    const val PROBE_LIMIT = 65536
 
     private data class EncodingCandidate(
         val canonicalName: String,
@@ -80,7 +83,11 @@ object CharsetDetector {
         return bom.size
     }
 
-    fun detect(bytes: ByteArray, defaultEncodingName: String = "UTF-8"): DetectedEncoding {
+    fun detect(
+        bytes: ByteArray,
+        defaultEncodingName: String = "UTF-8",
+        isTruncatedSample: Boolean = bytes.size > PROBE_LIMIT
+    ): DetectedEncoding {
         if (bytes.isEmpty()) {
             return DetectedEncoding(resolveCharset(defaultEncodingName), false, 0)
         }
@@ -112,7 +119,8 @@ object CharsetDetector {
             }
         }
 
-        val sampleLen = min(bytes.size, 65536)
+        val sampleLen = min(bytes.size, PROBE_LIMIT)
+        val truncated = isTruncatedSample || bytes.size > sampleLen
 
         // 2. BOM-less UTF-32 heuristic
         if (bytes.size % 4 == 0 && sampleLen >= 8) {
@@ -153,32 +161,20 @@ object CharsetDetector {
                 if (bytes[idx + 1] == 0.toByte()) oddNuls++
             }
             if ((evenNuls > 0 && oddNuls == 0) || (evenNuls >= pairs * 0.25 && oddNuls <= pairs * 0.02)) {
-                if (canDecodeStrictly(bytes, pairs * 2, Charsets.UTF_16BE)) {
+                if (canDecodeStrictly(bytes, pairs * 2, Charsets.UTF_16BE, allowTrailingIncomplete = truncated)) {
                     return DetectedEncoding(Charsets.UTF_16BE, false, 0)
                 }
             }
             if ((oddNuls > 0 && evenNuls == 0) || (oddNuls >= pairs * 0.25 && evenNuls <= pairs * 0.02)) {
-                if (canDecodeStrictly(bytes, pairs * 2, Charsets.UTF_16LE)) {
+                if (canDecodeStrictly(bytes, pairs * 2, Charsets.UTF_16LE, allowTrailingIncomplete = truncated)) {
                     return DetectedEncoding(Charsets.UTF_16LE, false, 0)
                 }
             }
         }
 
         // 4. Strict UTF-8 validation (trimming trailing partial multi-byte sequence if truncated at 64KB)
-        var utf8Len = sampleLen
-        if (bytes.size > sampleLen) {
-            var trim = 0
-            while (trim < 3 && utf8Len - trim > 0 && (bytes[utf8Len - 1 - trim].toInt() and 0xC0) == 0x80) {
-                trim++
-            }
-            if (utf8Len - trim > 0 && (bytes[utf8Len - 1 - trim].toInt() and 0xC0) == 0xC0) {
-                trim++
-            }
-            if (utf8Len - trim > 0) {
-                utf8Len -= trim
-            }
-        }
-        if (canDecodeStrictly(bytes, utf8Len, Charsets.UTF_8)) {
+        val utf8Len = if (truncated) trimIncompleteTrailingUtf8(bytes, sampleLen) else sampleLen
+        if (canDecodeStrictly(bytes, utf8Len, Charsets.UTF_8, allowTrailingIncomplete = false)) {
             return DetectedEncoding(Charsets.UTF_8, false, 0)
         }
 
@@ -187,7 +183,7 @@ object CharsetDetector {
         for (name in legacyCandidates) {
             if (Charset.isSupported(name)) {
                 val cs = Charset.forName(name)
-                if (canDecodeStrictly(bytes, sampleLen, cs)) {
+                if (canDecodeStrictly(bytes, sampleLen, cs, allowTrailingIncomplete = truncated)) {
                     return DetectedEncoding(cs, false, 0)
                 }
             }
@@ -197,15 +193,52 @@ object CharsetDetector {
         return DetectedEncoding(fallback, false, 0)
     }
 
-    private fun canDecodeStrictly(bytes: ByteArray, length: Int, charset: Charset): Boolean {
-        return try {
+    private fun trimIncompleteTrailingUtf8(bytes: ByteArray, length: Int): Int {
+        if (length <= 0) return 0
+        var cont = 0
+        while (cont < 3 && length - cont > 0 && (bytes[length - 1 - cont].toInt() and 0xC0) == 0x80) {
+            cont++
+        }
+        val leadIdx = length - 1 - cont
+        if (leadIdx < 0) return length
+        val lead = bytes[leadIdx].toInt() and 0xFF
+        val expectedLen = when (lead) {
+            in 0xC2..0xDF -> 2
+            in 0xE0..0xEF -> 3
+            in 0xF0..0xF4 -> 4
+            else -> return length
+        }
+        val actualLen = length - leadIdx
+        return if (actualLen < expectedLen) leadIdx else length
+    }
+
+    private fun canDecodeStrictly(
+        bytes: ByteArray,
+        length: Int,
+        charset: Charset,
+        allowTrailingIncomplete: Boolean = false
+    ): Boolean {
+        try {
             val decoder = charset.newDecoder()
                 .onMalformedInput(CodingErrorAction.REPORT)
                 .onUnmappableCharacter(CodingErrorAction.REPORT)
-            decoder.decode(ByteBuffer.wrap(bytes, 0, length))
-            true
+            val inBuf = ByteBuffer.wrap(bytes, 0, length)
+            if (!allowTrailingIncomplete) {
+                decoder.decode(inBuf)
+                return true
+            }
+            val outBuf = CharBuffer.allocate(4096)
+            while (true) {
+                val result = decoder.decode(inBuf, outBuf, false)
+                if (result.isError) return false
+                if (result.isOverflow) {
+                    outBuf.clear()
+                } else {
+                    return inBuf.remaining() <= 3
+                }
+            }
         } catch (_: Exception) {
-            false
+            return false
         }
     }
 }

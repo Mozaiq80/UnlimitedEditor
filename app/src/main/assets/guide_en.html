@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TextEdit User Guide</title>
+<title>U.E. User Guide</title>
 </head>
 <body>
-<h1>TextEdit v{{VERSION}} User Guide</h1>
+<h1>U.E. v{{VERSION}} User Guide</h1>
 <p>A pure Android editor built for fast editing of massive text and Markdown files, with direct cloud, NAS, and publishing support.</p>
 
 <h2>1. Practical Guide (6 Core Workflows)</h2>
@@ -27,7 +27,7 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>Open Command Palette</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>Toggle File Explorer Sidebar (SAF · WebDAV · GitHub · Notion)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Toggle Bookmark / Bookmark List</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>Toggle Bookmark (or tap line-number gutter) / Bookmark List</td></tr>
     <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>Next / Previous Bookmark</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>New Tab / Open File / Save / Save As</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>Open from Remote Storage (WebDAV · GitHub · Notion)</td></tr>
@@ -39,17 +39,26 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>Find / Replace (Regex supported)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>Line Filter (Extract to new tab)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>Go to Line / Column</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge (Diff: <code>↑/↓</code>, <code>Alt+←/→</code> or <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Side-by-side Diff &amp; Merge (Diff: <code>↑/↓</code> line, <code>Shift+↑/↓</code> / <code>Alt/Ctrl+↑/↓</code> block, <code>Alt/Ctrl+←/→</code> merge, <code>Ctrl+Z/Y</code> / <code>Ctrl+Shift+Z</code> undo/redo, <code>F6</code> panel, <code>Enter</code> edit, <code>Tab</code> indent, <code>Esc</code> back/close, <code>F8</code> close, <code>Ctrl+T</code> theme)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>Select All / Copy / Cut / Paste</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>Indent / Outdent</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>Move by word (<code>Shift</code>: select)</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>Delete previous / next word</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Home</kbd> / <kbd>End</kbd> / <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>Document / line / page navigation (<code>Shift</code>: select)</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>M</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>Toggle Selection Mode / Insert Image (Photo Picker)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>Document Statistics</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>Switch Character Encoding</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>Toggle Line Numbers</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown Checkbox (<code>[] </code>/<code>[ ] </code> auto-expand) / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown Checkbox (<code>[] </code>/<code>[ ] </code> auto-expand) / Heading (<code>#</code>/<code>##</code>/<code>###</code>) / Code Block</td></tr>
+    <tr><td><kbd>/</kbd></td><td>Slash command popup (<code>↑/↓</code> select, <code>Enter</code> insert, <code>Esc</code> close; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · Supported only in <code>MARKDOWN</code>, <code>KOTLIN_JAVA</code>, <code>JSON</code>, <code>HTML_XML</code>; other languages return empty)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / Code / Plain Preview</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>External Publish (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>Zoom In / Zoom Out / Reset Font Size</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>Cycle Theme: Fresh Light · Mint Paper · Sepia · Dark · E-Ink · Console Chrome (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>Open Settings</td></tr>
-    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Cycle UI Focus / Open or Close Unified Menu (<code>≡</code>) / Shortcut Help</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>Cycle UI Focus / Open or Close Unified Menu (<code>≡</code>) / Shortcut Help</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Close popup / dialog / sidebar or clear selection</td></tr>
+    <tr><td><kbd>Volume Up</kbd> / <kbd>Down</kbd></td><td>Page scroll (when enabled in Settings)</td></tr>
   </tbody>
 </table>
 
@@ -57,12 +66,13 @@
 
 <h2>3. External Accounts / Server Settings &amp; Publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
 <p>Manage <strong>WebDAV · GitHub · Notion · WordPress</strong> together in the unified 4-tab dialog under <strong>≡ &gt; Tools &gt; External Accounts / Server Settings</strong> (or <kbd>Ctrl</kbd>+<kbd>K</kbd>).</p>
+<p><strong>4-Mode Unified File Explorer (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> Switch between <strong>SAF · WebDAV · GitHub · Notion</strong> in the sidebar to browse, open, rename/delete (<code>⋮</code>/long-press), and save the current tab directly to the selected storage.</p>
 
 <h3>1. WordPress</h3>
 <ol>
   <li>Go to your WordPress Admin (<code>/wp-admin</code>) &gt; <strong>Users &gt; Profile</strong>.</li>
-  <li>Scroll down to <strong>Application Passwords</strong>, enter a name (e.g., <code>TextEdit</code>), and click <strong>Add New Application Password</strong>.</li>
-  <li>Copy the generated password and enter it in TextEdit's <strong>External Accounts / Server Settings &gt; WordPress</strong> tab (do not use your regular login password).</li>
+  <li>Scroll down to <strong>Application Passwords</strong>, enter a name (e.g., <code>U.E.</code>), and click <strong>Add New Application Password</strong>.</li>
+  <li>Copy the generated password and enter it in U.E.'s <strong>External Accounts / Server Settings &gt; WordPress</strong> tab (do not use your regular login password).</li>
 </ol>
 
 <h3>2. GitHub (Jekyll / Hugo / Notes)</h3>
@@ -77,7 +87,7 @@
 <ol>
   <li>Open <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a> (<code>Developer tools &gt; Developer connections</code>), tap <code>+ New connection</code> → choose <code>API token</code> → <code>Create connection</code>, verify <strong>Read/Update/Insert</strong> capabilities, and copy the <strong>Internal Integration Secret</strong> (<code>ntn_...</code> or <code>secret_...</code>).</li>
   <li>Leave <code>Developer tools</code>, open a regular Notion parent page, and add your connection via <code>••• &gt; Connections</code> at the top right. (Note: In Samsung Internet, switch to <strong>Mobile view</strong> to see the menu; Chrome works in both mobile and desktop modes.)</li>
-  <li>Return to TextEdit's <strong>External Accounts / Server Settings &gt; Notion</strong> tab — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
+  <li>Return to U.E.'s <strong>External Accounts / Server Settings &gt; Notion</strong> tab — when no token is saved yet, the copied token is auto-filled from your clipboard — then tap <strong>[Select Connected Page]</strong> to choose your root parent page (you can also tap <strong>[Create Default Folders]</strong> to create starter subfolders).</li>
   <li>Tap <strong>[Test Notion Connection]</strong> to verify. When publishing (<kbd>Ctrl</kbd>+<kbd>P</kbd>), you can switch the <strong>Target Parent Page</strong> dropdown to publish directly under the root page or any subfolder.</li>
 </ol>
 
@@ -96,11 +106,11 @@
   <li><strong>Q. Why does <code>Ctrl+Shift+P</code> preview render differently for <code>.txt</code>, <code>.md</code>, and <code>.json</code>?</strong><br>
   A. Preview adapts to the file extension: <code>.md</code> renders full Markdown headings, tables, and code blocks, while <code>.json</code> and <code>.txt</code> render clean, readable preformatted/code previews.</li>
   <li><strong>Q. Is any of my text or data sent to external servers?</strong><br>
-  A. No. TextEdit is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV, GitHub, Notion, WordPress, or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>), and for the optional once-daily GitHub Releases version check (which only reads the public latest-release tag and can be turned off in Settings <kbd>Ctrl</kbd>+<kbd>,</kbd>; manual check is in <strong>≡ &gt; Tools &gt; About &amp; Support</strong>).</li>
+  A. No. U.E. is 100% local-first with zero analytics SDKs or proprietary servers. Network requests occur only when you explicitly use WebDAV, GitHub, Notion, WordPress, or Publish (<kbd>Ctrl</kbd>+<kbd>P</kbd>), and for the optional once-daily GitHub Releases version check (which only reads the public latest-release tag and can be turned off in Settings <kbd>Ctrl</kbd>+<kbd>,</kbd>; manual check is in <strong>≡ &gt; Tools &gt; About &amp; Support</strong>).</li>
   <li><strong>Q. How do I use the same GitHub / Notion / WordPress account across multiple devices (phone, tablet, pad)?</strong><br>
   A. For security, saved tokens and passwords are encrypted with Android KeyStore and cannot be viewed or copied back out of the app. When adding a new device, issue a separate device token/password from each service (GitHub Personal Access Tokens, Notion Connections, or WordPress User Profile Application Passwords) and enter it on that device. External publishing uses a manual Import/Publish workflow rather than background auto-sync.</li>
   <li><strong>Q. Why does Google Play Protect show an "Unsafe app / Unrecognized developer" warning when installing the APK?</strong><br>
-  A. Because the APK downloaded directly from GitHub Releases is sideloaded outside the Google Play Store, Play Protect may prompt for unrecognized signing certificates. TextEdit is 100% open-source, ad-free, and tracker-free, using only standard Android TLS and KeyStore encryption — you can safely tap <strong>More details → Install anyway</strong>.</li>
+  A. Because the APK downloaded directly from GitHub Releases is sideloaded outside the Google Play Store, Play Protect may prompt for unrecognized signing certificates. U.E. is 100% open-source, ad-free, and tracker-free, using only standard Android TLS and KeyStore encryption — you can safely tap <strong>More details → Install anyway</strong>.</li>
 </ol>
 </body>
 </html>

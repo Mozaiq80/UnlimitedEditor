@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TextEdit 使用指南</title>
+<title>U.E. 使用指南</title>
 </head>
 <body>
-<h1>TextEdit v{{VERSION}} 使用指南</h1>
+<h1>U.E. v{{VERSION}} 使用指南</h1>
 <p>專為超大型文字與 Markdown 快速編輯打造的純正 Android 編輯器，支援雲端、NAS 及多平台直接發佈。</p>
 
 <h2>1. 實用功能指南 (6 大核心)</h2>
@@ -27,7 +27,7 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>開啟命令面板</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>切換檔案總管側邊欄 (SAF · WebDAV · GitHub · Notion)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>切換書籤 / 書籤清單</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>切換書籤（或點擊行號邊欄）/ 書籤清單</td></tr>
     <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>下一個 / 上一個書籤</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新增 / 開啟 / 儲存 / 另存新檔</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>從遠端儲存空間開啟 (WebDAV · GitHub · Notion)</td></tr>
@@ -39,17 +39,26 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>尋找 / 取代（支援正則）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行過濾（擷取至新分頁）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>移至行 / 欄</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較與合併（Diff 內：<code>↑/↓</code>, <code>Alt+←/→</code> 或 <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較與合併（Diff 內：<code>↑/↓</code> 行, <code>Shift+↑/↓</code> / <code>Alt/Ctrl+↑/↓</code> 區塊, <code>Alt/Ctrl+←/→</code> 合併, <code>Ctrl+Z/Y</code> / <code>Ctrl+Shift+Z</code> 復原/重做, <code>F6</code> 面板, <code>Enter</code> 編輯, <code>Tab</code> 縮排, <code>Esc</code> 返回/關閉, <code>F8</code> 關閉, <code>Ctrl+T</code> 主題）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>全選 / 複製 / 剪下 / 貼上</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>縮排 / 取消縮排</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>依字詞移動（<code>Shift</code>：選取）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>刪除上一個 / 下一個字詞</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Home</kbd> / <kbd>End</kbd> / <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>文件 / 行 / 翻頁移動（<code>Shift</code>：選取）</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>M</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>切換選取模式 / 插入圖片</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文件統計</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>切換字元編碼</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>切換行號顯示</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown 核取方塊 (<code>[] </code>/<code>[ ] </code> 自動轉換) / 標題 (<code>#</code>/<code>##</code>/<code>###</code>) / 程式碼區塊</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown 核取方塊 (<code>[] </code>/<code>[ ] </code> 自動轉換) / 標題 (<code>#</code>/<code>##</code>/<code>###</code>) / 程式碼區塊</td></tr>
+    <tr><td><kbd>/</kbd></td><td>斜線命令彈出視窗 (<code>↑/↓</code> 選擇, <code>Enter</code> 插入, <code>Esc</code> 關閉; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · 僅支援 <code>MARKDOWN</code>、<code>KOTLIN_JAVA</code>、<code>JSON</code>、<code>HTML_XML</code> 四種語言，其餘語言回傳空清單)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / 程式碼 / 原文預覽</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部發佈 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>放大 / 縮小 / 重設字體</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>切換主題：清新淺色 · 薄荷紙 · 復古棕 · 深色 · 電子墨水 · 主機鍍鉻 (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>開啟設定</td></tr>
-    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>循環切換 UI 焦點 / 開啟或關閉統一選單 (<code>≡</code>) / 快捷鍵說明</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>循環切換 UI 焦點 / 開啟或關閉統一選單 (<code>≡</code>) / 快捷鍵說明</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>關閉彈出視窗 / 對話框 / 側邊欄或取消選取</td></tr>
+    <tr><td><kbd>Volume Up</kbd> / <kbd>Down</kbd></td><td>翻頁捲動（於設定中啟用時）</td></tr>
   </tbody>
 </table>
 
@@ -57,6 +66,7 @@
 
 <h2>3. 外部帳號 / 伺服器設定與外部發佈 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
 <p>可在 <strong>≡ &gt; 工具 &gt; 外部帳號 / 伺服器設定</strong>（或 <kbd>Ctrl</kbd>+<kbd>K</kbd>）的 4 分頁整合對話框中集中管理 <strong>WebDAV · GitHub · Notion · WordPress</strong>。</p>
+<p><strong>四模式整合檔案總管 (<kbd>Ctrl</kbd>+<kbd>\</kbd>)：</strong>可在側邊欄切換 <strong>SAF · WebDAV · GitHub · Notion</strong> 四種儲存空間，直接瀏覽、開啟、重新命名/刪除（<code>⋮</code>/長按）並將目前分頁儲存至所選儲存空間。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>前往 WordPress 後台 <strong>使用者 &gt; 個人資料</strong>。</li>
@@ -72,7 +82,7 @@
 <ol>
   <li>開啟 <a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>），點擊右側藍色 <code>+ New connection</code> → 選擇 <code>API token</code> → 點擊 <code>Create connection</code>，確認 <strong>Read/Update/Insert</strong> 權限後複製 <strong>Internal Integration Secret</strong>（<code>ntn_...</code> 或 <code>secret_...</code>）。</li>
   <li>離開 <code>Developer tools</code> 進入一般 Notion 頁面，在右上角 <code>••• &gt; Connections</code> 中新增剛建立的連線。（提示：在三星瀏覽器中需切換為<strong>「行動版」</strong>畫面才能看到清單；Chrome 在行動與桌面模式下皆可使用。）</li>
-  <li>返回 TextEdit 的 <strong>外部帳號 / 伺服器設定 &gt; Notion</strong> 分頁，尚未儲存權杖時會自動從剪貼簿填入，再點擊<strong>[選擇已連結的頁面]</strong>指定根上層頁面（亦可點擊<strong>[建立預設資料夾]</strong>一次建立常用子資料夾）。</li>
+  <li>返回 U.E. 的 <strong>外部帳號 / 伺服器設定 &gt; Notion</strong> 分頁，尚未儲存權杖時會自動從剪貼簿填入，再點擊<strong>[選擇已連結的頁面]</strong>指定根上層頁面（亦可點擊<strong>[建立預設資料夾]</strong>一次建立常用子資料夾）。</li>
   <li>點擊<strong>[測試 Notion 連線]</strong>確認後，實際發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時可在<strong>[選擇上層頁面]</strong>下拉選單直接挑選根頁面或子資料夾發佈。</li>
 </ol>
 
@@ -91,11 +101,11 @@
   <li><strong>Q. 為什麼 <code>.txt</code> / <code>.md</code> / <code>.json</code> 的 <code>Ctrl+Shift+P</code> 預覽效果不同？</strong><br>
   A. 預覽會依副檔名自動適配：<code>.md</code> 渲染完整 Markdown 排版，<code>.json</code> 與 <code>.txt</code> 則以清晰的程式碼/純文字格式顯示。</li>
   <li><strong>Q. 我的文字內容會傳送到外部伺服器嗎？</strong><br>
-  A. 不會。TextEdit 是無自建伺服器、無統計 SDK 的 100% 本地優先應用，僅在您主動使用 WebDAV、GitHub、Notion、WordPress 或發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時連線，選用的每日 GitHub Releases 版本檢查僅讀取公開發佈資訊，可於設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中關閉（手動檢查：<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>）。</li>
+  A. 不會。U.E. 是無自建伺服器、無統計 SDK 的 100% 本地優先應用，僅在您主動使用 WebDAV、GitHub、Notion、WordPress 或發佈（<kbd>Ctrl</kbd>+<kbd>P</kbd>）時連線，選用的每日 GitHub Releases 版本檢查僅讀取公開發佈資訊，可於設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）中關閉（手動檢查：<strong>≡ &gt; 工具 &gt; 關於與贊助</strong>）。</li>
   <li><strong>Q. 如何在手機、平板等多台裝置上共用 GitHub / Notion / WordPress 帳戶？</strong><br>
   A. 基於安全考量，已儲存的權杖與密碼皆以 Android KeyStore 加密儲存，無法於應用程式內再次檢視或複製。新增裝置時，請在各服務（GitHub Tokens / Notion Connections / WordPress 個人資料應用程式密碼）為該裝置個別簽發新的權杖或密碼並輸入。外部發佈為手動匯入／發佈機制，而非背景自動同步。</li>
   <li><strong>Q. 直接安裝 GitHub APK 時為何會顯示 Google Play Protect「不安全應用程式」警示？</strong><br>
-  A. 未經 Google Play 商店直接側載 APK 時，Play Protect 可能會對尚未於商店註冊的開發者簽章顯示提示。TextEdit 為 100% 開源、無廣告、無追蹤器的本機應用程式，僅使用標準 TLS 與 KeyStore 加密，可放心點擊<strong>詳細資訊 → 仍要安裝</strong>。</li>
+  A. 未經 Google Play 商店直接側載 APK 時，Play Protect 可能會對尚未於商店註冊的開發者簽章顯示提示。U.E. 為 100% 開源、無廣告、無追蹤器的本機應用程式，僅使用標準 TLS 與 KeyStore 加密，可放心點擊<strong>詳細資訊 → 仍要安裝</strong>。</li>
 </ol>
 </body>
 </html>

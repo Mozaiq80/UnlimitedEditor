@@ -3,10 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TextEdit ユーザーガイド</title>
+<title>U.E. ユーザーガイド</title>
 </head>
 <body>
-<h1>TextEdit v{{VERSION}} ユーザーガイド</h1>
+<h1>U.E. v{{VERSION}} ユーザーガイド</h1>
 <p>大容量テキストや Markdown を高速に編集し、クラウド・NAS・各プラットフォームへ直接公開できる純粋な Android エディタです。</p>
 
 <h2>1. 実践ガイド (6つの主要機能)</h2>
@@ -27,7 +27,7 @@
   <tbody>
     <tr><td><kbd>Ctrl</kbd> + <kbd>K</kbd></td><td>コマンドパレットを開く</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>\</kbd></td><td>ファイルエクスプローラーサイドバー切替 (SAF · WebDAV · GitHub · Notion)</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>ブックマーク切替 / 一覧</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>B</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>B</kbd></td><td>ブックマーク切替（または行番号ガターをタップ）/ 一覧</td></tr>
     <tr><td><kbd>F2</kbd> / <kbd>Shift</kbd> + <kbd>F2</kbd></td><td>次 / 前のブックマーク</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>N</kbd> / <kbd>O</kbd> / <kbd>S</kbd> / <kbd>Shift</kbd>+<kbd>S</kbd></td><td>新規タブ / 開く / 保存 / 名前を付けて保存</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd></td><td>リモート保存先から開く (WebDAV · GitHub · Notion)</td></tr>
@@ -39,17 +39,26 @@
     <tr><td><kbd>Ctrl</kbd> + <kbd>F</kbd> / <kbd>H</kbd></td><td>検索 / 置換（正規表現対応）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>F</kbd></td><td>行フィルタ（新規タブに抽出）</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>G</kbd></td><td>行 / 列へ移動</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ（Diff 内: <code>↑/↓</code>, <code>Alt+←/→</code> または <code>Ctrl+←/→</code>, <code>Ctrl+Z/Y/Shift+Z</code>, <code>F8/Esc</code>）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>D</kbd></td><td>Diff 比較＆マージ（Diff 内: <code>↑/↓</code> 行, <code>Shift+↑/↓</code> / <code>Alt/Ctrl+↑/↓</code> ブロック, <code>Alt/Ctrl+←/→</code> マージ, <code>Ctrl+Z/Y</code> / <code>Ctrl+Shift+Z</code> 元に戻す/やり直す, <code>F6</code> パネル, <code>Enter</code> 編集, <code>Tab</code> インデント, <code>Esc</code> 戻る/閉じる, <code>F8</code> 閉じる, <code>Ctrl+T</code> テーマ）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>A</kbd> / <kbd>C</kbd> / <kbd>X</kbd> / <kbd>V</kbd></td><td>全選択 / コピー / 切り取り / 貼り付け</td></tr>
+    <tr><td><kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd></td><td>インデント / インデント解除</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>←</kbd> / <kbd>→</kbd></td><td>単語単位で移動（<code>Shift</code>: 選択）</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Backspace</kbd> / <kbd>Delete</kbd></td><td>前 / 次の単語を削除</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Home</kbd> / <kbd>End</kbd> · <kbd>Home</kbd> / <kbd>End</kbd> / <kbd>PageUp</kbd> / <kbd>PageDown</kbd></td><td>文書 / 行 / ページ移動（<code>Shift</code>: 選択）</td></tr>
+<tr><td><kbd>Ctrl</kbd> + <kbd>M</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>I</kbd></td><td>選択モード切替 / 画像挿入</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>I</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></td><td>文書統計</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>E</kbd></td><td>文字コード切替</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>L</kbd></td><td>行番号表示切替</td></tr>
-    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Shift</kbd>+<kbd>K</kbd></td><td>Markdown チェックボックス (<code>[] </code>/<code>[ ] </code> 自動展開) / 見出し (<code>#</code>/<code>##</code>/<code>###</code>) / コードブロック</td></tr>
+    <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>C</kbd> / <kbd>Ctrl</kbd> + <kbd>1</kbd>·<kbd>2</kbd>·<kbd>3</kbd> / <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd></td><td>Markdown チェックボックス (<code>[] </code>/<code>[ ] </code> 自動展開) / 見出し (<code>#</code>/<code>##</code>/<code>###</code>) / コードブロック</td></tr>
+    <tr><td><kbd>/</kbd></td><td>スラッシュコマンドポップアップ (<code>↑/↓</code> 選択, <code>Enter</code> 挿入, <code>Esc</code> 閉じる; Markdown: <code>/h1~/h3</code>, <code>/todo</code>, <code>/note</code>, <code>/tip</code>, <code>/warn</code>, <code>/table</code>, <code>/code</code>, <code>/date</code> · Kotlin/Java: <code>/fun</code>, <code>/class</code>, <code>/if</code>, <code>/for</code>, <code>/try</code> · JSON: <code>/obj</code>, <code>/arr</code> · HTML/XML: <code>/div</code>, <code>/a</code>, <code>/img</code>, <code>/table</code> · <code>MARKDOWN</code>・<code>KOTLIN_JAVA</code>・<code>JSON</code>・<code>HTML_XML</code> の4言語のみ対応、その他の言語は空リストを返す)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd></td><td>Markdown / コード / テキストプレビュー</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>P</kbd></td><td>外部公開 (WordPress · GitHub · Notion · HTML)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td><td>文字サイズ拡大 / 縮小 / リセット</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>T</kbd></td><td>テーマ切替: フレッシュライト · ミントペーパー · セピア · ダーク · 電子ペーパー · コンソールクローム (Y2K)</td></tr>
     <tr><td><kbd>Ctrl</kbd> + <kbd>,</kbd></td><td>設定を開く</td></tr>
-    <tr><td><kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 領域フォーカス切替 / 統合メニュー (<code>≡</code>) 開閉 / ショートカット一覧</td></tr>
+    <tr><td><kbd>F6</kbd> / <kbd>Shift</kbd>+<kbd>F6</kbd> / <kbd>F10</kbd> / <kbd>F1</kbd></td><td>UI 領域フォーカス切替 / 統合メニュー (<code>≡</code>) 開閉 / ショートカット一覧</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>ポップアップ / ダイアログ / サイドバーを閉じる・選択解除</td></tr>
+    <tr><td><kbd>Volume Up</kbd> / <kbd>Down</kbd></td><td>ページスクロール（設定有効時）</td></tr>
   </tbody>
 </table>
 
@@ -57,6 +66,7 @@
 
 <h2>3. 外部アカウント / サーバー設定と外部公開 (<kbd>Ctrl</kbd>+<kbd>P</kbd>)</h2>
 <p><strong>≡ &gt; ツール &gt; 外部アカウント / サーバー設定</strong>（または <kbd>Ctrl</kbd>+<kbd>K</kbd>）の 4 タブ統合ダイアログで <strong>WebDAV · GitHub · Notion · WordPress</strong> をまとめて管理できます。</p>
+<p><strong>4モード統合ファイルエクスプローラー (<kbd>Ctrl</kbd>+<kbd>\</kbd>):</strong> サイドバーで <strong>SAF · WebDAV · GitHub · Notion</strong> の4つの保存先を切り替え、ファイルを開く・名前変更/削除（<code>⋮</code>/長押し）・選択中の保存先へ直接保存できます。</p>
 <h3>1. WordPress</h3>
 <ol>
   <li>WordPress 管理画面の <strong>ユーザー &gt; プロフィール</strong> を開きます。</li>
@@ -72,7 +82,7 @@
 <ol>
   <li><a href="https://www.notion.so/my-integrations">notion.so/my-integrations</a>（<code>Developer tools &gt; Developer connections</code>）を開き、右側の青い <code>+ New connection</code> → <code>API token</code> を選択 → <code>Create connection</code> をクリックして、<strong>Read/Update/Insert</strong> 権限を確認のうえ <strong>Internal Integration Secret</strong>（<code>ntn_...</code> または <code>secret_...</code>）をコピーします。</li>
   <li><code>Developer tools</code> 画面を出て通常の Notion ページへ移動し、右上 <code>••• &gt; Connections</code> から作成した接続を追加します。（※ Samsung ブラウザでは<strong>「モバイル版」</strong>表示でタップする必要があります。Chrome はモバイル／デスクトップ両対応です。）</li>
-  <li>TextEdit の <strong>外部アカウント / サーバー設定 &gt; Notion</strong> タブへ戻ると（未保存時はクリップボードからトークンを自動入力）、<strong>[接続済みページを選択]</strong> でルート親ページを指定でき、必要に応じて <strong>[デフォルトフォルダを作成]</strong> で基本サブフォルダを一括作成できます。</li>
+  <li>U.E. の <strong>外部アカウント / サーバー設定 &gt; Notion</strong> タブへ戻ると（未保存時はクリップボードからトークンを自動入力）、<strong>[接続済みページを選択]</strong> でルート親ページを指定でき、必要に応じて <strong>[デフォルトフォルダを作成]</strong> で基本サブフォルダを一括作成できます。</li>
   <li><strong>[Notion 接続テスト]</strong> で確認後、公開ダイアログ（<kbd>Ctrl</kbd>+<kbd>P</kbd>）の <strong>[親ページを選択]</strong> ドロップダウンからルートまたはサブフォルダを選んで直接公開できます。</li>
 </ol>
 
@@ -91,11 +101,11 @@
   <li><strong>Q. <code>.txt</code> / <code>.md</code> / <code>.json</code> で <code>Ctrl+Shift+P</code> のプレビュー表示が異なる理由は？</strong><br>
   A. 拡張子に合わせて最適化されています。<code>.md</code> は見出し・表・コードブロックを HTML 変換し、<code>.json</code> や <code>.txt</code> は読みやすいコード/プレーン表示になります。</li>
   <li><strong>Q. 入力内容が外部サーバーに送信されることはありますか？</strong><br>
-  A. いいえ。TextEdit は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV・GitHub・Notion・WordPress や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信し、任意の1日1回 GitHub Releases バージョン確認機能は公開リリース情報のみを取得し設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）で無効化できます（手動確認: <strong>≡ &gt; ツール &gt; アプリ情報とサポート</strong>）。</li>
+  A. いいえ。U.E. は独自サーバーや分析 SDK を持たない完全ローカル優先アプリです。WebDAV・GitHub・Notion・WordPress や外部公開（<kbd>Ctrl</kbd>+<kbd>P</kbd>）を実行した時のみ通信し、任意の1日1回 GitHub Releases バージョン確認機能は公開リリース情報のみを取得し設定（<kbd>Ctrl</kbd>+<kbd>,</kbd>）で無効化できます（手動確認: <strong>≡ &gt; ツール &gt; アプリ情報とサポート</strong>）。</li>
   <li><strong>Q. スマホ・タブレットなど複数端末で同じ GitHub / Notion / WordPress アカウントを使うには？</strong><br>
   A. セキュリティ保護のため、保存済みのトークンやパスワードは Android KeyStore で暗号化され、アプリから再表示・コピーできません。新しい端末を追加する際は、各サービス（GitHub Tokens / Notion Connections / WordPress プロフィールのアプリケーションパスワード）で端末ごとに新しいトークン・パスワードを発行して入力してください。外部公開は自動同期ではなく手動インポート／公開方式です。</li>
   <li><strong>Q. GitHub から直接 APK をインストールする際に Google Play プロテクトの警告が出る理由は？</strong><br>
-  A. Google Play ストアを経由せず APK を直接インストールする場合、未登録の開発者署名に対して警告が表示されることがあります。TextEdit は広告・追跡なしの 100% オープンソースであり、標準 TLS と KeyStore 暗号化のみを使用しているため、<strong>詳細 → インストールする</strong>から安全に導入できます。</li>
+  A. Google Play ストアを経由せず APK を直接インストールする場合、未登録の開発者署名に対して警告が表示されることがあります。U.E. は広告・追跡なしの 100% オープンソースであり、標準 TLS と KeyStore 暗号化のみを使用しているため、<strong>詳細 → インストールする</strong>から安全に導入できます。</li>
 </ol>
 </body>
 </html>

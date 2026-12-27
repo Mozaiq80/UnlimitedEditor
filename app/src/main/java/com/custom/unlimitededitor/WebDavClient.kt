@@ -12,6 +12,7 @@ import java.net.Socket
 import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
+import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 
 data class WebDavItem(
@@ -19,6 +20,11 @@ data class WebDavItem(
     val fullUrl: String,
     val isDirectory: Boolean,
     val sizeBytes: Long
+)
+
+data class WebDavDownloadResult(
+    val bytes: ByteArray,
+    val etag: String?
 )
 
 object WebDavClient {
@@ -54,6 +60,32 @@ object WebDavClient {
         val base = trimmed.substring(0, slashIdx + 1)
         val encoded = encodeSegment(cleanName)
         return if (isDir) "$base$encoded/" else "$base$encoded"
+    }
+
+    fun isInsecureHttpWithCredentials(url: String, username: String, password: String): Boolean =
+        url.trim().startsWith("http://", ignoreCase = true) && (username.isNotEmpty() || password.isNotEmpty())
+
+    internal fun createConfiguredSocket(
+        host: String,
+        port: Int,
+        isHttps: Boolean,
+        sslSocketFactory: SSLSocketFactory = SSLSocketFactory.getDefault() as SSLSocketFactory
+    ): Socket {
+        if (!isHttps) {
+            return Socket(host, port).apply { soTimeout = 15_000 }
+        }
+        val sslSocket = sslSocketFactory.createSocket(host, port) as SSLSocket
+        try {
+            sslSocket.soTimeout = 15_000
+            val params = sslSocket.sslParameters
+            params.endpointIdentificationAlgorithm = "HTTPS"
+            sslSocket.sslParameters = params
+            sslSocket.startHandshake()
+            return sslSocket
+        } catch (e: Exception) {
+            try { sslSocket.close() } catch (_: Exception) { }
+            throw e
+        }
     }
 
     fun deleteResource(
@@ -104,12 +136,7 @@ object WebDavClient {
         }
         val path = rawPath.ifEmpty { "/" }
 
-        val socket: Socket = if (isHttps) {
-            SSLSocketFactory.getDefault().createSocket(host, port)
-        } else {
-            Socket(host, port)
-        }
-        socket.soTimeout = 15_000
+        val socket: Socket = createConfiguredSocket(host, port, isHttps)
 
         try {
             val sb = StringBuilder()
@@ -154,7 +181,25 @@ object WebDavClient {
         }
     }
 
-    fun downloadBytes(fileUrl: String, username: String, password: String): ByteArray {
+    internal fun applyWebDavIfMatch(expectedEtag: String?, setHeader: (String, String) -> Unit) {
+        val clean = expectedEtag?.trim()?.takeIf { it.isNotEmpty() } ?: return
+        setHeader("If-Match", clean)
+    }
+
+    internal fun checkWebDavUploadStatus(code: Int, respMsg: String, context: Context? = null) {
+        if (code == 412) {
+            val msg = context?.getString(R.string.err_webdav_conflict_412)
+                ?: "Conflict (HTTP 412): the remote WebDAV file was modified elsewhere. Reload before saving."
+            throw IllegalStateException(msg)
+        }
+        if (code !in 200..299) {
+            val msg = context?.getString(R.string.err_webdav_upload_http, code, respMsg)
+                ?: "Upload failed HTTP $code ($respMsg)"
+            throw IllegalStateException(msg)
+        }
+    }
+
+    fun downloadBytesWithEtag(fileUrl: String, username: String, password: String): WebDavDownloadResult {
         val url = URL(fileUrl)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
@@ -169,19 +214,25 @@ object WebDavClient {
             if (code !in 200..299) {
                 throw IllegalStateException("HTTP $code (${conn.responseMessage})")
             }
-            return conn.inputStream.use { it.readBytes() }
+            val etag = conn.getHeaderField("ETag")?.trim()?.takeIf { it.isNotEmpty() }
+            val bytes = conn.inputStream.use { it.readBytes() }
+            return WebDavDownloadResult(bytes, etag)
         } finally {
             conn.disconnect()
         }
     }
+
+    fun downloadBytes(fileUrl: String, username: String, password: String): ByteArray =
+        downloadBytesWithEtag(fileUrl, username, password).bytes
 
     fun uploadBytes(
         fileUrl: String,
         bytes: ByteArray,
         username: String,
         password: String,
-        context: Context? = null
-    ) {
+        context: Context? = null,
+        expectedEtag: String? = null
+    ): String? {
         val url = URL(fileUrl)
         val conn = (url.openConnection() as HttpURLConnection).apply {
             requestMethod = "PUT"
@@ -193,6 +244,7 @@ object WebDavClient {
             if (username.isNotEmpty() || password.isNotEmpty()) {
                 setRequestProperty("Authorization", buildAuthHeader(username, password))
             }
+            applyWebDavIfMatch(expectedEtag) { k, v -> setRequestProperty(k, v) }
         }
         try {
             conn.outputStream.use { out ->
@@ -200,12 +252,8 @@ object WebDavClient {
                 out.flush()
             }
             val code = conn.responseCode
-            if (code !in 200..299) {
-                val respMsg = conn.responseMessage ?: ""
-                val msg = context?.getString(R.string.err_webdav_upload_http, code, respMsg)
-                    ?: "Upload failed HTTP $code ($respMsg)"
-                throw IllegalStateException(msg)
-            }
+            checkWebDavUploadStatus(code, conn.responseMessage ?: "", context)
+            return conn.getHeaderField("ETag")?.trim()?.takeIf { it.isNotEmpty() }
         } finally {
             conn.disconnect()
         }
@@ -240,12 +288,7 @@ object WebDavClient {
   </d:prop>
 </d:propfind>""".toByteArray(Charsets.UTF_8)
 
-        val socket: Socket = if (isHttps) {
-            SSLSocketFactory.getDefault().createSocket(host, port)
-        } else {
-            Socket(host, port)
-        }
-        socket.soTimeout = 15_000
+        val socket: Socket = createConfiguredSocket(host, port, isHttps)
 
         try {
             val sb = StringBuilder()
